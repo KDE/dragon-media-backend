@@ -18,6 +18,7 @@ class DragonDuration;
 #include <QMetaType>
 #include <QSharedDataPointer>
 #include <QString>
+#include <QtQmlIntegration/qqmlintegration.h>
 
 #include <chrono>
 
@@ -71,6 +72,7 @@ class DragonCdTocReaderPrivate;
 class DRAGONMEDIABACKEND_EXPORT DragonCdToc
 {
     Q_GADGET
+    QML_VALUE_TYPE(dragonCdToc)
 
     /*!
      * \qmlproperty string org.kde.dragonmediabackend::dragonCdToc::device

@@ -60,6 +60,7 @@ class DRAGONMEDIABACKEND_EXPORT DragonSourceOptions
 {
     Q_GADGET
     QML_VALUE_TYPE(dragonSourceOptions)
+    QML_STRUCTURED_VALUE
 
     /*!
      * \qmlproperty dragonDuration org.kde.dragonmediabackend::dragonSourceOptions::crossfadeDuration

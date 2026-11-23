@@ -12,6 +12,8 @@ add_subdirectory(sink)
 qt_add_library(DragonMediaBackend SHARED
     ${DragonMediaBackend_SOURCES}
     ${DragonMediaBackend_PUBLIC_HEADERS}
+    ${CMAKE_CURRENT_SOURCE_DIR}/player/dragonduration.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/player/dragonduration.h
 )
 
 add_library(DragonMediaBackend::DragonMediaBackend ALIAS DragonMediaBackend)
@@ -30,6 +32,7 @@ target_include_directories(DragonMediaBackend
         # The generated qmltyperegistrations.cpp includes the public headers
         # by file name via __has_include().
         ${PROJECT_SOURCE_DIR}/include/DragonMediaBackend
+        ${PROJECT_SOURCE_DIR}/src/player
 )
 
 target_compile_features(DragonMediaBackend PUBLIC cxx_std_23)
@@ -42,6 +45,7 @@ target_link_libraries(DragonMediaBackend
         dragon_fft_objs
         dragon_voice_objs
         dragon_sink_objs
+        KF6::CoreAddons
     PUBLIC
         Qt6::Core
         Qt6::QmlIntegration

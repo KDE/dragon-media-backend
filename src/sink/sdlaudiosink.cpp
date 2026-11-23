@@ -65,6 +65,7 @@ SdlAudioSink::SdlAudioSink(QObject *parent, const QVariantList &args)
 
     SDL_SetHint(SDL_HINT_APP_NAME, QGuiApplication::applicationDisplayName().toUtf8().constData());
     SDL_SetHint(SDL_HINT_AUDIO_DEVICE_STREAM_ROLE, "music");
+    SDL_ResetHint(SDL_HINT_AUDIO_DEVICE_STREAM_NAME);
 
     SDL_SetMainReady();
 
@@ -80,8 +81,8 @@ SdlAudioSink::SdlAudioSink(QObject *parent, const QVariantList &args)
     SDL_SetHint(SDL_HINT_ANDROID_BLOCK_ON_PAUSE, "0");
 #endif
 
-    if (!SDL_Init(SDL_INIT_AUDIO)) {
-        qCCritical(dragonMediaBackendAudio) << "SDL_Init(SDL_INIT_AUDIO) failed:" << SDL_GetError();
+    if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
+        qCCritical(dragonMediaBackendAudio) << "SDL_InitSubSystem(SDL_INIT_AUDIO) failed:" << SDL_GetError();
         Q_EMIT errorOccurred(QString::fromUtf8(SDL_GetError()));
     }
 }
@@ -95,10 +96,10 @@ SdlAudioSink::~SdlAudioSink()
         }
     }
     // A poisoned sink deliberately leaks the native device: tearing the
-    // whole SDL subsystem down underneath a still-running callback would
+    // SDL subsystem down underneath a still-running callback would
     // only trade one use-after-free for another.
     if (!m_poisoned) {
-        SDL_Quit();
+        SDL_QuitSubSystem(SDL_INIT_AUDIO);
     }
 }
 

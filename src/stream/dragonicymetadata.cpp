@@ -61,6 +61,15 @@ void DragonIcyMetadata::setCustomFields(const QHash<QString, QString> &fields)
     d->customFields = fields;
 }
 
+QVariantMap DragonIcyMetadata::customFieldsMap() const
+{
+    QVariantMap map;
+    for (const auto &[key, value] : d->customFields.asKeyValueRange()) {
+        map.insert(key, value);
+    }
+    return map;
+}
+
 bool DragonIcyMetadata::isNull() const
 {
     return d->streamTitle.isEmpty() && d->streamUrl.isEmpty() && d->customFields.isEmpty();

@@ -708,6 +708,7 @@ DragonPlayer::DragonPlayer(DragonAudioOutput::Backend requestedBackend, QObject 
     : QObject(parent)
 {
     qRegisterMetaType<DragonFftFrame>();
+    DragonDuration::registerMetaTypeConverters();
 
     // avoid warnings about mismatched threads if a non-main thread is the first caller of k18n code
     std::ignore = KLocalizedString::languages();
@@ -977,6 +978,7 @@ void DragonPlayer::setSource(const QUrl &source, const DragonSourceOptions &opti
         }
     }
 
+    const auto prevDuration = d->currentDuration;
     d->currentSource = source;
     d->currentSourceOptions = options;
     d->positionEstimator->resetPosition(0ms);
@@ -1001,6 +1003,13 @@ void DragonPlayer::setSource(const QUrl &source, const DragonSourceOptions &opti
                 d->currentError = Error::NoError;
                 d->currentErrorString.clear();
                 Q_EMIT errorChanged(Error::NoError);
+            }
+            if (d->currentSeekable) {
+                d->currentSeekable = false;
+                Q_EMIT seekableChanged(false);
+            }
+            if (prevDuration.has_value()) {
+                Q_EMIT durationChanged(d->currentDuration);
             }
             d->setStatus(MediaStatus::NoMedia);
             Q_EMIT nextSourceChanged();

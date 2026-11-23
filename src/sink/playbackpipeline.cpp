@@ -386,6 +386,9 @@ float PlaybackPipeline::volume() const
 
 void PlaybackPipeline::setVolume(float volume)
 {
+    if (!std::isfinite(volume)) {
+        return;
+    }
     float clampedVolume = std::clamp(volume, 0.0f, 1.0f);
     if (qAbs(m_volume - clampedVolume) < 0.001f) {
         return;

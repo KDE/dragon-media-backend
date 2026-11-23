@@ -54,6 +54,7 @@ class DRAGONMEDIABACKEND_EXPORT DragonDuration
 {
     Q_GADGET
     QML_VALUE_TYPE(dragonDuration)
+    QML_STRUCTURED_VALUE
 
     /*!
      * \qmlproperty int org.kde.dragonmediabackend::dragonDuration::milliseconds
@@ -94,7 +95,7 @@ class DRAGONMEDIABACKEND_EXPORT DragonDuration
      *
      * Whether the duration is known.
      */
-    Q_PROPERTY(bool valid READ isValid CONSTANT)
+    Q_PROPERTY(bool valid READ isValid)
 
 public:
     /*!
@@ -159,6 +160,12 @@ public:
      * The formatting is done by KFormat::formatDuration().
      */
     Q_INVOKABLE [[nodiscard]] QString formatted() const;
+
+    /*!
+     * Registers QMetaType converters between std::chrono::milliseconds,
+     * std::optional<std::chrono::milliseconds>, and DragonDuration once per process.
+     */
+    static void registerMetaTypeConverters();
 
     [[nodiscard]] friend bool operator==(const DragonDuration &lhs, const DragonDuration &rhs) = default;
 

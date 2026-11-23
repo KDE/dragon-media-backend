@@ -11,6 +11,7 @@
 #include <QMetaType>
 #include <QSharedDataPointer>
 #include <QString>
+#include <QVariantMap>
 #include <QtQmlIntegration/qqmlintegration.h>
 
 class DragonIcyMetadataPrivate;
@@ -97,7 +98,7 @@ class DRAGONMEDIABACKEND_EXPORT DragonIcyMetadata
     Q_PROPERTY(QString streamUrl READ streamUrl WRITE setStreamUrl FINAL)
 
     /*!
-     * \qmlproperty QHash<QString, QString> org.kde.dragonmediabackend::dragonIcyMetadata::customFields
+     * \qmlproperty var org.kde.dragonmediabackend::dragonIcyMetadata::customFields
      *
      * All custom ICY fields the stream provided, as a mapping of
      * field name to value.
@@ -109,7 +110,7 @@ class DRAGONMEDIABACKEND_EXPORT DragonIcyMetadata
      * All custom ICY fields the stream provided, as a mapping of
      * field name to value.
      */
-    Q_PROPERTY(QHash<QString, QString> customFields READ customFields WRITE setCustomFields FINAL)
+    Q_PROPERTY(QVariantMap customFields READ customFieldsMap FINAL)
 
     /*!
      * \qmlproperty bool org.kde.dragonmediabackend::dragonIcyMetadata::isNull
@@ -123,7 +124,7 @@ class DRAGONMEDIABACKEND_EXPORT DragonIcyMetadata
      * Whether the object was default-constructed and no metadata was
      * set.
      */
-    Q_PROPERTY(bool isNull READ isNull CONSTANT FINAL)
+    Q_PROPERTY(bool isNull READ isNull FINAL)
 
 public:
     /*!
@@ -204,6 +205,8 @@ public:
     [[nodiscard]] bool operator!=(const DragonIcyMetadata &other) const;
 
 private:
+    [[nodiscard]] QVariantMap customFieldsMap() const;
+
     QSharedDataPointer<DragonIcyMetadataPrivate> d;
 };
 

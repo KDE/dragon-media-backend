@@ -65,3 +65,13 @@ QString DragonDuration::formatted() const
     const auto options = *m_duration >= std::chrono::hours{1} ? KFormat::DefaultDuration : KFormat::FoldHours;
     return format.formatDuration(static_cast<quint64>(toMilliseconds()), options);
 }
+
+void DragonDuration::registerMetaTypeConverters()
+{
+    [[maybe_unused]] static const bool once = [] {
+        QMetaType::registerConverter<std::chrono::milliseconds, DragonDuration>();
+        QMetaType::registerConverter<std::optional<std::chrono::milliseconds>, DragonDuration>();
+        QMetaType::registerConverter<DragonDuration, std::chrono::milliseconds>();
+        return true;
+    }();
+}

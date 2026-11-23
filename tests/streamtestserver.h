@@ -13,6 +13,7 @@
 #include <QHostAddress>
 #include <QList>
 #include <QObject>
+#include <QPointer>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QUrl>
@@ -29,6 +30,13 @@ public:
     enum class Dialect {
         Http,
         Shoutcast,
+    };
+
+    /** One ICY metadata block's contents. */
+    struct IcyUpdate {
+        QByteArray title;
+        QByteArray url;
+        QList<QPair<QByteArray, QByteArray>> customFields;
     };
 
     explicit StreamTestServer(QObject *parent = nullptr)
@@ -80,10 +88,42 @@ public:
     }
 
     /** Interleaves a metadata block every metaint audio bytes, as ICY does. */
-    void setIcyMetadata(int metaint, const QByteArray &streamTitle)
+    void
+    setIcyMetadata(int metaint, const QByteArray &streamTitle, const QByteArray &streamUrl = {}, const QList<QPair<QByteArray, QByteArray>> &customFields = {})
     {
         m_metaint = metaint;
         m_streamTitle = streamTitle;
+        m_streamUrl = streamUrl;
+        m_customFields = customFields;
+        m_icySequence.reset();
+    }
+
+    /**
+     * Sends a different metadata block at every `icy-metaint` interval: block
+     * 0 carries updates[0], block 1 updates[1], and later blocks repeat
+     * updates.last(). Identical consecutive blocks let tests exercise the
+     * client-side metadata deduplication.
+     */
+    void setIcyMetadataSequence(int metaint, const QList<IcyUpdate> &updates)
+    {
+        m_metaint = metaint;
+        m_icySequence = updates;
+    }
+
+    /** Holds the body back after the response headers, to observe buffering progress. */
+    void setWithholdBody(bool withhold)
+    {
+        m_withholdBody = withhold;
+    }
+
+    /** Sends the body withheld by setWithholdBody(true). */
+    void releaseWithheldBody()
+    {
+        m_withholdBody = false;
+        if (QTcpSocket *socket = m_withheldClient.data(); socket && socket->state() != QAbstractSocket::UnconnectedState) {
+            writeBody(socket);
+        }
+        m_withheldClient.clear();
     }
 
     void setHeader(const QByteArray &name, const QByteArray &value)
@@ -329,9 +369,18 @@ private:
         response += QByteArrayLiteral("\r\n");
 
         socket->write(response);
-        socket->write(m_chunked ? chunked(body) : body);
         socket->flush();
+        if (m_withholdBody) {
+            m_withheldClient = socket;
+            return;
+        }
+        writeBody(socket);
+    }
 
+    void writeBody(QTcpSocket *socket)
+    {
+        socket->write(m_chunked ? chunked(payload()) : payload());
+        socket->flush();
         if (m_closeAfterBody) {
             socket->disconnectFromHost();
         }
@@ -361,23 +410,50 @@ private:
         }
 
         QByteArray out;
-        QByteArray titleMetadata = "StreamTitle='" + m_streamTitle + "';";
-        const int titleBlocks = (titleMetadata.size() + 15) / 16;
-        titleMetadata.append(QByteArray(titleBlocks * 16 - titleMetadata.size(), '\0'));
+        const bool sequence = m_icySequence && !m_icySequence->isEmpty();
 
         for (qsizetype offset = 0; offset < m_body.size(); offset += m_metaint) {
             const qsizetype chunk = std::min<qsizetype>(m_metaint, m_body.size() - offset);
             out.append(m_body.mid(offset, chunk));
 
+            if (sequence) {
+                const QByteArray metadata = icyPayloadFor(updateFor(offset / m_metaint));
+                out.append(static_cast<char>(metadata.size() / 16));
+                out.append(metadata);
+                continue;
+            }
+
             // The first block announces the title; later ones say nothing changed.
             if (offset == 0) {
-                out.append(static_cast<char>(titleBlocks));
-                out.append(titleMetadata);
+                const QByteArray metadata = icyPayloadFor(IcyUpdate{m_streamTitle, m_streamUrl, m_customFields});
+                out.append(static_cast<char>(metadata.size() / 16));
+                out.append(metadata);
             } else {
                 out.append(char(0));
             }
         }
         return out;
+    }
+
+    [[nodiscard]] const IcyUpdate &updateFor(qsizetype blockIndex) const
+    {
+        const QList<IcyUpdate> &updates = *m_icySequence;
+        return updates[blockIndex < updates.size() ? blockIndex : updates.size() - 1];
+    }
+
+    /** One ICY block: Key='Value'; assignments padded with NULs to a multiple of 16. */
+    [[nodiscard]] static QByteArray icyPayloadFor(const IcyUpdate &update)
+    {
+        QByteArray text = "StreamTitle='" + update.title + "';";
+        if (!update.url.isEmpty()) {
+            text += "StreamUrl='" + update.url + "';";
+        }
+        for (const auto &[key, value] : update.customFields) {
+            text += key + "='" + value + "';";
+        }
+        const qsizetype blocks = (text.size() + 15) / 16;
+        text.append(QByteArray(blocks * 16 - text.size(), '\0'));
+        return text;
     }
 
     [[nodiscard]] QByteArray chunked(const QByteArray &body) const
@@ -404,6 +480,11 @@ private:
     QList<QPair<QByteArray, QByteArray>> m_headers;
     int m_metaint = 0;
     QByteArray m_streamTitle;
+    QByteArray m_streamUrl;
+    QList<QPair<QByteArray, QByteArray>> m_customFields;
+    std::optional<QList<IcyUpdate>> m_icySequence;
+    bool m_withholdBody = false;
+    QPointer<QTcpSocket> m_withheldClient;
     bool m_closeAfterBody = true;
     bool m_chunked = false;
     QByteArray m_chunkedTrailer;

@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL
 
-find_package(Qt6 REQUIRED COMPONENTS Core Qml Test)
+find_package(Qt6 REQUIRED COMPONENTS Core Qml Test QuickTest)
 
 if(NOT WIN32 AND ECM_ENABLE_SANITIZERS MATCHES "thread")
     file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/tsan-logs")
@@ -112,6 +112,10 @@ set(_dragon_audio_tests
     test_e2e_gapless_data_streams_pulseaudio
     test_e2e_gapless_data_streams_pipewire
     test_cdstream
+    test_qml_module
+    test_qml_audiooutput
+    test_qml_audiooutput_pulseaudio
+    test_qml_audiooutput_pipewire
 )
 
 if(DRAGON_CI_PIPEWIRE AND NOT WIN32)
@@ -159,16 +163,124 @@ endif()
 
 # Player tests
 dragon_add_test(test_dragonduration LIBRARIES ${_player_libs})
-dragon_add_test(test_dragonduration_qml LIBRARIES ${_player_libs} Qt6::Qml)
 dragon_add_test(test_dragonsourceoptions)
 dragon_add_test(test_fadeenvelope)
 
-# QML module import test: loads org.kde.dragonmediabackend via an import
-# path the way the standalone qml6 runtime does (no context properties).
-dragon_add_test(test_qml_module LIBRARIES ${_player_libs} Qt6::Qml)
+# Test-only QML module (org.kde.dragonmediabackend.test) providing C++-only
+# seams (TestAnalyzerHost, TestFixtures) without polluting DragonMediaBackend.
+qt_add_library(dragon_qml_test_helpers STATIC)
+qt_add_qml_module(dragon_qml_test_helpers
+    URI org.kde.dragonmediabackend.test
+    VERSION 1.0
+    OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/qml/org/kde/dragonmediabackend/test"
+    SOURCES
+        qml_test_helpers/testqmlhelpers.h
+        qml_test_helpers/testqmlhelpers.cpp
+)
+target_include_directories(dragon_qml_test_helpers PRIVATE
+    ${PROJECT_SOURCE_DIR}/include/DragonMediaBackend
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/qml_test_helpers
+)
+target_compile_definitions(dragon_qml_test_helpers PRIVATE
+    DRAGON_SDL_TESTS_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+    $<$<BOOL:${LIBCDIO_FOUND}>:DRAGON_HAVE_LIBCDIO>
+)
+target_link_libraries(dragon_qml_test_helpers PRIVATE
+    DragonMediaBackend::DragonMediaBackend
+    Qt6::Qml
+    Qt6::Network
+)
+
+# Compiled QML AOT smoke harness: exercises qmlcachegen C++ binding codegen
+# against all DragonMediaBackend QML types at build time.
+qt_add_library(dragon_qml_aot_harness STATIC)
+qt_add_qml_module(dragon_qml_aot_harness
+    URI org.kde.dragonmediabackend.aot
+    VERSION 1.0
+    OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/qml_aot/org/kde/dragonmediabackend/aot"
+    QML_FILES
+        qml_aot/BoundPlayerHarness.qml
+)
+target_link_libraries(dragon_qml_aot_harness PRIVATE
+    DragonMediaBackend::DragonMediaBackend
+    Qt6::Qml
+)
+
+# QML module Quick Test: loads org.kde.dragonmediabackend via an import path
+# the way the standalone qml6 runtime does (no context properties), with
+# test cases driven from QML via QtQuickTest.
+dragon_add_test(test_qml_module
+    LIBRARIES
+        ${_player_libs}
+        Qt6::Qml
+        Qt6::QuickTest
+        dragon_qml_test_helpers
+        dragon_qml_test_helpersplugin
+        dragon_qml_aot_harness
+)
 target_compile_definitions(test_qml_module PRIVATE
     DRAGON_QML_IMPORT_PATH="${PROJECT_BINARY_DIR}/bin"
+    DRAGON_TEST_QML_IMPORT_PATH="${CMAKE_CURRENT_BINARY_DIR}/qml"
+    QUICK_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/qml"
 )
+set_property(TEST test_qml_module APPEND PROPERTY ENVIRONMENT
+    "DRAGON_AUDIO_SINK=dragonsdlaudiosink"
+)
+
+add_test(NAME test_qml_audiooutput
+    COMMAND $<TARGET_FILE:test_qml_module>
+        -input "${CMAKE_CURRENT_SOURCE_DIR}/qml_audiooutput"
+)
+set_property(TEST test_qml_audiooutput APPEND PROPERTY ENVIRONMENT
+    ${_dragon_common_test_env}
+    "DRAGON_AUDIO_SINK=dragonsdlaudiosink"
+)
+if(PULSEAUDIO_FOUND)
+    add_test(NAME test_qml_audiooutput_pulseaudio
+        COMMAND $<TARGET_FILE:test_qml_module>
+            -input "${CMAKE_CURRENT_SOURCE_DIR}/qml_audiooutput"
+    )
+    set_property(TEST test_qml_audiooutput_pulseaudio APPEND PROPERTY ENVIRONMENT
+        ${_dragon_common_test_env}
+        "DRAGON_AUDIO_SINK=dragonpulseaudiosink"
+    )
+    set_tests_properties(test_qml_audiooutput_pulseaudio PROPERTIES RUN_SERIAL TRUE)
+endif()
+if(PIPEWIRE_FOUND)
+    add_test(NAME test_qml_audiooutput_pipewire
+        COMMAND $<TARGET_FILE:test_qml_module>
+            -input "${CMAKE_CURRENT_SOURCE_DIR}/qml_audiooutput"
+    )
+    set_property(TEST test_qml_audiooutput_pipewire APPEND PROPERTY ENVIRONMENT
+        ${_dragon_common_test_env}
+        "DRAGON_AUDIO_SINK=dragonpipewireaudiosink"
+    )
+    set_tests_properties(test_qml_audiooutput_pipewire PROPERTIES RUN_SERIAL TRUE)
+endif()
+
+if(TARGET Qt6::qmllint)
+    file(GLOB _dragon_qml_test_files CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/qml/tst_*.qml"
+        "${CMAKE_CURRENT_SOURCE_DIR}/qml_audiooutput/tst_*.qml"
+    )
+    add_test(NAME test_qmllint
+        COMMAND $<TARGET_FILE:Qt6::qmllint>
+            -I "${PROJECT_BINARY_DIR}/bin"
+            -I "${CMAKE_CURRENT_BINARY_DIR}/qml"
+            --unqualified warning
+            ${_dragon_qml_test_files}
+    )
+    add_test(NAME test_qmllint_aot
+        COMMAND $<TARGET_FILE:Qt6::qmllint>
+            -I "${PROJECT_BINARY_DIR}/bin"
+            -I "${CMAKE_CURRENT_BINARY_DIR}/qml"
+            --unqualified warning
+            --compiler warning
+            "${PROJECT_SOURCE_DIR}/examples/qml-only/main.qml"
+            "${CMAKE_CURRENT_SOURCE_DIR}/qml_aot/BoundPlayerHarness.qml"
+    )
+endif()
 dragon_add_test(test_sink_null        LIBRARIES ${_player_libs})
 dragon_add_test(test_sink_backends    LIBRARIES ${_player_libs})
 dragon_add_test(test_voicechannel   LIBRARIES ${_player_libs})

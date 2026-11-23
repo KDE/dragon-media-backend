@@ -5,6 +5,8 @@
 
 #include <dragoncdtocreader.h>
 
+#include "player/dragonduration.h"
+
 #ifdef DRAGON_HAVE_LIBCDIO
 #include "cddisc.h"
 #endif
@@ -127,6 +129,7 @@ DragonCdTocReader::DragonCdTocReader(QObject *parent)
     [[maybe_unused]] static const bool once = [] {
         qRegisterMetaType<DragonCdToc>();
         qRegisterMetaType<DragonCdTrack>();
+        DragonDuration::registerMetaTypeConverters();
         return true;
     }();
 }
