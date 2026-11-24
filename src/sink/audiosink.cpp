@@ -5,6 +5,8 @@
 
 #include "audiosink.h"
 
+#include <KLocalizedString>
+
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QIcon>
@@ -39,6 +41,16 @@ QString AudioSink::applicationIconName()
         name = QGuiApplication::windowIcon().name();
     }
     return name;
+}
+
+QString AudioSink::serverConnectionError(const QString &backendName)
+{
+    return i18nc("@info %1 is the name of the audio backend, such as PipeWire or PulseAudio", "Failed to connect to the %1 audio server.", backendName);
+}
+
+QString AudioSink::deviceUnavailableError()
+{
+    return i18n("The audio output device is unavailable after a previous error.");
 }
 
 std::size_t AudioSink::preferredCallbackSamples(int sampleRate, int channels) const

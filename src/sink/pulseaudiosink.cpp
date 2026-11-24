@@ -8,7 +8,6 @@
 #include "dragonmediabackend_audio_logging.h"
 #include "pulsesilencefill.h"
 
-#include <KLocalizedString>
 #include <KPluginFactory>
 
 K_PLUGIN_CLASS_WITH_JSON(PulseAudioSink, "pulseaudio_sink.json")
@@ -193,17 +192,21 @@ bool PulseAudioSink::probe()
 
 PulseAudioSink::ConnectResult PulseAudioSink::connectToServer()
 {
+    const auto connectionFailed = []() {
+        return AudioSink::serverConnectionError(u"PulseAudio"_s);
+    };
+
     MainloopPtr ml(pa_threaded_mainloop_new());
     if (!ml) {
         qCCritical(dragonMediaBackendAudio) << "PulseAudio: pa_threaded_mainloop_new failed";
-        return std::unexpected(ConnectError{i18n("PulseAudio: failed to create mainloop")});
+        return std::unexpected(ConnectError{connectionFailed()});
     }
 
     pa_threaded_mainloop_set_name(ml.get(), "dragon-pa");
 
     if (pa_threaded_mainloop_start(ml.get()) < 0) {
         qCCritical(dragonMediaBackendAudio) << "PulseAudio: pa_threaded_mainloop_start failed";
-        return std::unexpected(ConnectError{i18n("PulseAudio: failed to start mainloop")});
+        return std::unexpected(ConnectError{connectionFailed()});
     }
 
     // From this point onward the PA thread may signal, so publish the mainloop
@@ -217,7 +220,7 @@ PulseAudioSink::ConnectResult PulseAudioSink::connectToServer()
     pa_mainloop_api *api = pa_threaded_mainloop_get_api(m_pa->mainloop.get());
     if (!api) {
         qCCritical(dragonMediaBackendAudio) << "PulseAudio: pa_threaded_mainloop_get_api returned null";
-        return std::unexpected(ConnectError{i18n("PulseAudio: failed to get mainloop API")});
+        return std::unexpected(ConnectError{connectionFailed()});
     }
 
     pa_proplist *rawProplist = pa_proplist_new();
@@ -242,7 +245,7 @@ PulseAudioSink::ConnectResult PulseAudioSink::connectToServer()
     ContextPtr ctx(pa_context_new_with_proplist(api, defaultStreamName().toUtf8().constData(), rawProplist));
     if (!ctx) {
         qCCritical(dragonMediaBackendAudio) << "PulseAudio: pa_context_new_with_proplist failed";
-        return std::unexpected(ConnectError{i18n("PulseAudio: failed to create context")});
+        return std::unexpected(ConnectError{connectionFailed()});
     }
 
     {
@@ -252,7 +255,7 @@ PulseAudioSink::ConnectResult PulseAudioSink::connectToServer()
 
         if (pa_context_connect(ctx.get(), nullptr, PA_CONTEXT_NOFLAGS, nullptr) < 0) {
             qCCritical(dragonMediaBackendAudio) << "PulseAudio: pa_context_connect failed";
-            return std::unexpected(ConnectError{i18n("PulseAudio: failed to connect context")});
+            return std::unexpected(ConnectError{connectionFailed()});
         }
 
         pa_context_state_t state = pa_context_get_state(ctx.get());
@@ -264,7 +267,7 @@ PulseAudioSink::ConnectResult PulseAudioSink::connectToServer()
         if (!PA_CONTEXT_IS_GOOD(state) || state != PA_CONTEXT_READY) {
             qCCritical(dragonMediaBackendAudio) << "PulseAudio: context did not become ready, state:" << state
                                                 << "error:" << pa_strerror(pa_context_errno(ctx.get()));
-            return std::unexpected(ConnectError{i18n("PulseAudio: context not ready"), true});
+            return std::unexpected(ConnectError{connectionFailed(), true});
         }
 
         pa_context_set_subscribe_callback(ctx.get(), PulseAudioSink::subscribeCallback, this);
@@ -332,7 +335,7 @@ std::expected<std::unique_ptr<AudioSinkStream>, QString>
 PulseAudioSink::createStream(int sampleRate, int channels, AudioSinkStreamRenderer &renderer, StreamVolumeInit volumeInit)
 {
     if (m_poisoned) {
-        return std::unexpected(i18n("PulseAudio audio device is poisoned"));
+        return std::unexpected(AudioSink::deviceUnavailableError());
     }
 
     qCDebug(dragonMediaBackendAudio) << "PulseAudio createStream" << sampleRate << channels;
@@ -378,17 +381,17 @@ PulseAudioSink::createStream(int sampleRate, int channels, AudioSinkStreamRender
             hasLiveStreams = !m_pa->streamsByIndex.empty();
         }
         if (m_poisoned || hasLiveStreams) {
-            return std::unexpected(i18n("PulseAudio: failed to connect stream"));
+            return std::unexpected(AudioSink::serverConnectionError(u"PulseAudio"_s));
         }
 
         disconnectFromServer();
 
         if (attempt == kMaxAttempts) {
-            return std::unexpected(i18n("PulseAudio: failed to connect stream"));
+            return std::unexpected(AudioSink::serverConnectionError(u"PulseAudio"_s));
         }
     }
 
-    return std::unexpected(i18n("PulseAudio: failed to connect stream"));
+    return std::unexpected(AudioSink::serverConnectionError(u"PulseAudio"_s));
 }
 
 void PulseAudioSink::setStreamName(const QString &name)

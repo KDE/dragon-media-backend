@@ -196,11 +196,11 @@ DragonMediaBackend::InitResult Decoder::initialize()
     result.success = false;
 
     if (!initializeAvio(*m_session)) {
-        result.errorMessage = i18n("Failed to initialize media input");
+        result.errorMessage = i18n("Error while decoding media");
         return result;
     }
-    if (!openContainer(*m_session)) {
-        result.errorMessage = i18n("Failed to open media container");
+    if (const auto opened = openContainer(*m_session); !opened) {
+        result.errorMessage = opened.error();
         return result;
     }
     if (!findAudioStream(*m_session)) {
@@ -208,15 +208,15 @@ DragonMediaBackend::InitResult Decoder::initialize()
         return result;
     }
     if (!setupCodec(*m_session)) {
-        result.errorMessage = i18n("Audio codec setup failed");
+        result.errorMessage = i18n("Error while decoding media");
         return result;
     }
     if (!setupResampler(*m_session)) {
-        result.errorMessage = i18n("Audio resampler setup failed");
+        result.errorMessage = i18n("Error while decoding media");
         return result;
     }
     if (!allocatePacketAndFrame(*m_session)) {
-        result.errorMessage = i18n("Failed to allocate decoder resources");
+        result.errorMessage = i18n("Error while decoding media");
         return result;
     }
 
@@ -235,7 +235,7 @@ compat::generator<DragonMediaBackend::DecodeEvent> Decoder::decodeLoop(std::stop
     using namespace DragonMediaBackend;
 
     if (!m_session) {
-        co_yield DecodeError{i18n("Decoder not initialized")};
+        co_yield DecodeError{i18n("Error while decoding media")};
         co_return;
     }
 
@@ -339,7 +339,7 @@ bool Decoder::initializeAvio(DecodeSession &session)
     return true;
 }
 
-bool Decoder::openContainer(DecodeSession &session)
+std::expected<void, QString> Decoder::openContainer(DecodeSession &session)
 {
     AVFormatContext *rawFmtCtx = nullptr;
 
@@ -348,27 +348,34 @@ bool Decoder::openContainer(DecodeSession &session)
         std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     }
 
+    int err = 0;
     if (m_networkCallback) {
         rawFmtCtx = avformat_alloc_context();
         if (!rawFmtCtx) {
-            return false;
+            return std::unexpected(i18n("Error while decoding media"));
         }
         rawFmtCtx->pb = session.avioCtx.get();
         rawFmtCtx->flags |= AVFMT_FLAG_CUSTOM_IO;
 
-        if (const int err = avformat_open_input(&rawFmtCtx, "", nullptr, nullptr); err < 0) {
-            m_hadFatalError.store(true, std::memory_order_relaxed);
-            return false;
-        }
+        err = avformat_open_input(&rawFmtCtx, "", nullptr, nullptr);
     } else {
-        if (const int err = avformat_open_input(&rawFmtCtx, m_filePath.toUtf8().constData(), nullptr, nullptr); err < 0) {
-            m_hadFatalError.store(true, std::memory_order_relaxed);
-            return false;
+        err = avformat_open_input(&rawFmtCtx, m_filePath.toUtf8().constData(), nullptr, nullptr);
+    }
+
+    if (err < 0) {
+        qCWarning(dragonMediaBackendDecoder) << "avformat_open_input failed:" << avErrorString(err);
+        m_hadFatalError.store(true, std::memory_order_relaxed);
+        if (err == AVERROR_INVALIDDATA || err == AVERROR_DEMUXER_NOT_FOUND) {
+            return std::unexpected(i18n("Unsupported or corrupted media file"));
         }
+        if (err == AVERROR(ENOENT)) {
+            return std::unexpected(i18n("Media file not found"));
+        }
+        return std::unexpected(i18n("Could not read media source"));
     }
 
     session.fmtCtx.reset(rawFmtCtx);
-    return true;
+    return {};
 }
 
 bool Decoder::findAudioStream(DecodeSession &session)
@@ -525,7 +532,7 @@ bool Decoder::readAndProcessPacket(DecodeSession &session)
                 // A failed resampler reinit leaves swr in a bad state and
                 // every subsequent swr_convert would fail; treat as fatal.
                 qCWarning(dragonMediaBackendDecoder) << "swr_init failed after seek:" << swrRet << "(" << avErrorString(swrRet) << ")";
-                Q_EMIT streamError(i18n("Resampler reinitialization failed after seek"));
+                Q_EMIT streamError(i18n("Error while decoding media"));
                 m_hadFatalError.store(true, std::memory_order_relaxed);
                 return false;
             }
@@ -568,10 +575,9 @@ bool Decoder::readAndProcessPacket(DecodeSession &session)
         }
 
         if (session.consecutiveReadErrors >= session.MAX_READ_ERRORS || !isRecoverable) {
-            QString errorMsg = i18n("Read error after %1 attempts: %2", session.consecutiveReadErrors, avErrorString(readStatus));
+            qCWarning(dragonMediaBackendDecoder) << "Read error after" << session.consecutiveReadErrors << "attempts:" << avErrorString(readStatus);
 
-            qCWarning(dragonMediaBackendDecoder) << errorMsg;
-
+            const QString errorMsg = (readStatus == AVERROR_INVALIDDATA) ? i18n("Error while decoding media") : i18n("Could not read media source");
             Q_EMIT streamError(errorMsg);
 
             m_hadFatalError.store(true, std::memory_order_relaxed);

@@ -281,12 +281,12 @@ std::expected<int, QString> CdStream::readLocked(std::span<uint8_t> buf, const s
 std::expected<void, QString> CdStream::fillCache(qint64 startLogicalSector)
 {
     if (!m_disc) {
-        return std::unexpected(i18n("The CD is no longer available."));
+        return std::unexpected(i18n("Error reading the CD. The disc may have been ejected."));
     }
 
     const qint64 remaining = m_lastLogicalSector - startLogicalSector + 1;
     if (remaining <= 0) {
-        return std::unexpected(i18n("Attempted to read past the end of the CD track."));
+        return std::unexpected(i18n("Error reading the CD. The disc may have been ejected."));
     }
 
     const uint32_t sectors = m_disc->readAudioSectors(m_blockCache, startLogicalSector, uint32_t(std::min<qint64>(CdDisc::READ_BLOCK_SECTORS, remaining)));

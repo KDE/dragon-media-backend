@@ -168,6 +168,8 @@ public:
     }
     [[nodiscard]] static QString defaultStreamName();
     [[nodiscard]] static QString applicationIconName();
+    [[nodiscard]] static QString serverConnectionError(const QString &backendName);
+    [[nodiscard]] static QString deviceUnavailableError();
     [[nodiscard]] QString resolvedStreamName() const;
 
     // Preferred render-buffer size in interleaved samples for the given

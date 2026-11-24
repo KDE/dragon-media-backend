@@ -380,12 +380,12 @@ std::expected<HttpSocket::ParsedResponse, HttpSocket::Failure> HttpSocket::parse
             if (status == 206) {
                 const auto cr = HttpProtocol::parseContentRange(response.headers.value(QHttpHeaders::WellKnownHeader::ContentRange));
                 if (cr && cr->first >= 0 && cr->first != *rangeStart) {
-                    return std::unexpected(Failure{QNetworkReply::ProtocolFailure, i18n("Server returned unexpected byte range")});
+                    return std::unexpected(Failure{QNetworkReply::ProtocolFailure, i18n("Server returned an invalid byte range")});
                 }
             } else if (status == 200 && *rangeStart == 0) {
                 // A request for bytes=0- answered with 200 OK contains the whole body starting from byte 0.
             } else {
-                return std::unexpected(Failure{QNetworkReply::ProtocolFailure, i18n("Server ignored requested byte range")});
+                return std::unexpected(Failure{QNetworkReply::ProtocolFailure, i18n("Server returned an invalid byte range")});
             }
         }
 

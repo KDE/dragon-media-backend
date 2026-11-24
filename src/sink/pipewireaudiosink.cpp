@@ -13,7 +13,6 @@
 
 #include "dragonmediabackend_audio_logging.h"
 
-#include <KLocalizedString>
 #include <KPluginFactory>
 
 K_PLUGIN_CLASS_WITH_JSON(PipeWireAudioSink, "pipewire_sink.json")
@@ -284,12 +283,12 @@ PipeWireAudioSink::createStream(int sampleRate, int channels, AudioSinkStreamRen
     qCDebug(dragonMediaBackendAudio) << "PipeWire createStream" << sampleRate << channels;
 
     if (!ensureConnected()) {
-        return std::unexpected(i18n("PipeWire: connection to the PipeWire server failed"));
+        return std::unexpected(AudioSink::serverConnectionError(u"PipeWire"_s));
     }
 
     auto stream = std::make_unique<PipeWireAudioSinkStream>(*this, sampleRate, channels, renderer);
     if (!stream->connectToCore(volumeInit)) {
-        return std::unexpected(i18n("PipeWire: failed to connect stream"));
+        return std::unexpected(AudioSink::serverConnectionError(u"PipeWire"_s));
     }
     registerStream(stream.get());
     return stream;

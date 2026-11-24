@@ -1968,7 +1968,7 @@ void TestRadioStream::testParseResponseHeadersDirect()
         const auto res = Socket::parseResponseHeaders("HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 600-1000/2000\r\n\r\n"_ba, 500);
         QVERIFY(!res.has_value());
         QCOMPARE(res.error().error, QNetworkReply::ProtocolFailure);
-        QVERIFY(res.error().message.contains("unexpected byte range"_L1));
+        QVERIFY(res.error().message.contains("invalid byte range"_L1));
     }
 
     // 200 OK when rangeStart == 0
@@ -1983,7 +1983,7 @@ void TestRadioStream::testParseResponseHeadersDirect()
         const auto res = Socket::parseResponseHeaders("HTTP/1.1 200 OK\r\n\r\n"_ba, 500);
         QVERIFY(!res.has_value());
         QCOMPARE(res.error().error, QNetworkReply::ProtocolFailure);
-        QVERIFY(res.error().message.contains("ignored requested byte range"_L1));
+        QVERIFY(res.error().message.contains("invalid byte range"_L1));
     }
 
     // 302 Found with Location

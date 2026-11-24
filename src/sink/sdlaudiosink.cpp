@@ -12,7 +12,6 @@
 
 #include "dragonmediabackend_audio_logging.h"
 
-#include <KLocalizedString>
 #include <KPluginFactory>
 
 K_PLUGIN_CLASS_WITH_JSON(SdlAudioSink, "sdl_sink.json")
@@ -157,7 +156,7 @@ SdlAudioSink::createStream(int sampleRate, int channels, AudioSinkStreamRenderer
     std::lock_guard lock(m_mainMutex);
 
     if (m_poisoned) {
-        return std::unexpected(i18n("SDL: audio output is in a zombie state after a failed close"));
+        return std::unexpected(AudioSink::deviceUnavailableError());
     }
 
     if (!openDeviceLocked()) {

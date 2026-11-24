@@ -108,7 +108,7 @@ std::expected<DragonCdToc, QString> CdDisc::readToc(CdIoHandle &cdioDevice, cons
     const track_t firstTrack = cdio_get_first_track_num(cdio);
     const track_t numTracks = cdio_get_num_tracks(cdio);
     if (firstTrack == CDIO_INVALID_TRACK || numTracks == CDIO_INVALID_TRACK || numTracks <= 0) {
-        return std::unexpected(i18n("The CD has no tracks."));
+        return std::unexpected(i18n("The disc is not an Audio CD."));
     }
 
     const int first = int(firstTrack);

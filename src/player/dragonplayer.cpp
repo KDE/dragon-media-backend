@@ -272,7 +272,7 @@ void DragonPlayerPrivate::onDecodeFinished(const QUrl &source, bool hadFatalErro
         }
         setStatus(DragonPlayer::MediaStatus::InvalidMedia);
         if (currentError != DragonPlayer::Error::NoError && currentErrorString.isEmpty()) {
-            currentErrorString = i18n("Fatal error while decoding media");
+            currentErrorString = i18n("Error while decoding media");
             Q_EMIT q->errorChanged(currentError);
         }
         setPlaybackState(DragonPlayer::PlaybackState::StoppedState);

@@ -15,6 +15,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <expected>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -74,7 +75,7 @@ private:
     std::unique_ptr<DecodeSession> m_session;
 
     bool initializeAvio(DecodeSession &session);
-    bool openContainer(DecodeSession &session);
+    std::expected<void, QString> openContainer(DecodeSession &session);
     bool findAudioStream(DecodeSession &session);
     bool setupCodec(DecodeSession &session);
     bool setupResampler(DecodeSession &session);

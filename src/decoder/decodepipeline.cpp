@@ -466,7 +466,7 @@ QCoro::Task<InitResult> DecodePipeline::initializeSession(QUrl source)
     auto session = createSession(source, false);
     if (!session) {
         qCDebug(dragonMediaBackendDecode) << "initializeSession decoder creation FAILED";
-        co_return makeErrorResult(i18n("Failed to create decoder"));
+        co_return makeErrorResult(i18n("Error while decoding media"));
     }
 
     {
