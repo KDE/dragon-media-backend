@@ -13,11 +13,15 @@ QtObject {
     property dragonSourceOptions sourceOptions: ({ crossfadeDuration: { milliseconds: 500 } })
     property dragonIcyMetadata icyMetadata
     property dragonCdToc cdToc
+    property dragonFftFrame fftFrame
 
     readonly property string formattedDuration: durationValue.formatted()
     readonly property bool durationKnown: durationValue.valid
     readonly property bool icyEmpty: icyMetadata.isNull
     readonly property int trackCount: cdToc.tracks.length
+    readonly property real firstBar: fftFrame.bars.length > 0 ? fftFrame.bars[0] : 0
+    readonly property real firstFrequency: fftFrame.frequencies.length > 0 ? fftFrame.frequencies[0] : 0
+    readonly property string fftTimestampLabel: fftFrame.timestamp.formatted()
 
     readonly property DragonPlayer player: DragonPlayer {
         prefinishMark.milliseconds: 1500

@@ -7,8 +7,16 @@
 
 #include "dragonmediabackend_export.h"
 
+#ifdef DRAGONMEDIABACKEND_INTERNAL_BUILD
+#include "player/dragonduration.h"
+#else
+class DragonDuration;
+#endif
+
+#include <QList>
 #include <QMetaType>
 #include <QSharedDataPointer>
+#include <QtQmlIntegration/qqmlintegration.h>
 
 #include <chrono>
 #include <cstddef>
@@ -36,8 +44,80 @@ class DragonFftFramePrivate;
  *
  * \sa DragonSpectrumAnalyzer
  */
+
+/*!
+ * \qmlvaluetype dragonFftFrame
+ * \nativetype DragonFftFrame
+ * \inqmlmodule org.kde.dragonmediabackend
+ *
+ * \brief Immutable snapshot of one FFT visualization frame.
+ *
+ * A \c dragonFftFrame is delivered by \l DragonSpectrumAnalyzer::frameReady at the
+ * configured frame rate while visualization is active. Each frame is an immutable,
+ * implicitly shared snapshot that can be stored in a QML property and bound to
+ * visualization UI.
+ *
+ * Which arrays carry live data depends on \l DragonSpectrumAnalyzer::mode:
+ * \list
+ * \li In \c BarsOnly mode, \l bars holds the 24 smoothed bar magnitudes and
+ *     \l frequencies is zero-filled.
+ * \li In \c DetailedOnly mode, \l frequencies holds the 512 \l {https://en.wikipedia.org/wiki/Mel_scale}{mel scale}
+ *      magnitudes in dB and \l bars is zero-filled.
+ * \li In \c Both mode, both arrays are populated.
+ * \endlist
+ *
+ * \sa DragonSpectrumAnalyzer
+ */
 class DRAGONMEDIABACKEND_EXPORT DragonFftFrame
 {
+    Q_GADGET
+    QML_VALUE_TYPE(dragonFftFrame)
+
+    /*!
+     * \qmlproperty list<real> org.kde.dragonmediabackend::dragonFftFrame::bars
+     *
+     * The 24 smoothed bar magnitudes for this frame. Zero-filled when
+     * \l DragonSpectrumAnalyzer::mode is \c DetailedOnly or for a default frame.
+     */
+
+    /*!
+     * \property DragonFftFrame::bars
+     *
+     * The 24 smoothed bar magnitudes for this frame. Zero-filled when
+     * \l DragonSpectrumAnalyzer::mode is \c DetailedOnly or for a default frame.
+     */
+    Q_PROPERTY(QList<float> bars READ barsList CONSTANT FINAL)
+
+    /*!
+     * \qmlproperty list<real> org.kde.dragonmediabackend::dragonFftFrame::frequencies
+     *
+     * The 512 mel scale frequency magnitudes in dB for this frame. Zero-filled
+     * when \l DragonSpectrumAnalyzer::mode is \c BarsOnly or for a default frame.
+     */
+
+    /*!
+     * \property DragonFftFrame::frequencies
+     *
+     * The 512 mel scale frequency magnitudes in dB for this frame. Zero-filled
+     * when \l DragonSpectrumAnalyzer::mode is \c BarsOnly or for a default frame.
+     */
+    Q_PROPERTY(QList<float> frequencies READ frequenciesList CONSTANT FINAL)
+
+    /*!
+     * \qmlproperty dragonDuration org.kde.dragonmediabackend::dragonFftFrame::timestamp
+     *
+     * The position in the audio stream this frame was computed from, with
+     * millisecond precision.
+     */
+
+    /*!
+     * \property DragonFftFrame::timestamp
+     *
+     * The position in the audio stream this frame was computed from, with
+     * millisecond precision.
+     */
+    Q_PROPERTY(DragonDuration timestamp READ timestampDuration CONSTANT FINAL)
+
 public:
     /*!
      * The number of mel scale frequency magnitudes in frequencies().
@@ -117,6 +197,10 @@ public:
     [[nodiscard]] bool operator!=(const DragonFftFrame &other) const;
 
 private:
+    [[nodiscard]] QList<float> barsList() const;
+    [[nodiscard]] QList<float> frequenciesList() const;
+    [[nodiscard]] DragonDuration timestampDuration() const;
+
     QSharedDataPointer<DragonFftFramePrivate> d;
 };
 

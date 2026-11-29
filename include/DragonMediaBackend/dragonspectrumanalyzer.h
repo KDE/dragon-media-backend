@@ -148,6 +148,9 @@ Q_SIGNALS:
     /*!
      * Emitted while the analyzer is active, delivering one \a frame of
      * spectrum data at the configured frame rate.
+     *
+     * In QML, \a frame is delivered as a readable \l dragonFftFrame value
+     * exposing \c bars, \c frequencies, and \c timestamp.
      */
     void frameReady(const DragonFftFrame &frame);
 

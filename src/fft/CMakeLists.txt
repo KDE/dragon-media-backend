@@ -18,6 +18,7 @@ target_include_directories(dragon_fft_objs PRIVATE
 
 target_link_libraries(dragon_fft_objs PRIVATE
     Qt6::Core
+    Qt6::QmlIntegration
     kissfft::kissfft
     QCoro6::Core
 )
@@ -28,4 +29,7 @@ target_include_directories(dragon_fft_objs PRIVATE
 
 set_target_properties(dragon_fft_objs PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-target_compile_definitions(dragon_fft_objs PRIVATE DragonMediaBackend_EXPORTS)
+target_compile_definitions(dragon_fft_objs PRIVATE
+    DragonMediaBackend_EXPORTS
+    DRAGONMEDIABACKEND_INTERNAL_BUILD
+)
