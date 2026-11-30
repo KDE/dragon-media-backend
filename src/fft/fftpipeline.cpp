@@ -100,32 +100,11 @@ void FftPipeline::restartThread()
 
 void FftPipeline::setMode(DragonSpectrumAnalyzer::Mode mode)
 {
-    const bool wasOn = (m_currentMode != DragonSpectrumAnalyzer::Mode::Off);
-    const bool nowOn = (mode != DragonSpectrumAnalyzer::Mode::Off);
     m_currentMode = mode;
-
-    if (!wasOn && nowOn) {
-        ensureInfrastructure();
-
-        if (m_fftProcessor) {
-            m_fftProcessor->reset();
-            m_fftProcessor->setFftMode(mode);
-        }
-
-        startThread();
-
-        qCDebug(dragonMediaBackendFft) << "FFT mode: Off -> On (" << mode << ")";
-    } else if (wasOn && !nowOn) {
-        if (m_fftProcessor) {
-            m_fftProcessor->setFftMode(mode);
-        }
-
-        qCDebug(dragonMediaBackendFft) << "FFT mode: On -> Off";
-    } else if (nowOn && m_fftProcessor) {
+    if (m_fftProcessor) {
         m_fftProcessor->setFftMode(mode);
-
-        qCDebug(dragonMediaBackendFft) << "FFT mode change: " << mode;
     }
+    qCDebug(dragonMediaBackendFft) << "FFT mode:" << mode;
 }
 
 void FftPipeline::setFftRate(int rate)

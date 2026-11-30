@@ -273,6 +273,13 @@ void PlaybackPipeline::setFftPipe(Pipe<PcmBlock> *pipe)
     }
 }
 
+void PlaybackPipeline::clearFftPipe(const Pipe<PcmBlock> *pipe)
+{
+    if (m_fftPipe == pipe) {
+        setFftPipe(nullptr);
+    }
+}
+
 std::uint64_t PlaybackPipeline::setPositionOffset(std::chrono::milliseconds offset, Pipe<float> *primaryPipe, std::chrono::milliseconds fadeInDuration)
 {
     if (!m_primary) {

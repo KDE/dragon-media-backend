@@ -96,6 +96,12 @@ public:
     // Attach the single visualization pipe to the primary voice (nullptr
     // detaches, waiting for in-flight writers).
     void setFftPipe(Pipe<PcmBlock> *pipe);
+    [[nodiscard]] const Pipe<PcmBlock> *fftPipe() const noexcept
+    {
+        return m_fftPipe;
+    }
+    // Detach only if the given pipe is still the active visualization tap.
+    void clearFftPipe(const Pipe<PcmBlock> *pipe);
 
     void closeGate()
     {

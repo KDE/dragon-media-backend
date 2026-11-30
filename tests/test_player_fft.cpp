@@ -37,6 +37,7 @@ private Q_SLOTS:
     void testFftFrameRateApproaches60Hz();
 
     void testFftHistoryResetWhenReEnabled();
+    void testAnalyzerDestroyedInChangeSignals();
 };
 
 void TestPlayerFft::testLazyFftInitialization()
@@ -284,6 +285,31 @@ void TestPlayerFft::testFftHistoryResetWhenReEnabled()
              qPrintable(QString::fromLatin1("Expected <80 frames after re-enable (fresh data only), got %1").arg(framesAfterReEnable)));
 
     player.stop();
+}
+
+void TestPlayerFft::testAnalyzerDestroyedInChangeSignals()
+{
+    {
+        auto player = std::make_unique<DragonPlayer>();
+        auto analyzer = std::make_unique<DragonSpectrumAnalyzer>(player.get());
+        QPointer<DragonSpectrumAnalyzer> guard(analyzer.get());
+        QObject::connect(analyzer.get(), &DragonSpectrumAnalyzer::playerChanged, analyzer.get(), [&analyzer]() {
+            analyzer.reset();
+        });
+        player.reset();
+        QVERIFY(guard.isNull());
+    }
+
+    {
+        DragonPlayer player;
+        auto analyzer = std::make_unique<DragonSpectrumAnalyzer>(&player);
+        QPointer<DragonSpectrumAnalyzer> guard(analyzer.get());
+        QObject::connect(analyzer.get(), &DragonSpectrumAnalyzer::modeChanged, analyzer.get(), [&analyzer]() {
+            analyzer.reset();
+        });
+        analyzer->setMode(DragonSpectrumAnalyzer::Mode::BarsOnly);
+        QVERIFY(guard.isNull());
+    }
 }
 
 QTEST_MAIN(TestPlayerFft)

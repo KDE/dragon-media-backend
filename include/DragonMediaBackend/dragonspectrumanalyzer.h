@@ -7,6 +7,7 @@
 
 #include "dragonfftframe.h"
 #include "dragonmediabackend_export.h"
+#include "dragonplayer.h"
 
 #include <QObject>
 #include <QtQmlIntegration/qqmlintegration.h>
@@ -14,7 +15,6 @@
 #include <cstddef>
 #include <memory>
 
-class DragonPlayer;
 class DragonSpectrumAnalyzerPrivate;
 
 /*!
@@ -36,11 +36,63 @@ class DragonSpectrumAnalyzerPrivate;
  * \sa DragonPlayer, DragonFftFrame
  */
 
+/*!
+ * \qmltype DragonSpectrumAnalyzer
+ * \nativetype DragonSpectrumAnalyzer
+ * \inqmlmodule org.kde.dragonmediabackend
+ *
+ * \brief Control surface for the FFT visualization stream of a DragonPlayer.
+ *
+ * DragonSpectrumAnalyzer attaches to a \l DragonPlayer via its required
+ * \l player property and emits \l frameReady with \l dragonFftFrame snapshots
+ * at the configured \l frameRate while \l mode is not \c Off and the player
+ * is playing.
+ *
+ * \qml
+ * DragonPlayer {
+ *     id: mediaPlayer
+ * }
+ *
+ * DragonSpectrumAnalyzer {
+ *     id: analyzer
+ *     player: mediaPlayer
+ *     mode: DragonSpectrumAnalyzer.BarsOnly
+ *     onFrameReady: (frame) => {
+ *         // Use frame.bars or frame.frequencies
+ *     }
+ * }
+ * \endqml
+ *
+ * \sa DragonPlayer, dragonFftFrame
+ */
+
 class DRAGONMEDIABACKEND_EXPORT DragonSpectrumAnalyzer : public QObject
 {
     Q_OBJECT
     QML_NAMED_ELEMENT(DragonSpectrumAnalyzer)
-    QML_UNCREATABLE("Construct it in C++ with a DragonPlayer")
+
+    /*!
+     * \qmlproperty DragonPlayer org.kde.dragonmediabackend::DragonSpectrumAnalyzer::player
+     *
+     * The \l DragonPlayer whose audio pipeline is analyzed. This property is
+     * required when instantiating DragonSpectrumAnalyzer in QML.
+     */
+
+    /*!
+     * \property DragonSpectrumAnalyzer::player
+     *
+     * The \l DragonPlayer whose audio pipeline is analyzed.
+     */
+    Q_PROPERTY(DragonPlayer *player READ player WRITE setPlayer NOTIFY playerChanged REQUIRED FINAL)
+
+    /*!
+     * \qmlproperty enumeration org.kde.dragonmediabackend::DragonSpectrumAnalyzer::mode
+     *
+     * Which parts of the frame data are computed and delivered:
+     * \c DragonSpectrumAnalyzer.Off, \c DragonSpectrumAnalyzer.BarsOnly,
+     * \c DragonSpectrumAnalyzer.DetailedOnly, or \c DragonSpectrumAnalyzer.Both.
+     * Setting the mode to \c Off deactivates the analyzer.
+     */
 
     /*!
      * \property DragonSpectrumAnalyzer::mode
@@ -51,12 +103,26 @@ class DRAGONMEDIABACKEND_EXPORT DragonSpectrumAnalyzer : public QObject
     Q_PROPERTY(Mode mode READ mode WRITE setMode NOTIFY modeChanged FINAL)
 
     /*!
+     * \qmlproperty int org.kde.dragonmediabackend::DragonSpectrumAnalyzer::frameRate
+     *
+     * The target number of frames delivered per second. Clamped to the
+     * range supported by the pipeline.
+     */
+
+    /*!
      * \property DragonSpectrumAnalyzer::frameRate
      *
      * The target number of frames delivered per second. Clamped to the
      * range supported by the pipeline.
      */
     Q_PROPERTY(int frameRate READ frameRate WRITE setFrameRate NOTIFY frameRateChanged FINAL)
+
+    /*!
+     * \qmlproperty bool org.kde.dragonmediabackend::DragonSpectrumAnalyzer::active
+     *
+     * Whether frames are currently being emitted. This is \c true when
+     * \l mode is not \c Off, \l player is set, and the player is playing.
+     */
 
     /*!
      * \property DragonSpectrumAnalyzer::active
@@ -102,6 +168,12 @@ public:
     DragonSpectrumAnalyzer &operator=(DragonSpectrumAnalyzer &&) = delete;
 
     /*!
+     * Returns the player this analyzer is attached to, or \c nullptr if
+     * detached or if the player has been destroyed.
+     */
+    [[nodiscard]] DragonPlayer *player() const;
+
+    /*!
      * Returns the visualization mode.
      */
     [[nodiscard]] Mode mode() const;
@@ -130,6 +202,11 @@ public Q_SLOTS:
 
 Q_SIGNALS:
     /*!
+     * Emitted when the attached player changes to \a player.
+     */
+    void playerChanged(DragonPlayer *player);
+
+    /*!
      * Emitted when the visualization mode changes to \a mode.
      */
     void modeChanged(DragonSpectrumAnalyzer::Mode mode);
@@ -146,6 +223,13 @@ Q_SIGNALS:
     void activeChanged(bool active);
 
     /*!
+     * \qmlsignal void org.kde.dragonmediabackend::DragonSpectrumAnalyzer::frameReady(dragonFftFrame frame)
+     *
+     * Emitted while the analyzer is active, delivering one \a frame of
+     * spectrum data as a \l dragonFftFrame value at the configured frame rate.
+     */
+
+    /*!
      * Emitted while the analyzer is active, delivering one \a frame of
      * spectrum data at the configured frame rate.
      *
@@ -154,8 +238,17 @@ Q_SIGNALS:
      */
     void frameReady(const DragonFftFrame &frame);
 
+protected:
+    // Accessible to QQmlPrivate::QQmlElement<DragonSpectrumAnalyzer>, not C++ callers.
+    explicit DragonSpectrumAnalyzer(QObject *parent = nullptr);
+
+    // Accessible to moc/QML via Q_PROPERTY(WRITE setPlayer) and qmltc-generated
+    // subclasses, not normal C++ callers.
+    void setPlayer(DragonPlayer *player);
+
 private:
     friend class Diagnostics;
+    friend class DragonSpectrumAnalyzerPrivate;
 
     [[nodiscard]] std::size_t fftPipeReady() const;
 
