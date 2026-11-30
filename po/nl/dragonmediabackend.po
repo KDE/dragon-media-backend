@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-11-23 23:48+0000\n"
+"POT-Creation-Date: 2026-11-29 23:44+0000\n"
 "PO-Revision-Date: 2026-11-22 23:53+0100\n"
 "Last-Translator: Freek de Kruijf <freekdekruijf@kde.nl>\n"
 "Language-Team: \n"
@@ -87,12 +87,12 @@ msgstr "Fatale fout bij het decoderen van media"
 msgid "Error while decoding media"
 msgstr "Fout bij het decoderen van media"
 
-#: player/dragonplayer.cpp:840
+#: player/dragonplayer.cpp:841
 #, kde-format
 msgid "Failed to open media source"
 msgstr "Mediabron openen is mislukt"
 
-#: player/dragonplayer.cpp:840
+#: player/dragonplayer.cpp:841
 #, kde-format
 msgid "Network error"
 msgstr "Netwerkfout"
@@ -153,7 +153,7 @@ msgstr "Het PulseAudio-audioapparaat is vergiftigd."
 msgid "PulseAudio: failed to connect stream"
 msgstr "PulseAudio: aan stream verbinden is mislukt"
 
-#: sink/sdlaudiosink.cpp:159
+#: sink/sdlaudiosink.cpp:160
 #, kde-format
 msgid "SDL: audio output is in a zombie state after a failed close"
 msgstr ""
@@ -211,7 +211,7 @@ msgstr "Er is geprobeerd voorbij het einde van de cd-track te lezen."
 msgid "Error reading the CD. The disc may have been ejected."
 msgstr "Fout bij het lezen van de cd. Mogelijk is de schijf uitgeworpen."
 
-#: stream/cd/dragoncdtocreader.cpp:69
+#: stream/cd/dragoncdtocreader.cpp:71
 #, kde-format
 msgid "This build of Dragon Media Backend was made without CD support."
 msgstr ""

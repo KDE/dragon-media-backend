@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-11-23 23:48+0000\n"
+"POT-Creation-Date: 2026-11-29 23:44+0000\n"
 "PO-Revision-Date: 2026-11-22 09:26+0100\n"
 "Last-Translator: Josep M. Ferrer <txemaq@gmail.com>\n"
 "Language-Team: Catalan <kde-i18n-ca@kde.org>\n"
@@ -89,12 +89,12 @@ msgstr "Error fatal mentre es descodificava l'element multimèdia"
 msgid "Error while decoding media"
 msgstr "S'ha produït un error mentre es descodificava l'element multimèdia"
 
-#: player/dragonplayer.cpp:840
+#: player/dragonplayer.cpp:841
 #, kde-format
 msgid "Failed to open media source"
 msgstr "Ha fallat mentre s'obria la font multimèdia"
 
-#: player/dragonplayer.cpp:840
+#: player/dragonplayer.cpp:841
 #, kde-format
 msgid "Network error"
 msgstr "S'ha produït un error de la xarxa"
@@ -155,7 +155,7 @@ msgstr "El dispositiu d'àudio PulseAudio està emmetzinat"
 msgid "PulseAudio: failed to connect stream"
 msgstr "PulseAudio: no s'ha pogut connectar el flux"
 
-#: sink/sdlaudiosink.cpp:159
+#: sink/sdlaudiosink.cpp:160
 #, kde-format
 msgid "SDL: audio output is in a zombie state after a failed close"
 msgstr ""
@@ -214,7 +214,7 @@ msgstr ""
 "S'ha produït un error mentre es llig el CD. El disc pot haver sigut expulsat."
 
 # skip-rule: kct-backend
-#: stream/cd/dragoncdtocreader.cpp:69
+#: stream/cd/dragoncdtocreader.cpp:71
 #, kde-format
 msgid "This build of Dragon Media Backend was made without CD support."
 msgstr ""

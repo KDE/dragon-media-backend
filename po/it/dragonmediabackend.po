@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-11-23 23:48+0000\n"
-"PO-Revision-Date: 2026-11-18 23:06+0100\n"
+"POT-Creation-Date: 2026-11-29 23:44+0000\n"
+"PO-Revision-Date: 2026-11-27 00:22+0100\n"
 "Last-Translator: Luigi Toscano <luigi.toscano@tiscali.it>\n"
 "Language-Team: Italian <kde-i18n-it@kde.org>\n"
 "Language: it\n"
@@ -15,7 +15,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"X-Generator: Lokalize 26.08.2\n"
+"X-Generator: Lokalize 26.08.3\n"
 
 #: decoder/decodepipeline.cpp:469
 #, kde-format
@@ -88,12 +88,12 @@ msgstr "Errore fatale durante la decodifica del supporto multimediale"
 msgid "Error while decoding media"
 msgstr "Errore durante la decodifica del supporto multimediale"
 
-#: player/dragonplayer.cpp:840
+#: player/dragonplayer.cpp:841
 #, kde-format
 msgid "Failed to open media source"
 msgstr "Impossibile aprire la fonte multimediale"
 
-#: player/dragonplayer.cpp:840
+#: player/dragonplayer.cpp:841
 #, kde-format
 msgid "Network error"
 msgstr "Errore di rete"
@@ -101,12 +101,12 @@ msgstr "Errore di rete"
 #: sink/nullaudiosink.cpp:16
 #, kde-format
 msgid "Could not find any audio sink plugins."
-msgstr ""
+msgstr "Impossibile trovare un'estensione audio di uscita."
 
 #: sink/pipewireaudiosink.cpp:287
 #, kde-format
 msgid "PipeWire: connection to the PipeWire server failed"
-msgstr ""
+msgstr "PipeWire: connessione al server PipeWire non riuscita"
 
 #: sink/pipewireaudiosink.cpp:292
 #, kde-format
@@ -116,17 +116,17 @@ msgstr "PipeWire: impossibile collegarsi al flusso"
 #: sink/pulseaudiosink.cpp:199
 #, kde-format
 msgid "PulseAudio: failed to create mainloop"
-msgstr ""
+msgstr "PulseAudio: impossibile creare il ciclo principale (mainloop)"
 
 #: sink/pulseaudiosink.cpp:206
 #, kde-format
 msgid "PulseAudio: failed to start mainloop"
-msgstr ""
+msgstr "PulseAudio: impossibile avviare il ciclo principale (mainloop)"
 
 #: sink/pulseaudiosink.cpp:220
 #, kde-format
 msgid "PulseAudio: failed to get mainloop API"
-msgstr ""
+msgstr "PulseAudio: impossibile ottenere l'API del ciclo principale (mainloop)"
 
 #: sink/pulseaudiosink.cpp:245
 #, kde-format
@@ -146,7 +146,7 @@ msgstr "PulseAudio: contesto non pronto"
 #: sink/pulseaudiosink.cpp:335
 #, kde-format
 msgid "PulseAudio audio device is poisoned"
-msgstr ""
+msgstr "Il dispositivo audio PulseAudio è inquinato"
 
 #: sink/pulseaudiosink.cpp:381 sink/pulseaudiosink.cpp:387
 #: sink/pulseaudiosink.cpp:391
@@ -154,10 +154,12 @@ msgstr ""
 msgid "PulseAudio: failed to connect stream"
 msgstr "PulseAudio: impossibile collegarsi al flusso"
 
-#: sink/sdlaudiosink.cpp:159
+#: sink/sdlaudiosink.cpp:160
 #, kde-format
 msgid "SDL: audio output is in a zombie state after a failed close"
 msgstr ""
+"SDL: l'uscita audio è in uno stato zombi dopo un tentativo di chiusura non "
+"riuscito"
 
 #: stream/cd/cddisc.cpp:111
 #, kde-format
@@ -210,7 +212,7 @@ msgstr "Tentativo di leggere oltre la fine della traccia CD."
 msgid "Error reading the CD. The disc may have been ejected."
 msgstr "Errore nella lettura del CD. Il disco potrebbe essere stato espulso."
 
-#: stream/cd/dragoncdtocreader.cpp:69
+#: stream/cd/dragoncdtocreader.cpp:71
 #, kde-format
 msgid "This build of Dragon Media Backend was made without CD support."
 msgstr ""

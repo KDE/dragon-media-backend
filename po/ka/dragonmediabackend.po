@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-11-23 23:48+0000\n"
+"POT-Creation-Date: 2026-11-29 23:44+0000\n"
 "PO-Revision-Date: 2026-11-26 06:57+0100\n"
 "Last-Translator: Temuri Doghonadze <temuri.doghonadze@gmail.com>\n"
 "Language-Team: Georgian <kde-i18n-doc@kde.org>\n"
@@ -88,12 +88,12 @@ msgstr "მედიის დეკოდირებისას აღმო�
 msgid "Error while decoding media"
 msgstr "მედიის დეკოდირებისას აღმოჩენილია შეცდომა"
 
-#: player/dragonplayer.cpp:840
+#: player/dragonplayer.cpp:841
 #, kde-format
 msgid "Failed to open media source"
 msgstr "მედიის წყაროს გახსნა შეუძლებელია"
 
-#: player/dragonplayer.cpp:840
+#: player/dragonplayer.cpp:841
 #, kde-format
 msgid "Network error"
 msgstr "ქსელის შეცდომა"
@@ -154,7 +154,7 @@ msgstr "PulseAudio-ის აუდიომოწყობილობა მ�
 msgid "PulseAudio: failed to connect stream"
 msgstr "PulseAudio: ნაკადთან დაკავშირება ჩავარდა"
 
-#: sink/sdlaudiosink.cpp:159
+#: sink/sdlaudiosink.cpp:160
 #, kde-format
 msgid "SDL: audio output is in a zombie state after a failed close"
 msgstr "SDL: ჩავარდნილი დახურვის შემდეგ აუდიოს გამოტანა ზომბის მდგომარეობაშია"
@@ -209,7 +209,7 @@ msgstr "CD-ის ტრეკის ბოლოს შემდეგ წა�
 msgid "Error reading the CD. The disc may have been ejected."
 msgstr "CD-ის წაკითხვის შეცდომა. შეიძლება, დისკი ამოღებულია."
 
-#: stream/cd/dragoncdtocreader.cpp:69
+#: stream/cd/dragoncdtocreader.cpp:71
 #, kde-format
 msgid "This build of Dragon Media Backend was made without CD support."
 msgstr "Dragon Media Backend-ის ამ აგებაში CD-ის მხარდაჭერა ჩართული არაა."
