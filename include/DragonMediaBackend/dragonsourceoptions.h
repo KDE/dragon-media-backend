@@ -7,12 +7,6 @@
 
 #include "dragonmediabackend_export.h"
 
-#ifdef DRAGONMEDIABACKEND_INTERNAL_BUILD
-#include "player/dragonduration.h"
-#else
-class DragonDuration;
-#endif
-
 #include <QMetaType>
 #include <QSharedDataPointer>
 #include <QtQmlIntegration/qqmlintegration.h>
@@ -73,7 +67,7 @@ class DRAGONMEDIABACKEND_EXPORT DragonSourceOptions
      *
      * How long the crossfade between tracks takes.
      */
-    Q_PROPERTY(DragonDuration crossfadeDuration READ crossfadeDuration WRITE setCrossfadeDuration)
+    Q_PROPERTY(std::chrono::milliseconds crossfadeDuration READ crossfadeDuration WRITE setCrossfadeDuration)
 
 public:
     /*!
@@ -120,14 +114,12 @@ public:
     /*!
      * Returns the crossfade duration.
      */
-    // NOLINTNEXTLINE(clazy-qproperty-type-mismatch) DragonDuration is the QML adaptation of std::chrono::milliseconds
     [[nodiscard]] std::chrono::milliseconds crossfadeDuration() const;
 
     /*!
      * Sets the crossfade duration to \a duration. Negative durations
      * are clamped to zero.
      */
-    // NOLINTNEXTLINE(clazy-qproperty-type-mismatch)
     void setCrossfadeDuration(std::chrono::milliseconds duration);
 
 private:

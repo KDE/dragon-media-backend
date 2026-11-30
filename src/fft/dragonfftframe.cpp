@@ -5,8 +5,6 @@
 
 #include <dragonfftframe.h>
 
-#include "player/dragonduration.h"
-
 #include <QSharedData>
 
 #include <algorithm>
@@ -56,6 +54,11 @@ std::chrono::microseconds DragonFftFrame::timestamp() const
     return d->timestamp;
 }
 
+std::chrono::milliseconds DragonFftFrame::timestampMs() const
+{
+    return std::chrono::duration_cast<std::chrono::milliseconds>(d->timestamp);
+}
+
 QList<float> DragonFftFrame::barsList() const
 {
     return QList<float>(d->barData.begin(), d->barData.end());
@@ -64,11 +67,6 @@ QList<float> DragonFftFrame::barsList() const
 QList<float> DragonFftFrame::frequenciesList() const
 {
     return QList<float>(d->frequenciesDb.begin(), d->frequenciesDb.end());
-}
-
-DragonDuration DragonFftFrame::timestampDuration() const
-{
-    return DragonDuration(std::chrono::duration_cast<std::chrono::milliseconds>(d->timestamp));
 }
 
 bool DragonFftFrame::operator==(const DragonFftFrame &other) const

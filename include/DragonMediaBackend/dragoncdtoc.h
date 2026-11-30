@@ -8,12 +8,6 @@
 #include "dragoncdtrack.h"
 #include "dragonmediabackend_export.h"
 
-#ifdef DRAGONMEDIABACKEND_INTERNAL_BUILD
-#include "player/dragonduration.h"
-#else
-class DragonDuration;
-#endif
-
 #include <QList>
 #include <QMetaType>
 #include <QSharedDataPointer>
@@ -119,7 +113,7 @@ class DRAGONMEDIABACKEND_EXPORT DragonCdToc
      *
      * The total playable duration of the disc.
      */
-    Q_PROPERTY(DragonDuration discDuration READ discDuration CONSTANT FINAL)
+    Q_PROPERTY(std::chrono::milliseconds discDuration READ discDuration CONSTANT FINAL)
 
     /*!
      * \qmlproperty list<dragonCdTrack> org.kde.dragonmediabackend::dragonCdToc::tracks
@@ -183,7 +177,6 @@ public:
     /*!
      * Returns the total playable duration.
      */
-    // NOLINTNEXTLINE(clazy-qproperty-type-mismatch) DragonDuration is the QML-facing adapter for chrono values
     [[nodiscard]] std::chrono::milliseconds discDuration() const;
 
     /*!

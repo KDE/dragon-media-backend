@@ -339,10 +339,16 @@ void TestCdToc::testQmlValueType()
     const DragonCdToc toc = readToc(m_cuePath);
 
     QQmlEngine engine;
+    // The chrono-typed duration properties are QML value types through the
+    // QML_FOREIGN extensions, which are registered when the QML module is
+    // imported.
+    engine.addImportPath(QStringLiteral(DRAGON_QML_IMPORT_PATH));
     engine.rootContext()->setContextProperty(QStringLiteral("toc"), QVariant::fromValue(toc));
 
     const auto object = createObject(engine, QByteArrayLiteral(R"QML(
         import QtQml
+        import org.kde.dragonmediabackend
+
         QtObject {
             property var trackCount: toc.tracks.length
             property var discDuration: toc.discDuration.formatted()
@@ -354,7 +360,7 @@ void TestCdToc::testQmlValueType()
     QVERIFY(object);
 
     QCOMPARE(object->property("trackCount").toInt(), 2);
-    QCOMPARE(object->property("discDuration").toString(), DragonDuration(toc.discDuration()).formatted());
+    QCOMPARE(object->property("discDuration").toString(), DragonDuration(toc.discDuration().count()).formatted());
     QCOMPARE(object->property("trackNumber").toInt(), 1);
     QCOMPARE(object->property("trackDuration").toDouble(), double(m_sectorsPerTrack) / 75.0);
     QCOMPARE(object->property("device").toString(), toc.device());

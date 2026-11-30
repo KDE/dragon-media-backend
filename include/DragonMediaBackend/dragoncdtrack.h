@@ -7,12 +7,6 @@
 
 #include "dragonmediabackend_export.h"
 
-#ifdef DRAGONMEDIABACKEND_INTERNAL_BUILD
-#include "player/dragonduration.h"
-#else
-class DragonDuration;
-#endif
-
 #include <QMetaType>
 #include <QSharedDataPointer>
 #include <QString>
@@ -119,7 +113,7 @@ class DRAGONMEDIABACKEND_EXPORT DragonCdTrack
      *
      * The duration of the track.
      */
-    Q_PROPERTY(DragonDuration duration READ duration CONSTANT FINAL)
+    Q_PROPERTY(std::chrono::milliseconds duration READ duration CONSTANT FINAL)
 
     /*!
      * \qmlproperty url org.kde.dragonmediabackend::dragonCdTrack::url
@@ -185,11 +179,8 @@ public:
     [[nodiscard]] int lengthFrames() const;
 
     /*!
-     * Returns the duration of the track. The
-     * value serves the \l duration property through the implicit
-     * conversion of DragonDuration.
+     * Returns the duration of the track.
      */
-    // NOLINTNEXTLINE(clazy-qproperty-type-mismatch) DragonDuration is the QML-facing adapter for chrono values
     [[nodiscard]] std::chrono::milliseconds duration() const;
 
     /*!

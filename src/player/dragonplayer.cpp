@@ -12,6 +12,8 @@
 #include <dragonfftframe.h>
 #include <dragonplayer.h>
 
+#include "player/dragonduration.h"
+
 #if defined(__GNUC__) || defined(__clang__)
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wnon-virtual-dtor"

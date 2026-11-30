@@ -19,11 +19,6 @@
 #include <memory>
 #include <optional>
 
-#ifdef DRAGONMEDIABACKEND_INTERNAL_BUILD
-#include "player/dragonduration.h"
-#else
-class DragonDuration;
-#endif
 #include "dragonsourceoptions.h"
 
 class DragonAudioOutput;
@@ -286,12 +281,10 @@ public:
     /*!
      * \property DragonPlayer::duration
      *
-     * The duration of the current source as a \l dragonDuration value,
-     * which is \l {dragonDuration::valid}{invalid} for streams of unknown
-     * duration. C++ code should use duration(), which reports unknown
-     * durations as an empty std::optional.
+     * The duration of the current source, an empty std::optional for
+     * streams of unknown duration.
      */
-    Q_PROPERTY(DragonDuration duration READ duration NOTIFY durationChanged FINAL)
+    Q_PROPERTY(std::optional<std::chrono::milliseconds> duration READ duration NOTIFY durationChanged FINAL)
 
     /*!
      * \qmlproperty dragonDuration org.kde.dragonmediabackend::DragonPlayer::position
@@ -302,11 +295,10 @@ public:
     /*!
      * \property DragonPlayer::position
      *
-     * The playback position as a \l dragonDuration value. Setting it while a
-     * source is loaded seeks playback. C++ code should use position()
-     * and setPosition() with std::chrono::milliseconds.
+     * The playback position. Setting it while a source is loaded seeks
+     * playback.
      */
-    Q_PROPERTY(DragonDuration position READ position WRITE setPosition NOTIFY positionChanged FINAL)
+    Q_PROPERTY(std::chrono::milliseconds position READ position WRITE setPosition NOTIFY positionChanged FINAL)
 
     /*!
      * \qmlproperty bool org.kde.dragonmediabackend::DragonPlayer::seekable
@@ -354,7 +346,7 @@ public:
      *
      * \sa aboutToFinish()
      */
-    Q_PROPERTY(DragonDuration prefinishMark READ prefinishMark WRITE setPrefinishMark NOTIFY prefinishMarkChanged FINAL)
+    Q_PROPERTY(std::chrono::milliseconds prefinishMark READ prefinishMark WRITE setPrefinishMark NOTIFY prefinishMarkChanged FINAL)
 
     /*!
      * \qmlproperty DragonAudioOutput org.kde.dragonmediabackend::DragonPlayer::audioOutput
@@ -440,13 +432,12 @@ public:
      * Returns the duration of the current source, or an empty
      * std::optional for streams of unknown duration.
      */
-    // NOLINTNEXTLINE(clazy-qproperty-type-mismatch) DragonDuration is the QML-facing adapter for chrono values
+    // NOLINTNEXTLINE(clazy-qproperty-type-mismatch) clazy desugars std::chrono::milliseconds inside std::optional
     [[nodiscard]] std::optional<std::chrono::milliseconds> duration() const;
 
     /*!
      * Returns the playback position.
      */
-    // NOLINTNEXTLINE(clazy-qproperty-type-mismatch) DragonDuration is the QML-facing adapter for chrono values
     [[nodiscard]] std::chrono::milliseconds position() const;
 
     /*!
@@ -470,7 +461,6 @@ public:
      * Returns how long before the end of the source aboutToFinish() is
      * emitted.
      */
-    // NOLINTNEXTLINE(clazy-qproperty-type-mismatch) DragonDuration is the QML-facing adapter for chrono values
     [[nodiscard]] std::chrono::milliseconds prefinishMark() const;
 
 Q_SIGNALS:
@@ -535,14 +525,13 @@ Q_SIGNALS:
      * Emitted when the duration of the current source changes to \a
      * duration. The optional is empty for streams of unknown duration.
      */
-    // NOLINTNEXTLINE(clazy-qproperty-type-mismatch) DragonDuration is the QML-facing adapter for chrono values
+    // NOLINTNEXTLINE(clazy-qproperty-type-mismatch) clazy desugars std::chrono::milliseconds inside std::optional
     void durationChanged(std::optional<std::chrono::milliseconds> duration);
 
     /*!
      * Emitted while playing, when the playback position changes to \a
      * position.
      */
-    // NOLINTNEXTLINE(clazy-qproperty-type-mismatch) DragonDuration is the QML-facing adapter for chrono values
     void positionChanged(std::chrono::milliseconds position);
 
     /*!
@@ -560,7 +549,6 @@ Q_SIGNALS:
     /*!
      * Emitted when the prefinish mark changes to \a msec.
      */
-    // NOLINTNEXTLINE(clazy-qproperty-type-mismatch) DragonDuration is the QML-facing adapter for chrono values
     void prefinishMarkChanged(std::chrono::milliseconds msec);
 
     /*!
@@ -636,14 +624,14 @@ public Q_SLOTS:
     /*!
      * Seeks to \a position into the current source, when it is seekable.
      */
-    void setPosition(std::chrono::milliseconds position); // NOLINT(clazy-qproperty-type-mismatch) DragonDuration is the QML-facing adapter for chrono values
+    void setPosition(std::chrono::milliseconds position);
 
     /*!
      * Sets the prefinish mark to \a msec.
      *
      * \sa aboutToFinish()
      */
-    void setPrefinishMark(std::chrono::milliseconds msec); // NOLINT(clazy-qproperty-type-mismatch) DragonDuration is the QML-facing adapter for chrono values
+    void setPrefinishMark(std::chrono::milliseconds msec);
 
     /*!
      * \qmlmethod void org.kde.dragonmediabackend::DragonPlayer::play()

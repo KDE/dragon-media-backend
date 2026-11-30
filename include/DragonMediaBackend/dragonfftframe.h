@@ -7,12 +7,6 @@
 
 #include "dragonmediabackend_export.h"
 
-#ifdef DRAGONMEDIABACKEND_INTERNAL_BUILD
-#include "player/dragonduration.h"
-#else
-class DragonDuration;
-#endif
-
 #include <QList>
 #include <QMetaType>
 #include <QSharedDataPointer>
@@ -107,16 +101,17 @@ class DRAGONMEDIABACKEND_EXPORT DragonFftFrame
      * \qmlproperty dragonDuration org.kde.dragonmediabackend::dragonFftFrame::timestamp
      *
      * The position in the audio stream this frame was computed from, with
-     * millisecond precision.
+     * millisecond precision. Like all chrono-based duration properties it
+     * exposes \c milliseconds, \c seconds, \c valid and \c formatted().
      */
 
     /*!
      * \property DragonFftFrame::timestamp
      *
-     * The position in the audio stream this frame was computed from, with
-     * millisecond precision.
+     * The position in the audio stream this frame was computed from,
+     * truncated to millisecond precision.
      */
-    Q_PROPERTY(DragonDuration timestamp READ timestampDuration CONSTANT FINAL)
+    Q_PROPERTY(std::chrono::milliseconds timestamp READ timestampMs CONSTANT FINAL)
 
 public:
     /*!
@@ -199,7 +194,7 @@ public:
 private:
     [[nodiscard]] QList<float> barsList() const;
     [[nodiscard]] QList<float> frequenciesList() const;
-    [[nodiscard]] DragonDuration timestampDuration() const;
+    [[nodiscard]] std::chrono::milliseconds timestampMs() const;
 
     QSharedDataPointer<DragonFftFramePrivate> d;
 };

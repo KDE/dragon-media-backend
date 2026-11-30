@@ -13,15 +13,37 @@
 
 #include <chrono>
 #include <optional>
+#include <type_traits>
+
+template<typename Storage>
+class DRAGONMEDIABACKEND_EXPORT DragonDurationBase
+{
+public:
+    [[nodiscard]] qint64 toMilliseconds() const;
+    void setMilliseconds(qint64 milliseconds);
+    [[nodiscard]] qreal toSeconds() const;
+    void setSeconds(qreal seconds);
+    [[nodiscard]] bool isValid() const;
+
+protected:
+    DragonDurationBase() = default;
+    explicit DragonDurationBase(Storage duration)
+        : m_duration(duration)
+    {
+    }
+
+    Storage m_duration{};
+};
+
+extern template class DragonDurationBase<std::optional<std::chrono::milliseconds>>;
+extern template class DragonDurationBase<std::chrono::milliseconds>;
 
 /*!
  * \class DragonDuration
  * \inmodule DragonMediaBackend
  * \internal
  *
- * \brief Millisecond-precise duration value for QML.
- *
- * DragonDuration provides QML access to std::chrono::milliseconds properties.
+ * \brief QML adapter for std::optional<std::chrono::milliseconds> properties.
  */
 
 /*!
@@ -50,10 +72,12 @@
  * \sa DragonPlayer::duration, DragonPlayer::position
  */
 
-class DRAGONMEDIABACKEND_EXPORT DragonDuration
+class DRAGONMEDIABACKEND_EXPORT DragonDuration : public DragonDurationBase<std::optional<std::chrono::milliseconds>>
 {
     Q_GADGET
     QML_VALUE_TYPE(dragonDuration)
+    QML_FOREIGN(std::optional<std::chrono::milliseconds>)
+    QML_EXTENDED(DragonDuration)
     QML_STRUCTURED_VALUE
 
     /*!
@@ -61,13 +85,7 @@ class DRAGONMEDIABACKEND_EXPORT DragonDuration
      *
      * The duration in milliseconds. Setting it makes the duration valid.
      */
-
-    /*!
-     * \property DragonDuration::milliseconds
-     *
-     * The duration in milliseconds. Setting it makes the duration valid.
-     */
-    Q_PROPERTY(qint64 milliseconds READ toMilliseconds WRITE setMilliseconds)
+    Q_PROPERTY(qint64 milliseconds READ toMilliseconds WRITE setMilliseconds FINAL)
 
     /*!
      * \qmlproperty real org.kde.dragonmediabackend::dragonDuration::seconds
@@ -75,77 +93,21 @@ class DRAGONMEDIABACKEND_EXPORT DragonDuration
      * The duration in fractional seconds. Setting it makes the duration
      * valid.
      */
-
-    /*!
-     * \property DragonDuration::seconds
-     *
-     * The duration in fractional seconds. Setting it makes the duration
-     * valid.
-     */
-    Q_PROPERTY(qreal seconds READ toSeconds WRITE setSeconds)
+    Q_PROPERTY(qreal seconds READ toSeconds WRITE setSeconds FINAL)
 
     /*!
      * \qmlproperty bool org.kde.dragonmediabackend::dragonDuration::valid
      *
      * Whether the duration is known.
      */
-
-    /*!
-     * \property DragonDuration::valid
-     *
-     * Whether the duration is known.
-     */
-    Q_PROPERTY(bool valid READ isValid)
+    Q_PROPERTY(bool valid READ isValid FINAL)
 
 public:
-    /*!
-     * Constructs an invalid duration; milliseconds() reports 0.
-     */
-    DragonDuration() = default;
-
-    /*!
-     * Converts \a duration. An implicit constructor so the chrono-based
-     * getters of a class can serve a DragonDuration Q_PROPERTY directly.
-     */
-    DragonDuration(std::chrono::milliseconds duration); // implicit
-
-    /*!
-     * Converts the optional \a duration. An empty optional produces an
-     * invalid duration whose milliseconds() is 0.
-     */
-    DragonDuration(std::optional<std::chrono::milliseconds> duration); // implicit
-
-    /*!
-     * Returns the duration in milliseconds, or 0 if it is invalid.
-     */
-    [[nodiscard]] qint64 toMilliseconds() const;
-
-    /*!
-     * Sets the duration to \a milliseconds, making it valid.
-     */
-    void setMilliseconds(qint64 milliseconds);
-
-    /*!
-     * Returns the duration in fractional seconds.
-     */
-    [[nodiscard]] qreal toSeconds() const;
-
-    /*!
-     * Sets the duration to \a seconds, making it valid.
-     */
-    void setSeconds(qreal seconds);
-
-    /*!
-     * Returns whether the duration is known.
-     */
-    [[nodiscard]] bool isValid() const;
-
-    /*!
-     * Returns the duration as std::chrono::milliseconds, 0 if invalid.
-     * An implicit conversion so the chrono-based setters of a class can
-     * serve a DragonDuration Q_PROPERTY directly.
-     */
-    [[nodiscard]] operator std::chrono::milliseconds() const; // implicit
+    Q_INVOKABLE DragonDuration() = default;
+    Q_INVOKABLE DragonDuration(qint64 milliseconds)
+        : DragonDurationBase(std::chrono::milliseconds{milliseconds})
+    {
+    }
 
     /*!
      * \qmlmethod string org.kde.dragonmediabackend::dragonDuration::formatted()
@@ -153,22 +115,50 @@ public:
      * Returns the duration localized as "m:ss" below one hour or
      * "h:mm:ss" at or above it, or "--:--" when the duration is invalid.
      */
-
-    /*!
-     * Returns the duration localized as "m:ss" below one hour or
-     * "h:mm:ss" at or above it, or "--:--" when the duration is invalid.
-     * The formatting is done by KFormat::formatDuration().
-     */
     Q_INVOKABLE [[nodiscard]] QString formatted() const;
 
     /*!
-     * Registers QMetaType converters between std::chrono::milliseconds,
-     * std::optional<std::chrono::milliseconds>, and DragonDuration once per process.
+     * Registers QMetaType converters between std::chrono::milliseconds and
+     * std::optional<std::chrono::milliseconds> once per process, so
+     * value-type properties of one flavor can be assigned from the other.
      */
     static void registerMetaTypeConverters();
-
-    [[nodiscard]] friend bool operator==(const DragonDuration &lhs, const DragonDuration &rhs) = default;
-
-private:
-    std::optional<std::chrono::milliseconds> m_duration;
 };
+
+static_assert(std::is_standard_layout_v<DragonDuration>);
+static_assert(sizeof(DragonDuration) == sizeof(std::optional<std::chrono::milliseconds>));
+static_assert(alignof(DragonDuration) == alignof(std::optional<std::chrono::milliseconds>));
+
+/*!
+ * \class DragonKnownDuration
+ * \inmodule DragonMediaBackend
+ * \internal
+ *
+ * \brief QML adapter for std::chrono::milliseconds properties.
+ */
+
+class DRAGONMEDIABACKEND_EXPORT DragonKnownDuration : public DragonDurationBase<std::chrono::milliseconds>
+{
+    Q_GADGET
+    QML_ANONYMOUS
+    QML_FOREIGN(std::chrono::milliseconds)
+    QML_EXTENDED(DragonKnownDuration)
+    QML_STRUCTURED_VALUE
+
+    Q_PROPERTY(qint64 milliseconds READ toMilliseconds WRITE setMilliseconds FINAL)
+    Q_PROPERTY(qreal seconds READ toSeconds WRITE setSeconds FINAL)
+    Q_PROPERTY(bool valid READ isValid CONSTANT FINAL)
+
+public:
+    Q_INVOKABLE DragonKnownDuration() = default;
+    Q_INVOKABLE DragonKnownDuration(qint64 milliseconds)
+        : DragonDurationBase(std::chrono::milliseconds{milliseconds})
+    {
+    }
+
+    Q_INVOKABLE [[nodiscard]] QString formatted() const;
+};
+
+static_assert(std::is_standard_layout_v<DragonKnownDuration>);
+static_assert(sizeof(DragonKnownDuration) == sizeof(std::chrono::milliseconds));
+static_assert(alignof(DragonKnownDuration) == alignof(std::chrono::milliseconds));

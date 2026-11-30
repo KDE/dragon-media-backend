@@ -96,6 +96,23 @@ TestCase {
         compare(player.prefinishMark.milliseconds, 4200)
     }
 
+    function test_signalArgumentsAreLiveValueTypes() {
+        player.prefinishMark.milliseconds = 1234
+        compare(prefinishMarkSpy.count, 1)
+        const argument = prefinishMarkSpy.signalArguments[0][0]
+        compare(argument.milliseconds, 1234)
+        compare(argument.valid, true)
+        compare(argument.formatted(), "0:01")
+    }
+
+    function test_numberAssignment() {
+        player.prefinishMark = 750
+        compare(player.prefinishMark.milliseconds, 750)
+        compare(player.prefinishMark.valid, true)
+        compare(player.prefinishMark.formatted(), "0:01")
+        compare(prefinishMarkSpy.count, 1)
+    }
+
     function test_numericEdgeCases() {
         root.standalone.milliseconds = 5000
         compare(root.standalone.valid, true)
