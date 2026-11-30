@@ -83,40 +83,6 @@ void clear()
 }
 }
 
-TestAnalyzerHost::TestAnalyzerHost(QObject *parent)
-    : QObject(parent)
-{
-}
-
-TestAnalyzerHost::~TestAnalyzerHost() = default;
-
-DragonPlayer *TestAnalyzerHost::player() const
-{
-    return m_player;
-}
-
-void TestAnalyzerHost::setPlayer(DragonPlayer *player)
-{
-    if (m_player == player) {
-        return;
-    }
-    m_player = player;
-    if (m_analyzer) {
-        delete m_analyzer;
-        m_analyzer = nullptr;
-    }
-    if (m_player) {
-        m_analyzer = new DragonSpectrumAnalyzer(m_player, this);
-    }
-    Q_EMIT playerChanged();
-    Q_EMIT analyzerChanged();
-}
-
-DragonSpectrumAnalyzer *TestAnalyzerHost::analyzer() const
-{
-    return m_analyzer;
-}
-
 TestFixtures::TestFixtures(QObject *parent)
     : QObject(parent)
 {

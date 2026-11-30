@@ -6,10 +6,8 @@
 #pragma once
 
 #include <DragonPlayer>
-#include <DragonSpectrumAnalyzer>
 
 #include <QObject>
-#include <QPointer>
 #include <QString>
 #include <QStringList>
 #include <QUrl>
@@ -33,32 +31,6 @@ void install();
 QStringList take();
 void clear();
 }
-
-class TestAnalyzerHost : public QObject
-{
-    Q_OBJECT
-    QML_ELEMENT
-
-    Q_PROPERTY(DragonPlayer *player READ player WRITE setPlayer NOTIFY playerChanged REQUIRED)
-    Q_PROPERTY(DragonSpectrumAnalyzer *analyzer READ analyzer NOTIFY analyzerChanged)
-
-public:
-    explicit TestAnalyzerHost(QObject *parent = nullptr);
-    ~TestAnalyzerHost() override;
-
-    [[nodiscard]] DragonPlayer *player() const;
-    void setPlayer(DragonPlayer *player);
-
-    [[nodiscard]] DragonSpectrumAnalyzer *analyzer() const;
-
-Q_SIGNALS:
-    void playerChanged();
-    void analyzerChanged();
-
-private:
-    QPointer<DragonPlayer> m_player;
-    QPointer<DragonSpectrumAnalyzer> m_analyzer;
-};
 
 class TestFixtures : public QObject
 {

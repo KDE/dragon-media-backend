@@ -270,6 +270,7 @@ if(TARGET Qt6::qmllint)
             -I "${CMAKE_CURRENT_BINARY_DIR}/qml"
             --unqualified warning
             ${_dragon_qml_test_files}
+            "${PROJECT_SOURCE_DIR}/examples/qml-only/WaterfallView.qml"
     )
     add_test(NAME test_qmllint_aot
         COMMAND $<TARGET_FILE:Qt6::qmllint>

@@ -18,8 +18,8 @@ TestCase {
         id: testPlayer
     }
 
-    TestAnalyzerHost {
-        id: host
+    DragonSpectrumAnalyzer {
+        id: analyzer
         player: testPlayer
     }
 
@@ -34,7 +34,7 @@ TestCase {
     readonly property real barEnergy: root.sumAbsValues(root.lastFrame.bars)
 
     Connections {
-        target: host.analyzer
+        target: analyzer
         function onFrameReady(frame: dragonFftFrame) {
             root.lastFrame = frame
             root.frameCount += 1
@@ -77,7 +77,7 @@ TestCase {
     }
 
     function startPlayback(mode: int) {
-        host.analyzer.mode = mode
+        analyzer.mode = mode
         testPlayer.source = TestFixtures.fixtureUrl("gs-3s-2c-44100hz.ogg")
         tryCompare(testPlayer, "status", DragonPlayer.LoadedMedia)
         testPlayer.play()
@@ -88,8 +88,8 @@ TestCase {
         TestFixtures.clearQmlWarnings()
         testPlayer.stop()
         testPlayer.source = ""
-        host.analyzer.mode = DragonSpectrumAnalyzer.Off
-        host.analyzer.frameRate = 60
+        analyzer.mode = DragonSpectrumAnalyzer.Off
+        analyzer.frameRate = 60
         root.lastFrame = root.emptyFrame
         root.copyA = root.emptyFrame
         root.copyB = root.emptyFrame
@@ -99,7 +99,7 @@ TestCase {
     function cleanup() {
         testPlayer.stop()
         testPlayer.source = ""
-        host.analyzer.mode = DragonSpectrumAnalyzer.Off
+        analyzer.mode = DragonSpectrumAnalyzer.Off
         compare(TestFixtures.takeQmlWarnings(), [])
     }
 
@@ -138,7 +138,7 @@ TestCase {
 
         testPlayer.stop()
         testPlayer.source = ""
-        host.analyzer.mode = DragonSpectrumAnalyzer.Off
+        analyzer.mode = DragonSpectrumAnalyzer.Off
         root.lastFrame = root.emptyFrame
         root.frameCount = 0
 
@@ -188,7 +188,7 @@ TestCase {
 
         // Stop and overwrite lastFrame; previously captured snapshots remain intact.
         testPlayer.stop()
-        host.analyzer.mode = DragonSpectrumAnalyzer.Off
+        analyzer.mode = DragonSpectrumAnalyzer.Off
         root.lastFrame = root.emptyFrame
 
         compare(root.copyA.timestamp.milliseconds, snapshotTimestampMs)

@@ -37,6 +37,7 @@ private Q_SLOTS:
     void testFftFrameRateApproaches60Hz();
 
     void testFftHistoryResetWhenReEnabled();
+    void testPlayerDestroyedBeforeAnalyzer();
     void testAnalyzerDestroyedInChangeSignals();
 };
 
@@ -285,6 +286,32 @@ void TestPlayerFft::testFftHistoryResetWhenReEnabled()
              qPrintable(QString::fromLatin1("Expected <80 frames after re-enable (fresh data only), got %1").arg(framesAfterReEnable)));
 
     player.stop();
+}
+
+void TestPlayerFft::testPlayerDestroyedBeforeAnalyzer()
+{
+    auto player = std::make_unique<DragonPlayer>();
+    DragonSpectrumAnalyzer analyzer(player.get());
+    QCOMPARE(analyzer.player(), player.get());
+
+    QSignalSpy playerChangedSpy(&analyzer, &DragonSpectrumAnalyzer::playerChanged);
+    QSignalSpy activeSpy(&analyzer, &DragonSpectrumAnalyzer::activeChanged);
+
+    analyzer.setMode(DragonSpectrumAnalyzer::Mode::BarsOnly);
+
+    PlayerHelper helper(player.get());
+    QVERIFY(helper.setSourceAndWait(u"gs-3s-2c-44100hz.ogg"_s));
+    QVERIFY(helper.playAndWait());
+    QCOMPARE(analyzer.isActive(), true);
+
+    player.reset();
+
+    QCOMPARE(analyzer.player(), nullptr);
+    QCOMPARE(analyzer.isActive(), false);
+    QCOMPARE(playerChangedSpy.count(), 1);
+    QCOMPARE(playerChangedSpy.last().at(0).value<DragonPlayer *>(), nullptr);
+    QVERIFY(!activeSpy.isEmpty());
+    QCOMPARE(activeSpy.last().at(0).toBool(), false);
 }
 
 void TestPlayerFft::testAnalyzerDestroyedInChangeSignals()

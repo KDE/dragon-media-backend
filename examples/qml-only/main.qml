@@ -14,8 +14,11 @@
  *       examples/qml-only/main.qml
  */
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 
 import org.kde.dragonmediabackend
@@ -23,13 +26,34 @@ import org.kde.dragonmediabackend
 ApplicationWindow {
     id: root
 
-    width: 520
-    height: 240
+    width: 640
+    height: 480
+    minimumWidth: 420
+    minimumHeight: 360
     visible: true
     title: qsTr("dragon-media-backend QML-only example")
 
     DragonPlayer {
         id: player
+    }
+
+    DragonSpectrumAnalyzer {
+        id: analyzer
+        player: player
+        mode: waterfallToggle.checked
+              ? DragonSpectrumAnalyzer.DetailedOnly
+              : DragonSpectrumAnalyzer.Off
+    }
+
+    FileDialog {
+        id: fileDialog
+        title: qsTr("Open audio file")
+        fileMode: FileDialog.OpenFile
+        nameFilters: [qsTr("Audio files (*.mp3 *.ogg *.flac *.opus *.aac *.m4a *.wma *.wav)"), qsTr("All files (*)")]
+        onAccepted: {
+            urlField.text = selectedFile.toString();
+            player.source = selectedFile;
+        }
     }
 
     function stateName(state) {
@@ -89,6 +113,11 @@ ApplicationWindow {
                         player.source = urlField.text;
                 }
             }
+
+            Button {
+                text: qsTr("Browse…")
+                onClicked: fileDialog.open()
+            }
         }
 
         RowLayout {
@@ -105,6 +134,11 @@ ApplicationWindow {
             Button {
                 text: qsTr("Stop")
                 onClicked: player.stop()
+            }
+            CheckBox {
+                id: waterfallToggle
+                text: qsTr("Waterfall")
+                checked: true
             }
         }
 
@@ -141,6 +175,14 @@ ApplicationWindow {
                 checked: player.audioOutput.muted
                 onToggled: player.audioOutput.muted = checked
             }
+        }
+
+        WaterfallView {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumHeight: 160
+            visible: waterfallToggle.checked
+            analyzer: analyzer
         }
 
         Label {

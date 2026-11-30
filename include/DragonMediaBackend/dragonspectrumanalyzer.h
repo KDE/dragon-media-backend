@@ -156,6 +156,14 @@ public:
     Q_ENUM(Mode)
 
     /*!
+     * Constructs an analyzer with \a parent as its QObject parent, without
+     * an attached player. Intended for QML instantiation (where \l player is
+     * required); C++ callers should use
+     * \c DragonSpectrumAnalyzer(DragonPlayer *player, QObject *parent).
+     */
+    explicit DragonSpectrumAnalyzer(QObject *parent = nullptr);
+
+    /*!
      * Constructs an analyzer for the pipeline of \a player, with \a parent
      * as its QObject parent. The analyzer starts in the Off mode.
      */
@@ -239,9 +247,6 @@ Q_SIGNALS:
     void frameReady(const DragonFftFrame &frame);
 
 protected:
-    // Accessible to QQmlPrivate::QQmlElement<DragonSpectrumAnalyzer>, not C++ callers.
-    explicit DragonSpectrumAnalyzer(QObject *parent = nullptr);
-
     // Accessible to moc/QML via Q_PROPERTY(WRITE setPlayer) and qmltc-generated
     // subclasses, not normal C++ callers.
     void setPlayer(DragonPlayer *player);

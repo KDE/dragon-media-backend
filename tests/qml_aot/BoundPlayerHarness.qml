@@ -29,9 +29,14 @@ QtObject {
         audioOutput.muted: false
     }
 
+    readonly property DragonSpectrumAnalyzer analyzer: DragonSpectrumAnalyzer {
+        player: root.player
+    }
+
     readonly property string playerTimeLabel: player.position.formatted() + " / " + player.duration.formatted()
     readonly property bool playerPlaying: player.playbackState === DragonPlayer.PlayingState
     readonly property real playerVolume: player.audioOutput.volume
+    readonly property bool analyzerActive: analyzer.active
 
     function inspectTrack(track: dragonCdTrack): string {
         return track.number + ": " + track.duration.formatted()
