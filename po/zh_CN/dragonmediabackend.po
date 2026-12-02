@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kdeorg\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-11-29 23:44+0000\n"
+"POT-Creation-Date: 2026-12-01 22:17+0000\n"
 "PO-Revision-Date: 2026-11-22 08:57\n"
 "Last-Translator: \n"
 "Language-Team: Chinese Simplified\n"
@@ -73,27 +73,27 @@ msgstr "时移后重采样器重新初始化失败"
 msgid "Read error after %1 attempts: %2"
 msgstr "尝试 %1 次后读取错误：%2"
 
-#: player/dragonplayer.cpp:121
+#: player/dragonplayer.cpp:123
 #, kde-format
 msgid "Failed to open the audio output device."
 msgstr "打开音频输出设备失败。"
 
-#: player/dragonplayer.cpp:273
+#: player/dragonplayer.cpp:275
 #, kde-format
 msgid "Fatal error while decoding media"
 msgstr "解码媒体时发生致命错误"
 
-#: player/dragonplayer.cpp:300
+#: player/dragonplayer.cpp:302
 #, kde-format
 msgid "Error while decoding media"
 msgstr "解码媒体时出错"
 
-#: player/dragonplayer.cpp:841
+#: player/dragonplayer.cpp:843
 #, kde-format
 msgid "Failed to open media source"
 msgstr "打开媒体源失败"
 
-#: player/dragonplayer.cpp:841
+#: player/dragonplayer.cpp:843
 #, kde-format
 msgid "Network error"
 msgstr "网络错误"

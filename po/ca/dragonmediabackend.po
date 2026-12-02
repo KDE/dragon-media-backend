@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-11-29 23:44+0000\n"
+"POT-Creation-Date: 2026-12-01 22:17+0000\n"
 "PO-Revision-Date: 2026-11-22 09:26+0100\n"
 "Last-Translator: Josep M. Ferrer <txemaq@gmail.com>\n"
 "Language-Team: Catalan <kde-i18n-ca@kde.org>\n"
@@ -74,27 +74,27 @@ msgstr "Ha fallat la reinicialització del remostrejador després de la cerca"
 msgid "Read error after %1 attempts: %2"
 msgstr "Error de lectura després de %1 intents: %2"
 
-#: player/dragonplayer.cpp:121
+#: player/dragonplayer.cpp:123
 #, kde-format
 msgid "Failed to open the audio output device."
 msgstr "Ha fallat en obrir el dispositiu de sortida d'àudio."
 
-#: player/dragonplayer.cpp:273
+#: player/dragonplayer.cpp:275
 #, kde-format
 msgid "Fatal error while decoding media"
 msgstr "Error fatal mentre es descodificava l'element multimèdia"
 
-#: player/dragonplayer.cpp:300
+#: player/dragonplayer.cpp:302
 #, kde-format
 msgid "Error while decoding media"
 msgstr "S'ha produït un error mentre es descodificava l'element multimèdia"
 
-#: player/dragonplayer.cpp:841
+#: player/dragonplayer.cpp:843
 #, kde-format
 msgid "Failed to open media source"
 msgstr "Ha fallat en obrir la font multimèdia"
 
-#: player/dragonplayer.cpp:841
+#: player/dragonplayer.cpp:843
 #, kde-format
 msgid "Network error"
 msgstr "Error de xarxa"
