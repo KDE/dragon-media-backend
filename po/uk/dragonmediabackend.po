@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-12-01 22:17+0000\n"
+"POT-Creation-Date: 2026-12-02 22:14+0000\n"
 "PO-Revision-Date: 2026-11-22 12:42+0200\n"
 "Last-Translator: Yuri Chornoivan <yurchor@ukr.net>\n"
 "Language-Team: Ukrainian <trans-uk@lists.fedoraproject.org>\n"
@@ -18,77 +18,45 @@ msgstr ""
 "%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
 "X-Generator: Lokalize 25.12.1\n"
 
-#: decoder/decodepipeline.cpp:469
+#: decoder/decodepipeline.cpp:469 decoder/decoder.cpp:199
+#: decoder/decoder.cpp:211 decoder/decoder.cpp:215 decoder/decoder.cpp:219
+#: decoder/decoder.cpp:238 decoder/decoder.cpp:355 decoder/decoder.cpp:535
+#: decoder/decoder.cpp:580 player/dragonplayer.cpp:275
+#: player/dragonplayer.cpp:302
 #, kde-format
-msgid "Failed to create decoder"
-msgstr "Не вдалося створити кодувальник"
+msgid "Error while decoding media"
+msgstr "Помилка під час декодування мультимедійних даних"
 
 #: decoder/decodepipeline.cpp:713
 #, kde-format
 msgid "Stream error"
 msgstr "Помилка потоку"
 
-#: decoder/decoder.cpp:199
-#, kde-format
-msgid "Failed to initialize media input"
-msgstr "Не вдалося ініціалізувати джерело вхідних мультимедійних даних"
-
-#: decoder/decoder.cpp:203
-#, kde-format
-msgid "Failed to open media container"
-msgstr "Не вдалося відкрити мультимедійний контейнер"
-
 #: decoder/decoder.cpp:207
 #, kde-format
 msgid "No supported audio stream found"
 msgstr "Не знайдено підтримуваного потоку звукових даних"
 
-#: decoder/decoder.cpp:211
+#: decoder/decoder.cpp:369
 #, kde-format
-msgid "Audio codec setup failed"
-msgstr "Не вдалося налаштувати звуковий кодек"
-
-#: decoder/decoder.cpp:215
-#, kde-format
-msgid "Audio resampler setup failed"
-msgstr "Не вдалося налаштувати засіб передискретизації звукових даних"
-
-#: decoder/decoder.cpp:219
-#, kde-format
-msgid "Failed to allocate decoder resources"
-msgstr "Не вдалося розмістити у пам'яті ресурси засобу декодування"
-
-#: decoder/decoder.cpp:238
-#, kde-format
-msgid "Decoder not initialized"
-msgstr "Засіб декодування не ініціалізовано"
-
-#: decoder/decoder.cpp:528
-#, kde-format
-msgid "Resampler reinitialization failed after seek"
+msgid "Unsupported or corrupted media file"
 msgstr ""
-"Після позиціювання не вдалося повторено ініціалізувати засіб "
-"передискретизації"
 
-#: decoder/decoder.cpp:571
+#: decoder/decoder.cpp:372
 #, kde-format
-msgid "Read error after %1 attempts: %2"
-msgstr "Помилка читання після %1 спроб: %2"
+msgid "Media file not found"
+msgstr ""
+
+#: decoder/decoder.cpp:374 decoder/decoder.cpp:580
+#, fuzzy, kde-format
+#| msgid "Failed to open media source"
+msgid "Could not read media source"
+msgstr "Не вдалося відкрити джерело мультимедійних даних"
 
 #: player/dragonplayer.cpp:123
 #, kde-format
 msgid "Failed to open the audio output device."
 msgstr "Не вдалося відкрити пристрій виведення звукових даних."
-
-#: player/dragonplayer.cpp:275
-#, kde-format
-msgid "Fatal error while decoding media"
-msgstr "Критична помилка під час декодування мультимедійних даних"
-
-#: player/dragonplayer.cpp:302
-#, kde-format
-msgid "Error while decoding media"
-msgstr "Помилка під час декодування мультимедійних даних"
 
 #: player/dragonplayer.cpp:843
 #, kde-format
@@ -100,75 +68,25 @@ msgstr "Не вдалося відкрити джерело мультимеді
 msgid "Network error"
 msgstr "Помилка мережі"
 
+#: sink/audiosink.cpp:48
+#, fuzzy, kde-format
+#| msgid "Failed to open the audio output device."
+msgctxt ""
+"@info %1 is the name of the audio backend, such as PipeWire or PulseAudio"
+msgid "Failed to connect to the %1 audio server."
+msgstr "Не вдалося відкрити пристрій виведення звукових даних."
+
+#: sink/audiosink.cpp:53
+#, kde-format
+msgid "The audio output device is unavailable after a previous error."
+msgstr ""
+
 #: sink/nullaudiosink.cpp:16
 #, kde-format
 msgid "Could not find any audio sink plugins."
 msgstr "Не вдалося знайти жодного додатка приймачів звукових даних."
 
-#: sink/pipewireaudiosink.cpp:287
-#, kde-format
-msgid "PipeWire: connection to the PipeWire server failed"
-msgstr "PipeWire: не вдалося встановити з'єднання з сервером PipeWire"
-
-#: sink/pipewireaudiosink.cpp:292
-#, kde-format
-msgid "PipeWire: failed to connect stream"
-msgstr "PipeWire: не вдалося встановити з'єднання з потоком даних"
-
-#: sink/pulseaudiosink.cpp:199
-#, kde-format
-msgid "PulseAudio: failed to create mainloop"
-msgstr "PulseAudio: не вдалося створити основний цикл"
-
-#: sink/pulseaudiosink.cpp:206
-#, kde-format
-msgid "PulseAudio: failed to start mainloop"
-msgstr "PulseAudio: не вдалося запустити основний цикл"
-
-#: sink/pulseaudiosink.cpp:220
-#, kde-format
-msgid "PulseAudio: failed to get mainloop API"
-msgstr "PulseAudio: не вдалося отримати програмний інтерфейс основного циклу"
-
-#: sink/pulseaudiosink.cpp:245
-#, kde-format
-msgid "PulseAudio: failed to create context"
-msgstr "PulseAudio: не вдалося створити контекст"
-
-#: sink/pulseaudiosink.cpp:255
-#, kde-format
-msgid "PulseAudio: failed to connect context"
-msgstr "PulseAudio: не вдалося встановити з'єднання з контекстом"
-
-#: sink/pulseaudiosink.cpp:267
-#, kde-format
-msgid "PulseAudio: context not ready"
-msgstr "PulseAudio: немає готовності контексту"
-
-#: sink/pulseaudiosink.cpp:335
-#, kde-format
-msgid "PulseAudio audio device is poisoned"
-msgstr "Звуковий пристрій PulseAudio непрацездатний"
-
-#: sink/pulseaudiosink.cpp:381 sink/pulseaudiosink.cpp:387
-#: sink/pulseaudiosink.cpp:391
-#, kde-format
-msgid "PulseAudio: failed to connect stream"
-msgstr "PulseAudio: не вдалося встановити з'єднання з потоком даних"
-
-#: sink/sdlaudiosink.cpp:160
-#, kde-format
-msgid "SDL: audio output is in a zombie state after a failed close"
-msgstr ""
-"SDL: виведення звукових даних перебуває у стані зомбі після неможливості "
-"його закрити"
-
-#: stream/cd/cddisc.cpp:111
-#, kde-format
-msgid "The CD has no tracks."
-msgstr "На компакт-диску немає доріжок."
-
-#: stream/cd/cddisc.cpp:148
+#: stream/cd/cddisc.cpp:111 stream/cd/cddisc.cpp:148
 #, kde-format
 msgid "The disc is not an Audio CD."
 msgstr "Цей диск не є звуковим компакт-диском."
@@ -200,16 +118,7 @@ msgstr "Доріжка %1 на компакт-диску не є доріжко�
 msgid "Could not determine the length of CD track %1."
 msgstr "Не вдалося визначити тривалість відтворення доріжки %1 компакт-диска."
 
-#: stream/cd/cdstream.cpp:284
-#, kde-format
-msgid "The CD is no longer available."
-msgstr "Доступ до компакт-диска втрачено."
-
-#: stream/cd/cdstream.cpp:289
-#, kde-format
-msgid "Attempted to read past the end of the CD track."
-msgstr "Спроба читання даних за кінцем доріжки компакт-диска."
-
+#: stream/cd/cdstream.cpp:284 stream/cd/cdstream.cpp:289
 #: stream/cd/cdstream.cpp:296
 #, kde-format
 msgid "Error reading the CD. The disc may have been ejected."
@@ -255,15 +164,11 @@ msgstr "Сервер відповів повідомленням про стан
 msgid "Proxy requires authentication"
 msgstr "Проксі потребує розпізнавання"
 
-#: stream/http/httpsocket.cpp:383
-#, kde-format
-msgid "Server returned unexpected byte range"
+#: stream/http/httpsocket.cpp:383 stream/http/httpsocket.cpp:388
+#, fuzzy, kde-format
+#| msgid "Server returned unexpected byte range"
+msgid "Server returned an invalid byte range"
 msgstr "Сервером повернуто неочікуваний діапазон байтів"
-
-#: stream/http/httpsocket.cpp:388
-#, kde-format
-msgid "Server ignored requested byte range"
-msgstr "Сервером проігноровано запитаний діапазон байтів"
 
 #: stream/http/httpsocket.cpp:399 stream/http/httpsocket.cpp:409
 #: stream/http/httpsocket.cpp:413 stream/http/httpsocket.cpp:416
@@ -280,6 +185,86 @@ msgstr "Забагато переспрямовувань"
 #, kde-format
 msgid "Network error: %1"
 msgstr "Помилка мережі: %1"
+
+#~ msgid "Failed to create decoder"
+#~ msgstr "Не вдалося створити кодувальник"
+
+#~ msgid "Failed to initialize media input"
+#~ msgstr "Не вдалося ініціалізувати джерело вхідних мультимедійних даних"
+
+#~ msgid "Failed to open media container"
+#~ msgstr "Не вдалося відкрити мультимедійний контейнер"
+
+#~ msgid "Audio codec setup failed"
+#~ msgstr "Не вдалося налаштувати звуковий кодек"
+
+#~ msgid "Audio resampler setup failed"
+#~ msgstr "Не вдалося налаштувати засіб передискретизації звукових даних"
+
+#~ msgid "Failed to allocate decoder resources"
+#~ msgstr "Не вдалося розмістити у пам'яті ресурси засобу декодування"
+
+#~ msgid "Decoder not initialized"
+#~ msgstr "Засіб декодування не ініціалізовано"
+
+#~ msgid "Resampler reinitialization failed after seek"
+#~ msgstr ""
+#~ "Після позиціювання не вдалося повторено ініціалізувати засіб "
+#~ "передискретизації"
+
+#~ msgid "Read error after %1 attempts: %2"
+#~ msgstr "Помилка читання після %1 спроб: %2"
+
+#~ msgid "Fatal error while decoding media"
+#~ msgstr "Критична помилка під час декодування мультимедійних даних"
+
+#~ msgid "PipeWire: connection to the PipeWire server failed"
+#~ msgstr "PipeWire: не вдалося встановити з'єднання з сервером PipeWire"
+
+#~ msgid "PipeWire: failed to connect stream"
+#~ msgstr "PipeWire: не вдалося встановити з'єднання з потоком даних"
+
+#~ msgid "PulseAudio: failed to create mainloop"
+#~ msgstr "PulseAudio: не вдалося створити основний цикл"
+
+#~ msgid "PulseAudio: failed to start mainloop"
+#~ msgstr "PulseAudio: не вдалося запустити основний цикл"
+
+#~ msgid "PulseAudio: failed to get mainloop API"
+#~ msgstr ""
+#~ "PulseAudio: не вдалося отримати програмний інтерфейс основного циклу"
+
+#~ msgid "PulseAudio: failed to create context"
+#~ msgstr "PulseAudio: не вдалося створити контекст"
+
+#~ msgid "PulseAudio: failed to connect context"
+#~ msgstr "PulseAudio: не вдалося встановити з'єднання з контекстом"
+
+#~ msgid "PulseAudio: context not ready"
+#~ msgstr "PulseAudio: немає готовності контексту"
+
+#~ msgid "PulseAudio audio device is poisoned"
+#~ msgstr "Звуковий пристрій PulseAudio непрацездатний"
+
+#~ msgid "PulseAudio: failed to connect stream"
+#~ msgstr "PulseAudio: не вдалося встановити з'єднання з потоком даних"
+
+#~ msgid "SDL: audio output is in a zombie state after a failed close"
+#~ msgstr ""
+#~ "SDL: виведення звукових даних перебуває у стані зомбі після неможливості "
+#~ "його закрити"
+
+#~ msgid "The CD has no tracks."
+#~ msgstr "На компакт-диску немає доріжок."
+
+#~ msgid "The CD is no longer available."
+#~ msgstr "Доступ до компакт-диска втрачено."
+
+#~ msgid "Attempted to read past the end of the CD track."
+#~ msgstr "Спроба читання даних за кінцем доріжки компакт-диска."
+
+#~ msgid "Server ignored requested byte range"
+#~ msgstr "Сервером проігноровано запитаний діапазон байтів"
 
 #~ msgid "PipeWire: failed to create thread loop"
 #~ msgstr "PipeWire: не вдалося створити цикл потоків"

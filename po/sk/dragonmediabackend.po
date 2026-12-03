@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-12-01 22:17+0000\n"
+"POT-Creation-Date: 2026-12-02 22:14+0000\n"
 "PO-Revision-Date: 2026-11-20 12:50+0000\n"
 "Last-Translator: Roman Paholík <wizzardsk@gmail.com>\n"
 "Language-Team: Slovak <kde-i18n-doc@kde.org>\n"
@@ -18,75 +18,45 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
 
-#: decoder/decodepipeline.cpp:469
+#: decoder/decodepipeline.cpp:469 decoder/decoder.cpp:199
+#: decoder/decoder.cpp:211 decoder/decoder.cpp:215 decoder/decoder.cpp:219
+#: decoder/decoder.cpp:238 decoder/decoder.cpp:355 decoder/decoder.cpp:535
+#: decoder/decoder.cpp:580 player/dragonplayer.cpp:275
+#: player/dragonplayer.cpp:302
 #, kde-format
-msgid "Failed to create decoder"
-msgstr "Vytvorenie dekodéra zlyhalo"
+msgid "Error while decoding media"
+msgstr "Chyba pri dekódovaní média"
 
 #: decoder/decodepipeline.cpp:713
 #, kde-format
 msgid "Stream error"
 msgstr "Chyba prúdu údajov"
 
-#: decoder/decoder.cpp:199
-#, kde-format
-msgid "Failed to initialize media input"
-msgstr "Inicializácia mediálneho vstupu zlyhala"
-
-#: decoder/decoder.cpp:203
-#, kde-format
-msgid "Failed to open media container"
-msgstr "Otvorenie mediálneho kontajnera zlyhalo"
-
 #: decoder/decoder.cpp:207
 #, kde-format
 msgid "No supported audio stream found"
 msgstr "Nenašiel sa žiadny podporovaný zvukový prúd"
 
-#: decoder/decoder.cpp:211
+#: decoder/decoder.cpp:369
 #, kde-format
-msgid "Audio codec setup failed"
-msgstr "Nastavenie zvukového kodeku zlyhalo"
+msgid "Unsupported or corrupted media file"
+msgstr ""
 
-#: decoder/decoder.cpp:215
+#: decoder/decoder.cpp:372
 #, kde-format
-msgid "Audio resampler setup failed"
-msgstr "Nastavenie prevzorkovania zvuku zlyhalo"
+msgid "Media file not found"
+msgstr ""
 
-#: decoder/decoder.cpp:219
-#, kde-format
-msgid "Failed to allocate decoder resources"
-msgstr "Alokovanie prostriedkov dekodéra zlyhalo"
-
-#: decoder/decoder.cpp:238
-#, kde-format
-msgid "Decoder not initialized"
-msgstr "Dekodér nie je inicializovaný"
-
-#: decoder/decoder.cpp:528
-#, kde-format
-msgid "Resampler reinitialization failed after seek"
-msgstr "Opätovná inicializácia prevzorkovania po posune zlyhala"
-
-#: decoder/decoder.cpp:571
-#, kde-format
-msgid "Read error after %1 attempts: %2"
-msgstr "Chyba čítania po %1 pokusoch: %2"
+#: decoder/decoder.cpp:374 decoder/decoder.cpp:580
+#, fuzzy, kde-format
+#| msgid "Failed to open media source"
+msgid "Could not read media source"
+msgstr "Otvorenie zdroja média zlyhalo"
 
 #: player/dragonplayer.cpp:123
 #, kde-format
 msgid "Failed to open the audio output device."
 msgstr "Otvorenie zvukového výstupného zariadenia zlyhalo."
-
-#: player/dragonplayer.cpp:275
-#, kde-format
-msgid "Fatal error while decoding media"
-msgstr "Pri dekódovaní média nastala závažná chyba"
-
-#: player/dragonplayer.cpp:302
-#, kde-format
-msgid "Error while decoding media"
-msgstr "Chyba pri dekódovaní média"
 
 #: player/dragonplayer.cpp:843
 #, kde-format
@@ -98,74 +68,25 @@ msgstr "Otvorenie zdroja média zlyhalo"
 msgid "Network error"
 msgstr "Chyba siete"
 
+#: sink/audiosink.cpp:48
+#, fuzzy, kde-format
+#| msgid "Failed to open the audio output device."
+msgctxt ""
+"@info %1 is the name of the audio backend, such as PipeWire or PulseAudio"
+msgid "Failed to connect to the %1 audio server."
+msgstr "Otvorenie zvukového výstupného zariadenia zlyhalo."
+
+#: sink/audiosink.cpp:53
+#, kde-format
+msgid "The audio output device is unavailable after a previous error."
+msgstr ""
+
 #: sink/nullaudiosink.cpp:16
 #, kde-format
 msgid "Could not find any audio sink plugins."
 msgstr "Nepodarilo sa nájsť žiadne zásuvné moduly zvukového výstupu."
 
-#: sink/pipewireaudiosink.cpp:287
-#, kde-format
-msgid "PipeWire: connection to the PipeWire server failed"
-msgstr ""
-
-#: sink/pipewireaudiosink.cpp:292
-#, kde-format
-msgid "PipeWire: failed to connect stream"
-msgstr "PipeWire: pripojenie prúdu zlyhalo"
-
-#: sink/pulseaudiosink.cpp:199
-#, kde-format
-msgid "PulseAudio: failed to create mainloop"
-msgstr "PulseAudio: vytvorenie hlavnej slučky zlyhalo"
-
-#: sink/pulseaudiosink.cpp:206
-#, kde-format
-msgid "PulseAudio: failed to start mainloop"
-msgstr "PulseAudio: spustenie hlavnej slučky zlyhalo"
-
-#: sink/pulseaudiosink.cpp:220
-#, kde-format
-msgid "PulseAudio: failed to get mainloop API"
-msgstr "PulseAudio: získanie API hlavnej slučky zlyhalo"
-
-#: sink/pulseaudiosink.cpp:245
-#, kde-format
-msgid "PulseAudio: failed to create context"
-msgstr "PulseAudio: vytvorenie kontextu zlyhalo"
-
-#: sink/pulseaudiosink.cpp:255
-#, kde-format
-msgid "PulseAudio: failed to connect context"
-msgstr "PulseAudio: pripojenie kontextu zlyhalo"
-
-#: sink/pulseaudiosink.cpp:267
-#, kde-format
-msgid "PulseAudio: context not ready"
-msgstr "PulseAudio: kontext nie je pripravený"
-
-#: sink/pulseaudiosink.cpp:335
-#, fuzzy, kde-format
-#| msgid "PulseAudio: failed to create stream proplist"
-msgid "PulseAudio audio device is poisoned"
-msgstr "PulseAudio: vytvorenie zoznamu vlastností prúdu zlyhalo"
-
-#: sink/pulseaudiosink.cpp:381 sink/pulseaudiosink.cpp:387
-#: sink/pulseaudiosink.cpp:391
-#, kde-format
-msgid "PulseAudio: failed to connect stream"
-msgstr "PulseAudio: pripojenie prúdu zlyhalo"
-
-#: sink/sdlaudiosink.cpp:160
-#, kde-format
-msgid "SDL: audio output is in a zombie state after a failed close"
-msgstr ""
-
-#: stream/cd/cddisc.cpp:111
-#, kde-format
-msgid "The CD has no tracks."
-msgstr "CD nemá žiadne stopy."
-
-#: stream/cd/cddisc.cpp:148
+#: stream/cd/cddisc.cpp:111 stream/cd/cddisc.cpp:148
 #, kde-format
 msgid "The disc is not an Audio CD."
 msgstr "Disk nie je zvukové CD."
@@ -195,16 +116,7 @@ msgstr "Stopa CD %1 nie je zvuková stopa."
 msgid "Could not determine the length of CD track %1."
 msgstr "Nepodarilo sa zistiť dĺžku stopy CD %1."
 
-#: stream/cd/cdstream.cpp:284
-#, kde-format
-msgid "The CD is no longer available."
-msgstr "CD už nie je dostupné."
-
-#: stream/cd/cdstream.cpp:289
-#, kde-format
-msgid "Attempted to read past the end of the CD track."
-msgstr "Pokus o čítanie za koncom stopy CD."
-
+#: stream/cd/cdstream.cpp:284 stream/cd/cdstream.cpp:289
 #: stream/cd/cdstream.cpp:296
 #, kde-format
 msgid "Error reading the CD. The disc may have been ejected."
@@ -246,15 +158,11 @@ msgstr "Server odpovedal stavom %1"
 msgid "Proxy requires authentication"
 msgstr "Proxy vyžaduje overenie"
 
-#: stream/http/httpsocket.cpp:383
-#, kde-format
-msgid "Server returned unexpected byte range"
+#: stream/http/httpsocket.cpp:383 stream/http/httpsocket.cpp:388
+#, fuzzy, kde-format
+#| msgid "Server returned unexpected byte range"
+msgid "Server returned an invalid byte range"
 msgstr "Server vrátil neočakávaný rozsah bajtov"
-
-#: stream/http/httpsocket.cpp:388
-#, kde-format
-msgid "Server ignored requested byte range"
-msgstr "Server ignoroval požadovaný rozsah bajtov"
 
 #: stream/http/httpsocket.cpp:399 stream/http/httpsocket.cpp:409
 #: stream/http/httpsocket.cpp:413 stream/http/httpsocket.cpp:416
@@ -271,6 +179,77 @@ msgstr "Príliš veľa presmerovaní"
 #, kde-format
 msgid "Network error: %1"
 msgstr "Chyba siete: %1"
+
+#~ msgid "Failed to create decoder"
+#~ msgstr "Vytvorenie dekodéra zlyhalo"
+
+#~ msgid "Failed to initialize media input"
+#~ msgstr "Inicializácia mediálneho vstupu zlyhala"
+
+#~ msgid "Failed to open media container"
+#~ msgstr "Otvorenie mediálneho kontajnera zlyhalo"
+
+#~ msgid "Audio codec setup failed"
+#~ msgstr "Nastavenie zvukového kodeku zlyhalo"
+
+#~ msgid "Audio resampler setup failed"
+#~ msgstr "Nastavenie prevzorkovania zvuku zlyhalo"
+
+#~ msgid "Failed to allocate decoder resources"
+#~ msgstr "Alokovanie prostriedkov dekodéra zlyhalo"
+
+#~ msgid "Decoder not initialized"
+#~ msgstr "Dekodér nie je inicializovaný"
+
+#~ msgid "Resampler reinitialization failed after seek"
+#~ msgstr "Opätovná inicializácia prevzorkovania po posune zlyhala"
+
+#~ msgid "Read error after %1 attempts: %2"
+#~ msgstr "Chyba čítania po %1 pokusoch: %2"
+
+#~ msgid "Fatal error while decoding media"
+#~ msgstr "Pri dekódovaní média nastala závažná chyba"
+
+#~ msgid "PipeWire: failed to connect stream"
+#~ msgstr "PipeWire: pripojenie prúdu zlyhalo"
+
+#~ msgid "PulseAudio: failed to create mainloop"
+#~ msgstr "PulseAudio: vytvorenie hlavnej slučky zlyhalo"
+
+#~ msgid "PulseAudio: failed to start mainloop"
+#~ msgstr "PulseAudio: spustenie hlavnej slučky zlyhalo"
+
+#~ msgid "PulseAudio: failed to get mainloop API"
+#~ msgstr "PulseAudio: získanie API hlavnej slučky zlyhalo"
+
+#~ msgid "PulseAudio: failed to create context"
+#~ msgstr "PulseAudio: vytvorenie kontextu zlyhalo"
+
+#~ msgid "PulseAudio: failed to connect context"
+#~ msgstr "PulseAudio: pripojenie kontextu zlyhalo"
+
+#~ msgid "PulseAudio: context not ready"
+#~ msgstr "PulseAudio: kontext nie je pripravený"
+
+#, fuzzy
+#~| msgid "PulseAudio: failed to create stream proplist"
+#~ msgid "PulseAudio audio device is poisoned"
+#~ msgstr "PulseAudio: vytvorenie zoznamu vlastností prúdu zlyhalo"
+
+#~ msgid "PulseAudio: failed to connect stream"
+#~ msgstr "PulseAudio: pripojenie prúdu zlyhalo"
+
+#~ msgid "The CD has no tracks."
+#~ msgstr "CD nemá žiadne stopy."
+
+#~ msgid "The CD is no longer available."
+#~ msgstr "CD už nie je dostupné."
+
+#~ msgid "Attempted to read past the end of the CD track."
+#~ msgstr "Pokus o čítanie za koncom stopy CD."
+
+#~ msgid "Server ignored requested byte range"
+#~ msgstr "Server ignoroval požadovaný rozsah bajtov"
 
 #~ msgid "PipeWire: failed to create thread loop"
 #~ msgstr "PipeWire: vytvorenie slučky vlákna zlyhalo"

@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-12-01 22:17+0000\n"
+"POT-Creation-Date: 2026-12-02 22:14+0000\n"
 "PO-Revision-Date: 2026-11-14 16:15+0100\n"
 "Last-Translator: Nemanja Hiršl <nemhirsl@gmail.com>\n"
 "Language-Team: Serbian <kde-i18n-sr@kde.org>\n"
@@ -17,75 +17,45 @@ msgstr ""
 "X-Text-Markup: kde4\n"
 "X-Environment: kde\n"
 
-#: decoder/decodepipeline.cpp:469
+#: decoder/decodepipeline.cpp:469 decoder/decoder.cpp:199
+#: decoder/decoder.cpp:211 decoder/decoder.cpp:215 decoder/decoder.cpp:219
+#: decoder/decoder.cpp:238 decoder/decoder.cpp:355 decoder/decoder.cpp:535
+#: decoder/decoder.cpp:580 player/dragonplayer.cpp:275
+#: player/dragonplayer.cpp:302
 #, kde-format
-msgid "Failed to create decoder"
-msgstr "Ne mogu da napravim dekoder"
+msgid "Error while decoding media"
+msgstr "Greška pri dekodiranju medijuma"
 
 #: decoder/decodepipeline.cpp:713
 #, kde-format
 msgid "Stream error"
 msgstr "Greška toka"
 
-#: decoder/decoder.cpp:199
-#, kde-format
-msgid "Failed to initialize media input"
-msgstr "Ne mogu da pripremim medijski ulaz"
-
-#: decoder/decoder.cpp:203
-#, kde-format
-msgid "Failed to open media container"
-msgstr "Ne mogu da otvorim medijski kontejner"
-
 #: decoder/decoder.cpp:207
 #, kde-format
 msgid "No supported audio stream found"
 msgstr "Nije nađen nijedan podržan audio tok"
 
-#: decoder/decoder.cpp:211
+#: decoder/decoder.cpp:369
 #, kde-format
-msgid "Audio codec setup failed"
-msgstr "Ne mogu da postavim audio kodek"
+msgid "Unsupported or corrupted media file"
+msgstr ""
 
-#: decoder/decoder.cpp:215
+#: decoder/decoder.cpp:372
 #, kde-format
-msgid "Audio resampler setup failed"
-msgstr "Ne mogu da postavim audio preuzorkovač"
+msgid "Media file not found"
+msgstr ""
 
-#: decoder/decoder.cpp:219
-#, kde-format
-msgid "Failed to allocate decoder resources"
-msgstr "Ne mogu da rezervišem resurse za dekoder"
-
-#: decoder/decoder.cpp:238
-#, kde-format
-msgid "Decoder not initialized"
-msgstr "Dekoder nije pripremljen"
-
-#: decoder/decoder.cpp:528
-#, kde-format
-msgid "Resampler reinitialization failed after seek"
-msgstr "Ne mogu ponovo da pripremim preuzorkovač poslije traženja"
-
-#: decoder/decoder.cpp:571
-#, kde-format
-msgid "Read error after %1 attempts: %2"
-msgstr "Greška čitanja poslije %1 pokušaja: %2"
+#: decoder/decoder.cpp:374 decoder/decoder.cpp:580
+#, fuzzy, kde-format
+#| msgid "Failed to open media source"
+msgid "Could not read media source"
+msgstr "Ne mogu da otvorim medijski izvor"
 
 #: player/dragonplayer.cpp:123
 #, kde-format
 msgid "Failed to open the audio output device."
 msgstr "Ne mogu da otvorim uređaj za audio izlaz."
-
-#: player/dragonplayer.cpp:275
-#, kde-format
-msgid "Fatal error while decoding media"
-msgstr "Kobna greška pri dekodiranju medijuma"
-
-#: player/dragonplayer.cpp:302
-#, kde-format
-msgid "Error while decoding media"
-msgstr "Greška pri dekodiranju medijuma"
 
 #: player/dragonplayer.cpp:843
 #, kde-format
@@ -97,74 +67,25 @@ msgstr "Ne mogu da otvorim medijski izvor"
 msgid "Network error"
 msgstr "Greška mreže"
 
+#: sink/audiosink.cpp:48
+#, fuzzy, kde-format
+#| msgid "Failed to open the audio output device."
+msgctxt ""
+"@info %1 is the name of the audio backend, such as PipeWire or PulseAudio"
+msgid "Failed to connect to the %1 audio server."
+msgstr "Ne mogu da otvorim uređaj za audio izlaz."
+
+#: sink/audiosink.cpp:53
+#, kde-format
+msgid "The audio output device is unavailable after a previous error."
+msgstr ""
+
 #: sink/nullaudiosink.cpp:16
 #, kde-format
 msgid "Could not find any audio sink plugins."
 msgstr "Ne mogu da nađem nijedan priključak za audio izlaz."
 
-#: sink/pipewireaudiosink.cpp:287
-#, kde-format
-msgid "PipeWire: connection to the PipeWire server failed"
-msgstr ""
-
-#: sink/pipewireaudiosink.cpp:292
-#, kde-format
-msgid "PipeWire: failed to connect stream"
-msgstr "PipeWire: ne mogu da povežem tok"
-
-#: sink/pulseaudiosink.cpp:199
-#, kde-format
-msgid "PulseAudio: failed to create mainloop"
-msgstr "PulseAudio: ne mogu da napravim glavnu petlju"
-
-#: sink/pulseaudiosink.cpp:206
-#, kde-format
-msgid "PulseAudio: failed to start mainloop"
-msgstr "PulseAudio: ne mogu da pokrenem glavnu petlju"
-
-#: sink/pulseaudiosink.cpp:220
-#, kde-format
-msgid "PulseAudio: failed to get mainloop API"
-msgstr "PulseAudio: ne mogu da dobavim API glavne petlje"
-
-#: sink/pulseaudiosink.cpp:245
-#, kde-format
-msgid "PulseAudio: failed to create context"
-msgstr "PulseAudio: ne mogu da napravim kontekst"
-
-#: sink/pulseaudiosink.cpp:255
-#, kde-format
-msgid "PulseAudio: failed to connect context"
-msgstr "PulseAudio: ne mogu da povežem kontekst"
-
-#: sink/pulseaudiosink.cpp:267
-#, kde-format
-msgid "PulseAudio: context not ready"
-msgstr "PulseAudio: kontekst nije spreman"
-
-#: sink/pulseaudiosink.cpp:335
-#, fuzzy, kde-format
-#| msgid "PulseAudio: failed to create stream proplist"
-msgid "PulseAudio audio device is poisoned"
-msgstr "PulseAudio: ne mogu da napravim spisak svojstava toka"
-
-#: sink/pulseaudiosink.cpp:381 sink/pulseaudiosink.cpp:387
-#: sink/pulseaudiosink.cpp:391
-#, kde-format
-msgid "PulseAudio: failed to connect stream"
-msgstr "PulseAudio: ne mogu da povežem tok"
-
-#: sink/sdlaudiosink.cpp:160
-#, kde-format
-msgid "SDL: audio output is in a zombie state after a failed close"
-msgstr ""
-
-#: stream/cd/cddisc.cpp:111
-#, kde-format
-msgid "The CD has no tracks."
-msgstr "CD nema nijednu stazu."
-
-#: stream/cd/cddisc.cpp:148
+#: stream/cd/cddisc.cpp:111 stream/cd/cddisc.cpp:148
 #, kde-format
 msgid "The disc is not an Audio CD."
 msgstr "Disk nije audio CD."
@@ -194,16 +115,7 @@ msgstr "Staza %1 na CD‑u nije audio staza."
 msgid "Could not determine the length of CD track %1."
 msgstr "Ne mogu da odredim trajanje staze %1 na CD‑u."
 
-#: stream/cd/cdstream.cpp:284
-#, kde-format
-msgid "The CD is no longer available."
-msgstr "CD više nije dostupan."
-
-#: stream/cd/cdstream.cpp:289
-#, kde-format
-msgid "Attempted to read past the end of the CD track."
-msgstr "Pokušano je čitanje iza kraja staze na CD‑u."
-
+#: stream/cd/cdstream.cpp:284 stream/cd/cdstream.cpp:289
 #: stream/cd/cdstream.cpp:296
 #, kde-format
 msgid "Error reading the CD. The disc may have been ejected."
@@ -245,15 +157,11 @@ msgstr "Server je odgovorio stanjem %1"
 msgid "Proxy requires authentication"
 msgstr "Proksi zahtijeva autentifikaciju"
 
-#: stream/http/httpsocket.cpp:383
-#, kde-format
-msgid "Server returned unexpected byte range"
+#: stream/http/httpsocket.cpp:383 stream/http/httpsocket.cpp:388
+#, fuzzy, kde-format
+#| msgid "Server returned unexpected byte range"
+msgid "Server returned an invalid byte range"
 msgstr "Server je vratio neočekivan opseg bajtova"
-
-#: stream/http/httpsocket.cpp:388
-#, kde-format
-msgid "Server ignored requested byte range"
-msgstr "Server je zanemario zahtijevani opseg bajtova"
 
 #: stream/http/httpsocket.cpp:399 stream/http/httpsocket.cpp:409
 #: stream/http/httpsocket.cpp:413 stream/http/httpsocket.cpp:416
@@ -270,6 +178,77 @@ msgstr "Previše preusmjeravanja"
 #, kde-format
 msgid "Network error: %1"
 msgstr "Greška mreže: %1"
+
+#~ msgid "Failed to create decoder"
+#~ msgstr "Ne mogu da napravim dekoder"
+
+#~ msgid "Failed to initialize media input"
+#~ msgstr "Ne mogu da pripremim medijski ulaz"
+
+#~ msgid "Failed to open media container"
+#~ msgstr "Ne mogu da otvorim medijski kontejner"
+
+#~ msgid "Audio codec setup failed"
+#~ msgstr "Ne mogu da postavim audio kodek"
+
+#~ msgid "Audio resampler setup failed"
+#~ msgstr "Ne mogu da postavim audio preuzorkovač"
+
+#~ msgid "Failed to allocate decoder resources"
+#~ msgstr "Ne mogu da rezervišem resurse za dekoder"
+
+#~ msgid "Decoder not initialized"
+#~ msgstr "Dekoder nije pripremljen"
+
+#~ msgid "Resampler reinitialization failed after seek"
+#~ msgstr "Ne mogu ponovo da pripremim preuzorkovač poslije traženja"
+
+#~ msgid "Read error after %1 attempts: %2"
+#~ msgstr "Greška čitanja poslije %1 pokušaja: %2"
+
+#~ msgid "Fatal error while decoding media"
+#~ msgstr "Kobna greška pri dekodiranju medijuma"
+
+#~ msgid "PipeWire: failed to connect stream"
+#~ msgstr "PipeWire: ne mogu da povežem tok"
+
+#~ msgid "PulseAudio: failed to create mainloop"
+#~ msgstr "PulseAudio: ne mogu da napravim glavnu petlju"
+
+#~ msgid "PulseAudio: failed to start mainloop"
+#~ msgstr "PulseAudio: ne mogu da pokrenem glavnu petlju"
+
+#~ msgid "PulseAudio: failed to get mainloop API"
+#~ msgstr "PulseAudio: ne mogu da dobavim API glavne petlje"
+
+#~ msgid "PulseAudio: failed to create context"
+#~ msgstr "PulseAudio: ne mogu da napravim kontekst"
+
+#~ msgid "PulseAudio: failed to connect context"
+#~ msgstr "PulseAudio: ne mogu da povežem kontekst"
+
+#~ msgid "PulseAudio: context not ready"
+#~ msgstr "PulseAudio: kontekst nije spreman"
+
+#, fuzzy
+#~| msgid "PulseAudio: failed to create stream proplist"
+#~ msgid "PulseAudio audio device is poisoned"
+#~ msgstr "PulseAudio: ne mogu da napravim spisak svojstava toka"
+
+#~ msgid "PulseAudio: failed to connect stream"
+#~ msgstr "PulseAudio: ne mogu da povežem tok"
+
+#~ msgid "The CD has no tracks."
+#~ msgstr "CD nema nijednu stazu."
+
+#~ msgid "The CD is no longer available."
+#~ msgstr "CD više nije dostupan."
+
+#~ msgid "Attempted to read past the end of the CD track."
+#~ msgstr "Pokušano je čitanje iza kraja staze na CD‑u."
+
+#~ msgid "Server ignored requested byte range"
+#~ msgstr "Server je zanemario zahtijevani opseg bajtova"
 
 #~ msgid "PipeWire: failed to create thread loop"
 #~ msgstr "PipeWire: ne mogu da napravim petlju niti"

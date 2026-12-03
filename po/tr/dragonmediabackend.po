@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-12-01 22:17+0000\n"
+"POT-Creation-Date: 2026-12-02 22:14+0000\n"
 "PO-Revision-Date: 2026-11-22 19:15+0300\n"
 "Last-Translator: Emir SARI <emir_sari@icloud.com>\n"
 "Language-Team: Turkish <kde-l10n-tr@kde.org>\n"
@@ -17,75 +17,45 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "X-Generator: Lokalize 26.08.2\n"
 
-#: decoder/decodepipeline.cpp:469
+#: decoder/decodepipeline.cpp:469 decoder/decoder.cpp:199
+#: decoder/decoder.cpp:211 decoder/decoder.cpp:215 decoder/decoder.cpp:219
+#: decoder/decoder.cpp:238 decoder/decoder.cpp:355 decoder/decoder.cpp:535
+#: decoder/decoder.cpp:580 player/dragonplayer.cpp:275
+#: player/dragonplayer.cpp:302
 #, kde-format
-msgid "Failed to create decoder"
-msgstr "Kod çözücü oluşturulamadı"
+msgid "Error while decoding media"
+msgstr "Ortam kodu çözülürken hata"
 
 #: decoder/decodepipeline.cpp:713
 #, kde-format
 msgid "Stream error"
 msgstr "Akış hatası"
 
-#: decoder/decoder.cpp:199
-#, kde-format
-msgid "Failed to initialize media input"
-msgstr "Ortam çıkışı ilklendirilemedi"
-
-#: decoder/decoder.cpp:203
-#, kde-format
-msgid "Failed to open media container"
-msgstr "Ortam kapsayıcısı açılamadı"
-
 #: decoder/decoder.cpp:207
 #, kde-format
 msgid "No supported audio stream found"
 msgstr "Bulunan desteklenen ses akışı yok"
 
-#: decoder/decoder.cpp:211
+#: decoder/decoder.cpp:369
 #, kde-format
-msgid "Audio codec setup failed"
-msgstr "Ses kodlayıcısı kurulumu yapılamadı"
+msgid "Unsupported or corrupted media file"
+msgstr ""
 
-#: decoder/decoder.cpp:215
+#: decoder/decoder.cpp:372
 #, kde-format
-msgid "Audio resampler setup failed"
-msgstr "Ses yeniden örnekleyicisi kurulumu yapılamadı"
+msgid "Media file not found"
+msgstr ""
 
-#: decoder/decoder.cpp:219
-#, kde-format
-msgid "Failed to allocate decoder resources"
-msgstr "Kod çözücü özkaynakları ayrılamadı"
-
-#: decoder/decoder.cpp:238
-#, kde-format
-msgid "Decoder not initialized"
-msgstr "Kod çözücü ilklendirilmemiş"
-
-#: decoder/decoder.cpp:528
-#, kde-format
-msgid "Resampler reinitialization failed after seek"
-msgstr "Sarma sonrası yeniden örnekleyiciyi ilklendirme başarısız"
-
-#: decoder/decoder.cpp:571
-#, kde-format
-msgid "Read error after %1 attempts: %2"
-msgstr "%1 denemeden sonra okuma hatası: %2"
+#: decoder/decoder.cpp:374 decoder/decoder.cpp:580
+#, fuzzy, kde-format
+#| msgid "Failed to open media source"
+msgid "Could not read media source"
+msgstr "Ortam kaynağı açılamadı"
 
 #: player/dragonplayer.cpp:123
 #, kde-format
 msgid "Failed to open the audio output device."
 msgstr "Ses çıkış aygıtı açılamadı"
-
-#: player/dragonplayer.cpp:275
-#, kde-format
-msgid "Fatal error while decoding media"
-msgstr "Ortam kodu çözülürken onulmaz hata"
-
-#: player/dragonplayer.cpp:302
-#, kde-format
-msgid "Error while decoding media"
-msgstr "Ortam kodu çözülürken hata"
 
 #: player/dragonplayer.cpp:843
 #, kde-format
@@ -97,73 +67,25 @@ msgstr "Ortam kaynağı açılamadı"
 msgid "Network error"
 msgstr "Ağ hatası"
 
+#: sink/audiosink.cpp:48
+#, fuzzy, kde-format
+#| msgid "Failed to open the audio output device."
+msgctxt ""
+"@info %1 is the name of the audio backend, such as PipeWire or PulseAudio"
+msgid "Failed to connect to the %1 audio server."
+msgstr "Ses çıkış aygıtı açılamadı"
+
+#: sink/audiosink.cpp:53
+#, kde-format
+msgid "The audio output device is unavailable after a previous error."
+msgstr ""
+
 #: sink/nullaudiosink.cpp:16
 #, kde-format
 msgid "Could not find any audio sink plugins."
 msgstr "Bulunan ses havuzu eklentisi yok"
 
-#: sink/pipewireaudiosink.cpp:287
-#, kde-format
-msgid "PipeWire: connection to the PipeWire server failed"
-msgstr "PipeWire: PipeWire sunucusuna bağlanılamadı"
-
-#: sink/pipewireaudiosink.cpp:292
-#, kde-format
-msgid "PipeWire: failed to connect stream"
-msgstr "PipeWire: Akış bağlanamadı"
-
-#: sink/pulseaudiosink.cpp:199
-#, kde-format
-msgid "PulseAudio: failed to create mainloop"
-msgstr "PulseAudio: Ana döngü oluşturulamadı"
-
-#: sink/pulseaudiosink.cpp:206
-#, kde-format
-msgid "PulseAudio: failed to start mainloop"
-msgstr "PulseAudio: Ana döngü başlatılamadı"
-
-#: sink/pulseaudiosink.cpp:220
-#, kde-format
-msgid "PulseAudio: failed to get mainloop API"
-msgstr "PulseAudio: Ana döngü API’si alınamadı"
-
-#: sink/pulseaudiosink.cpp:245
-#, kde-format
-msgid "PulseAudio: failed to create context"
-msgstr "PulseAudio: Bağlam oluşturulamadı"
-
-#: sink/pulseaudiosink.cpp:255
-#, kde-format
-msgid "PulseAudio: failed to connect context"
-msgstr "PulseAudio: Bağlam bağlanamadı"
-
-#: sink/pulseaudiosink.cpp:267
-#, kde-format
-msgid "PulseAudio: context not ready"
-msgstr "PulseAudio: Bağlam hazır değil"
-
-#: sink/pulseaudiosink.cpp:335
-#, kde-format
-msgid "PulseAudio audio device is poisoned"
-msgstr "PulseAudio ses aygıtı zehirlenmiş"
-
-#: sink/pulseaudiosink.cpp:381 sink/pulseaudiosink.cpp:387
-#: sink/pulseaudiosink.cpp:391
-#, kde-format
-msgid "PulseAudio: failed to connect stream"
-msgstr "PulseAudio: Akış bağlanamadı"
-
-#: sink/sdlaudiosink.cpp:160
-#, kde-format
-msgid "SDL: audio output is in a zombie state after a failed close"
-msgstr "SDL: Başarısız bir kapatma sonrası ses çıkışı bir zombi durumunda"
-
-#: stream/cd/cddisc.cpp:111
-#, kde-format
-msgid "The CD has no tracks."
-msgstr "CD’de hiçbir parça yok"
-
-#: stream/cd/cddisc.cpp:148
+#: stream/cd/cddisc.cpp:111 stream/cd/cddisc.cpp:148
 #, kde-format
 msgid "The disc is not an Audio CD."
 msgstr "Disk, bir ses CD’si değil"
@@ -193,16 +115,7 @@ msgstr "CD parçası %1, bir ses parçası değil"
 msgid "Could not determine the length of CD track %1."
 msgstr "CD parçası %1 uzunluğu algılanamadı"
 
-#: stream/cd/cdstream.cpp:284
-#, kde-format
-msgid "The CD is no longer available."
-msgstr "CD artık kullanılabilir değil"
-
-#: stream/cd/cdstream.cpp:289
-#, kde-format
-msgid "Attempted to read past the end of the CD track."
-msgstr "CD parçasının sonundan sonrası okunmaya çalışılıyor"
-
+#: stream/cd/cdstream.cpp:284 stream/cd/cdstream.cpp:289
 #: stream/cd/cdstream.cpp:296
 #, kde-format
 msgid "Error reading the CD. The disc may have been ejected."
@@ -244,15 +157,11 @@ msgstr "Sunucu, %1 durumuyla yanıt verdi"
 msgid "Proxy requires authentication"
 msgstr "Vekil, kimlik doğrulama gerektiriyor"
 
-#: stream/http/httpsocket.cpp:383
-#, kde-format
-msgid "Server returned unexpected byte range"
+#: stream/http/httpsocket.cpp:383 stream/http/httpsocket.cpp:388
+#, fuzzy, kde-format
+#| msgid "Server returned unexpected byte range"
+msgid "Server returned an invalid byte range"
 msgstr "Sunucu, beklenmedik bayt erimi döndürdü"
-
-#: stream/http/httpsocket.cpp:388
-#, kde-format
-msgid "Server ignored requested byte range"
-msgstr "Sunucu, istenen bayt erimini yok saydı"
 
 #: stream/http/httpsocket.cpp:399 stream/http/httpsocket.cpp:409
 #: stream/http/httpsocket.cpp:413 stream/http/httpsocket.cpp:416
@@ -269,6 +178,81 @@ msgstr "Pek çok yeniden yönlendirme"
 #, kde-format
 msgid "Network error: %1"
 msgstr "Ağ hatası: %1"
+
+#~ msgid "Failed to create decoder"
+#~ msgstr "Kod çözücü oluşturulamadı"
+
+#~ msgid "Failed to initialize media input"
+#~ msgstr "Ortam çıkışı ilklendirilemedi"
+
+#~ msgid "Failed to open media container"
+#~ msgstr "Ortam kapsayıcısı açılamadı"
+
+#~ msgid "Audio codec setup failed"
+#~ msgstr "Ses kodlayıcısı kurulumu yapılamadı"
+
+#~ msgid "Audio resampler setup failed"
+#~ msgstr "Ses yeniden örnekleyicisi kurulumu yapılamadı"
+
+#~ msgid "Failed to allocate decoder resources"
+#~ msgstr "Kod çözücü özkaynakları ayrılamadı"
+
+#~ msgid "Decoder not initialized"
+#~ msgstr "Kod çözücü ilklendirilmemiş"
+
+#~ msgid "Resampler reinitialization failed after seek"
+#~ msgstr "Sarma sonrası yeniden örnekleyiciyi ilklendirme başarısız"
+
+#~ msgid "Read error after %1 attempts: %2"
+#~ msgstr "%1 denemeden sonra okuma hatası: %2"
+
+#~ msgid "Fatal error while decoding media"
+#~ msgstr "Ortam kodu çözülürken onulmaz hata"
+
+#~ msgid "PipeWire: connection to the PipeWire server failed"
+#~ msgstr "PipeWire: PipeWire sunucusuna bağlanılamadı"
+
+#~ msgid "PipeWire: failed to connect stream"
+#~ msgstr "PipeWire: Akış bağlanamadı"
+
+#~ msgid "PulseAudio: failed to create mainloop"
+#~ msgstr "PulseAudio: Ana döngü oluşturulamadı"
+
+#~ msgid "PulseAudio: failed to start mainloop"
+#~ msgstr "PulseAudio: Ana döngü başlatılamadı"
+
+#~ msgid "PulseAudio: failed to get mainloop API"
+#~ msgstr "PulseAudio: Ana döngü API’si alınamadı"
+
+#~ msgid "PulseAudio: failed to create context"
+#~ msgstr "PulseAudio: Bağlam oluşturulamadı"
+
+#~ msgid "PulseAudio: failed to connect context"
+#~ msgstr "PulseAudio: Bağlam bağlanamadı"
+
+#~ msgid "PulseAudio: context not ready"
+#~ msgstr "PulseAudio: Bağlam hazır değil"
+
+#~ msgid "PulseAudio audio device is poisoned"
+#~ msgstr "PulseAudio ses aygıtı zehirlenmiş"
+
+#~ msgid "PulseAudio: failed to connect stream"
+#~ msgstr "PulseAudio: Akış bağlanamadı"
+
+#~ msgid "SDL: audio output is in a zombie state after a failed close"
+#~ msgstr "SDL: Başarısız bir kapatma sonrası ses çıkışı bir zombi durumunda"
+
+#~ msgid "The CD has no tracks."
+#~ msgstr "CD’de hiçbir parça yok"
+
+#~ msgid "The CD is no longer available."
+#~ msgstr "CD artık kullanılabilir değil"
+
+#~ msgid "Attempted to read past the end of the CD track."
+#~ msgstr "CD parçasının sonundan sonrası okunmaya çalışılıyor"
+
+#~ msgid "Server ignored requested byte range"
+#~ msgstr "Sunucu, istenen bayt erimini yok saydı"
 
 #~ msgid "PipeWire: failed to create thread loop"
 #~ msgstr "PipeWire: İş parçacığı döngüsü oluşturulamadı"

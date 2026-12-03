@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-12-01 22:17+0000\n"
+"POT-Creation-Date: 2026-12-02 22:14+0000\n"
 "PO-Revision-Date: 2026-11-22 04:56-0300\n"
 "Last-Translator: Marcus Gama <marcus.gama@kde.org>\n"
 "Language-Team: Brazilian Portuguese <kde-i18n-pt_BR@kde.org>\n"
@@ -17,75 +17,45 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "X-Generator: Lokalize 26.08.2\n"
 
-#: decoder/decodepipeline.cpp:469
+#: decoder/decodepipeline.cpp:469 decoder/decoder.cpp:199
+#: decoder/decoder.cpp:211 decoder/decoder.cpp:215 decoder/decoder.cpp:219
+#: decoder/decoder.cpp:238 decoder/decoder.cpp:355 decoder/decoder.cpp:535
+#: decoder/decoder.cpp:580 player/dragonplayer.cpp:275
+#: player/dragonplayer.cpp:302
 #, kde-format
-msgid "Failed to create decoder"
-msgstr "Falha ao criar decodificador"
+msgid "Error while decoding media"
+msgstr "Erro ao decodificar mídia"
 
 #: decoder/decodepipeline.cpp:713
 #, kde-format
 msgid "Stream error"
 msgstr "Erro de transmissão"
 
-#: decoder/decoder.cpp:199
-#, kde-format
-msgid "Failed to initialize media input"
-msgstr "Falha ao inicializar a entrada de mídia"
-
-#: decoder/decoder.cpp:203
-#, kde-format
-msgid "Failed to open media container"
-msgstr "Falha ao abrir o contêiner de mídia"
-
 #: decoder/decoder.cpp:207
 #, kde-format
 msgid "No supported audio stream found"
 msgstr "Nenhum fluxo de áudio compatível foi encontrado"
 
-#: decoder/decoder.cpp:211
+#: decoder/decoder.cpp:369
 #, kde-format
-msgid "Audio codec setup failed"
-msgstr "Falha na configuração do codec de áudio"
+msgid "Unsupported or corrupted media file"
+msgstr ""
 
-#: decoder/decoder.cpp:215
+#: decoder/decoder.cpp:372
 #, kde-format
-msgid "Audio resampler setup failed"
-msgstr "Falha na configuração do reamostrador de áudio"
+msgid "Media file not found"
+msgstr ""
 
-#: decoder/decoder.cpp:219
-#, kde-format
-msgid "Failed to allocate decoder resources"
-msgstr "Falha ao alocar recursos do decodificador"
-
-#: decoder/decoder.cpp:238
-#, kde-format
-msgid "Decoder not initialized"
-msgstr "Decodificador não inicializado"
-
-#: decoder/decoder.cpp:528
-#, kde-format
-msgid "Resampler reinitialization failed after seek"
-msgstr "A reinicialização do reamostrador falhou após a busca"
-
-#: decoder/decoder.cpp:571
-#, kde-format
-msgid "Read error after %1 attempts: %2"
-msgstr "Erro de leitura após %1 tentativas: %2"
+#: decoder/decoder.cpp:374 decoder/decoder.cpp:580
+#, fuzzy, kde-format
+#| msgid "Failed to open media source"
+msgid "Could not read media source"
+msgstr "Falha ao abrir a fonte de mídia"
 
 #: player/dragonplayer.cpp:123
 #, kde-format
 msgid "Failed to open the audio output device."
 msgstr "Falha ao abrir o dispositivo de saída de áudio."
-
-#: player/dragonplayer.cpp:275
-#, kde-format
-msgid "Fatal error while decoding media"
-msgstr "Erro fatal ao decodificar mídia"
-
-#: player/dragonplayer.cpp:302
-#, kde-format
-msgid "Error while decoding media"
-msgstr "Erro ao decodificar mídia"
 
 #: player/dragonplayer.cpp:843
 #, kde-format
@@ -97,75 +67,25 @@ msgstr "Falha ao abrir a fonte de mídia"
 msgid "Network error"
 msgstr "Erro de rede"
 
+#: sink/audiosink.cpp:48
+#, fuzzy, kde-format
+#| msgid "Failed to open the audio output device."
+msgctxt ""
+"@info %1 is the name of the audio backend, such as PipeWire or PulseAudio"
+msgid "Failed to connect to the %1 audio server."
+msgstr "Falha ao abrir o dispositivo de saída de áudio."
+
+#: sink/audiosink.cpp:53
+#, kde-format
+msgid "The audio output device is unavailable after a previous error."
+msgstr ""
+
 #: sink/nullaudiosink.cpp:16
 #, kde-format
 msgid "Could not find any audio sink plugins."
 msgstr "Não foi possível encontrar nenhum plugin de destino de áudio."
 
-#: sink/pipewireaudiosink.cpp:287
-#, kde-format
-msgid "PipeWire: connection to the PipeWire server failed"
-msgstr "PipeWire: falha na conexão com o servidor PipeWire"
-
-#: sink/pipewireaudiosink.cpp:292
-#, kde-format
-msgid "PipeWire: failed to connect stream"
-msgstr "PipeWire: falha ao conectar fluxo"
-
-#: sink/pulseaudiosink.cpp:199
-#, kde-format
-msgid "PulseAudio: failed to create mainloop"
-msgstr "PulseAudio: falha ao criar o loop principal"
-
-#: sink/pulseaudiosink.cpp:206
-#, kde-format
-msgid "PulseAudio: failed to start mainloop"
-msgstr "PulseAudio: falha ao iniciar o loop principal"
-
-#: sink/pulseaudiosink.cpp:220
-#, kde-format
-msgid "PulseAudio: failed to get mainloop API"
-msgstr "PulseAudio: falha ao obter a API do loop principal"
-
-#: sink/pulseaudiosink.cpp:245
-#, kde-format
-msgid "PulseAudio: failed to create context"
-msgstr "PulseAudio: falha ao criar contexto"
-
-#: sink/pulseaudiosink.cpp:255
-#, kde-format
-msgid "PulseAudio: failed to connect context"
-msgstr "PulseAudio: falha ao conectar o contexto"
-
-#: sink/pulseaudiosink.cpp:267
-#, kde-format
-msgid "PulseAudio: context not ready"
-msgstr "PulseAudio: contexto não está pronto"
-
-#: sink/pulseaudiosink.cpp:335
-#, kde-format
-msgid "PulseAudio audio device is poisoned"
-msgstr "O dispositivo de áudio do PulseAudio está corrompido"
-
-#: sink/pulseaudiosink.cpp:381 sink/pulseaudiosink.cpp:387
-#: sink/pulseaudiosink.cpp:391
-#, kde-format
-msgid "PulseAudio: failed to connect stream"
-msgstr "PulseAudio: falha ao conectar fluxo"
-
-#: sink/sdlaudiosink.cpp:160
-#, kde-format
-msgid "SDL: audio output is in a zombie state after a failed close"
-msgstr ""
-"SDL: a saída de áudio fica em um estado \"zumbi\" após uma falha no "
-"fechamento"
-
-#: stream/cd/cddisc.cpp:111
-#, kde-format
-msgid "The CD has no tracks."
-msgstr "O CD não tem faixas."
-
-#: stream/cd/cddisc.cpp:148
+#: stream/cd/cddisc.cpp:111 stream/cd/cddisc.cpp:148
 #, kde-format
 msgid "The disc is not an Audio CD."
 msgstr "O disco não é um CD de áudio."
@@ -197,16 +117,7 @@ msgstr "A faixa %1 do CD não é uma faixa de áudio."
 msgid "Could not determine the length of CD track %1."
 msgstr "Não foi possível determinar a duração da faixa %1 do CD."
 
-#: stream/cd/cdstream.cpp:284
-#, kde-format
-msgid "The CD is no longer available."
-msgstr "O CD não está mais disponível."
-
-#: stream/cd/cdstream.cpp:289
-#, kde-format
-msgid "Attempted to read past the end of the CD track."
-msgstr "Tentativa de leitura além do fim da faixa de CD."
-
+#: stream/cd/cdstream.cpp:284 stream/cd/cdstream.cpp:289
 #: stream/cd/cdstream.cpp:296
 #, kde-format
 msgid "Error reading the CD. The disc may have been ejected."
@@ -248,15 +159,11 @@ msgstr "O servidor respondeu com o status %1"
 msgid "Proxy requires authentication"
 msgstr "O proxy requer autenticação"
 
-#: stream/http/httpsocket.cpp:383
-#, kde-format
-msgid "Server returned unexpected byte range"
+#: stream/http/httpsocket.cpp:383 stream/http/httpsocket.cpp:388
+#, fuzzy, kde-format
+#| msgid "Server returned unexpected byte range"
+msgid "Server returned an invalid byte range"
 msgstr "O servidor retornou um intervalo de bytes inesperado"
-
-#: stream/http/httpsocket.cpp:388
-#, kde-format
-msgid "Server ignored requested byte range"
-msgstr "O servidor ignorou o intervalo de bytes solicitado"
 
 #: stream/http/httpsocket.cpp:399 stream/http/httpsocket.cpp:409
 #: stream/http/httpsocket.cpp:413 stream/http/httpsocket.cpp:416
@@ -273,6 +180,83 @@ msgstr "Muitos redirecionamentos"
 #, kde-format
 msgid "Network error: %1"
 msgstr "Erro de rede: %1"
+
+#~ msgid "Failed to create decoder"
+#~ msgstr "Falha ao criar decodificador"
+
+#~ msgid "Failed to initialize media input"
+#~ msgstr "Falha ao inicializar a entrada de mídia"
+
+#~ msgid "Failed to open media container"
+#~ msgstr "Falha ao abrir o contêiner de mídia"
+
+#~ msgid "Audio codec setup failed"
+#~ msgstr "Falha na configuração do codec de áudio"
+
+#~ msgid "Audio resampler setup failed"
+#~ msgstr "Falha na configuração do reamostrador de áudio"
+
+#~ msgid "Failed to allocate decoder resources"
+#~ msgstr "Falha ao alocar recursos do decodificador"
+
+#~ msgid "Decoder not initialized"
+#~ msgstr "Decodificador não inicializado"
+
+#~ msgid "Resampler reinitialization failed after seek"
+#~ msgstr "A reinicialização do reamostrador falhou após a busca"
+
+#~ msgid "Read error after %1 attempts: %2"
+#~ msgstr "Erro de leitura após %1 tentativas: %2"
+
+#~ msgid "Fatal error while decoding media"
+#~ msgstr "Erro fatal ao decodificar mídia"
+
+#~ msgid "PipeWire: connection to the PipeWire server failed"
+#~ msgstr "PipeWire: falha na conexão com o servidor PipeWire"
+
+#~ msgid "PipeWire: failed to connect stream"
+#~ msgstr "PipeWire: falha ao conectar fluxo"
+
+#~ msgid "PulseAudio: failed to create mainloop"
+#~ msgstr "PulseAudio: falha ao criar o loop principal"
+
+#~ msgid "PulseAudio: failed to start mainloop"
+#~ msgstr "PulseAudio: falha ao iniciar o loop principal"
+
+#~ msgid "PulseAudio: failed to get mainloop API"
+#~ msgstr "PulseAudio: falha ao obter a API do loop principal"
+
+#~ msgid "PulseAudio: failed to create context"
+#~ msgstr "PulseAudio: falha ao criar contexto"
+
+#~ msgid "PulseAudio: failed to connect context"
+#~ msgstr "PulseAudio: falha ao conectar o contexto"
+
+#~ msgid "PulseAudio: context not ready"
+#~ msgstr "PulseAudio: contexto não está pronto"
+
+#~ msgid "PulseAudio audio device is poisoned"
+#~ msgstr "O dispositivo de áudio do PulseAudio está corrompido"
+
+#~ msgid "PulseAudio: failed to connect stream"
+#~ msgstr "PulseAudio: falha ao conectar fluxo"
+
+#~ msgid "SDL: audio output is in a zombie state after a failed close"
+#~ msgstr ""
+#~ "SDL: a saída de áudio fica em um estado \"zumbi\" após uma falha no "
+#~ "fechamento"
+
+#~ msgid "The CD has no tracks."
+#~ msgstr "O CD não tem faixas."
+
+#~ msgid "The CD is no longer available."
+#~ msgstr "O CD não está mais disponível."
+
+#~ msgid "Attempted to read past the end of the CD track."
+#~ msgstr "Tentativa de leitura além do fim da faixa de CD."
+
+#~ msgid "Server ignored requested byte range"
+#~ msgstr "O servidor ignorou o intervalo de bytes solicitado"
 
 #~ msgid "PipeWire: failed to create thread loop"
 #~ msgstr "PipeWire: falha ao criar loop de thread"

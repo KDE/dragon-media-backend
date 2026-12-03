@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kdeorg\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-12-01 22:17+0000\n"
+"POT-Creation-Date: 2026-12-02 22:14+0000\n"
 "PO-Revision-Date: 2026-11-22 08:57\n"
 "Last-Translator: \n"
 "Language-Team: Chinese Simplified\n"
@@ -18,75 +18,45 @@ msgstr ""
 "pot\n"
 "X-Crowdin-File-ID: 60645\n"
 
-#: decoder/decodepipeline.cpp:469
+#: decoder/decodepipeline.cpp:469 decoder/decoder.cpp:199
+#: decoder/decoder.cpp:211 decoder/decoder.cpp:215 decoder/decoder.cpp:219
+#: decoder/decoder.cpp:238 decoder/decoder.cpp:355 decoder/decoder.cpp:535
+#: decoder/decoder.cpp:580 player/dragonplayer.cpp:275
+#: player/dragonplayer.cpp:302
 #, kde-format
-msgid "Failed to create decoder"
-msgstr "创建解码器失败"
+msgid "Error while decoding media"
+msgstr "解码媒体时出错"
 
 #: decoder/decodepipeline.cpp:713
 #, kde-format
 msgid "Stream error"
 msgstr "数据流错误"
 
-#: decoder/decoder.cpp:199
-#, kde-format
-msgid "Failed to initialize media input"
-msgstr "初始化媒体输入失败"
-
-#: decoder/decoder.cpp:203
-#, kde-format
-msgid "Failed to open media container"
-msgstr "打开媒体容器失败"
-
 #: decoder/decoder.cpp:207
 #, kde-format
 msgid "No supported audio stream found"
 msgstr "没有找到支持的音频流"
 
-#: decoder/decoder.cpp:211
+#: decoder/decoder.cpp:369
 #, kde-format
-msgid "Audio codec setup failed"
-msgstr "音频编码设置失败"
+msgid "Unsupported or corrupted media file"
+msgstr ""
 
-#: decoder/decoder.cpp:215
+#: decoder/decoder.cpp:372
 #, kde-format
-msgid "Audio resampler setup failed"
-msgstr "音频重采样器设置失败"
+msgid "Media file not found"
+msgstr ""
 
-#: decoder/decoder.cpp:219
-#, kde-format
-msgid "Failed to allocate decoder resources"
-msgstr "分配解码器资源失败"
-
-#: decoder/decoder.cpp:238
-#, kde-format
-msgid "Decoder not initialized"
-msgstr "解码器没有初始化"
-
-#: decoder/decoder.cpp:528
-#, kde-format
-msgid "Resampler reinitialization failed after seek"
-msgstr "时移后重采样器重新初始化失败"
-
-#: decoder/decoder.cpp:571
-#, kde-format
-msgid "Read error after %1 attempts: %2"
-msgstr "尝试 %1 次后读取错误：%2"
+#: decoder/decoder.cpp:374 decoder/decoder.cpp:580
+#, fuzzy, kde-format
+#| msgid "Failed to open media source"
+msgid "Could not read media source"
+msgstr "打开媒体源失败"
 
 #: player/dragonplayer.cpp:123
 #, kde-format
 msgid "Failed to open the audio output device."
 msgstr "打开音频输出设备失败。"
-
-#: player/dragonplayer.cpp:275
-#, kde-format
-msgid "Fatal error while decoding media"
-msgstr "解码媒体时发生致命错误"
-
-#: player/dragonplayer.cpp:302
-#, kde-format
-msgid "Error while decoding media"
-msgstr "解码媒体时出错"
 
 #: player/dragonplayer.cpp:843
 #, kde-format
@@ -98,73 +68,25 @@ msgstr "打开媒体源失败"
 msgid "Network error"
 msgstr "网络错误"
 
+#: sink/audiosink.cpp:48
+#, fuzzy, kde-format
+#| msgid "Failed to open the audio output device."
+msgctxt ""
+"@info %1 is the name of the audio backend, such as PipeWire or PulseAudio"
+msgid "Failed to connect to the %1 audio server."
+msgstr "打开音频输出设备失败。"
+
+#: sink/audiosink.cpp:53
+#, kde-format
+msgid "The audio output device is unavailable after a previous error."
+msgstr ""
+
 #: sink/nullaudiosink.cpp:16
 #, kde-format
 msgid "Could not find any audio sink plugins."
 msgstr "无法找到任何音频接收端插件。"
 
-#: sink/pipewireaudiosink.cpp:287
-#, kde-format
-msgid "PipeWire: connection to the PipeWire server failed"
-msgstr "PipeWire：连接 PipeWire 服务器失败"
-
-#: sink/pipewireaudiosink.cpp:292
-#, kde-format
-msgid "PipeWire: failed to connect stream"
-msgstr "PipeWire：连接流失败"
-
-#: sink/pulseaudiosink.cpp:199
-#, kde-format
-msgid "PulseAudio: failed to create mainloop"
-msgstr "PulseAudio：创建主循环失败"
-
-#: sink/pulseaudiosink.cpp:206
-#, kde-format
-msgid "PulseAudio: failed to start mainloop"
-msgstr "PulseAudio：启动主循环失败"
-
-#: sink/pulseaudiosink.cpp:220
-#, kde-format
-msgid "PulseAudio: failed to get mainloop API"
-msgstr "PulseAudio：获取主循环 API 失败"
-
-#: sink/pulseaudiosink.cpp:245
-#, kde-format
-msgid "PulseAudio: failed to create context"
-msgstr "PulseAudio：创建上下文失败"
-
-#: sink/pulseaudiosink.cpp:255
-#, kde-format
-msgid "PulseAudio: failed to connect context"
-msgstr "PulseAudio：连接上下文失败"
-
-#: sink/pulseaudiosink.cpp:267
-#, kde-format
-msgid "PulseAudio: context not ready"
-msgstr "PulseAudio：上下文尚未就绪"
-
-#: sink/pulseaudiosink.cpp:335
-#, kde-format
-msgid "PulseAudio audio device is poisoned"
-msgstr "PulseAudio 音频设备状态异常"
-
-#: sink/pulseaudiosink.cpp:381 sink/pulseaudiosink.cpp:387
-#: sink/pulseaudiosink.cpp:391
-#, kde-format
-msgid "PulseAudio: failed to connect stream"
-msgstr "PulseAudio：连接流失败"
-
-#: sink/sdlaudiosink.cpp:160
-#, kde-format
-msgid "SDL: audio output is in a zombie state after a failed close"
-msgstr "SDL：音频输出在关闭失败后处于卡死状态"
-
-#: stream/cd/cddisc.cpp:111
-#, kde-format
-msgid "The CD has no tracks."
-msgstr "此 CD 不含音轨。"
-
-#: stream/cd/cddisc.cpp:148
+#: stream/cd/cddisc.cpp:111 stream/cd/cddisc.cpp:148
 #, kde-format
 msgid "The disc is not an Audio CD."
 msgstr "此光盘不是音频 CD。"
@@ -194,16 +116,7 @@ msgstr "CD 轨道 %1 不是音轨。"
 msgid "Could not determine the length of CD track %1."
 msgstr "无法确定 CD 音轨 %1 的时长。"
 
-#: stream/cd/cdstream.cpp:284
-#, kde-format
-msgid "The CD is no longer available."
-msgstr "此 CD 已不再可用。"
-
-#: stream/cd/cdstream.cpp:289
-#, kde-format
-msgid "Attempted to read past the end of the CD track."
-msgstr "尝试读取 CD 音轨末尾之后的内容。"
-
+#: stream/cd/cdstream.cpp:284 stream/cd/cdstream.cpp:289
 #: stream/cd/cdstream.cpp:296
 #, kde-format
 msgid "Error reading the CD. The disc may have been ejected."
@@ -245,15 +158,11 @@ msgstr "服务器返回状态 %1"
 msgid "Proxy requires authentication"
 msgstr "代理服务器需要身份验证"
 
-#: stream/http/httpsocket.cpp:383
-#, kde-format
-msgid "Server returned unexpected byte range"
+#: stream/http/httpsocket.cpp:383 stream/http/httpsocket.cpp:388
+#, fuzzy, kde-format
+#| msgid "Server returned unexpected byte range"
+msgid "Server returned an invalid byte range"
 msgstr "服务器返回了意外的字节范围"
-
-#: stream/http/httpsocket.cpp:388
-#, kde-format
-msgid "Server ignored requested byte range"
-msgstr "服务器忽略了请求的字节范围"
 
 #: stream/http/httpsocket.cpp:399 stream/http/httpsocket.cpp:409
 #: stream/http/httpsocket.cpp:413 stream/http/httpsocket.cpp:416
@@ -270,3 +179,78 @@ msgstr "重定向次数过多"
 #, kde-format
 msgid "Network error: %1"
 msgstr "网络错误：%1"
+
+#~ msgid "Failed to create decoder"
+#~ msgstr "创建解码器失败"
+
+#~ msgid "Failed to initialize media input"
+#~ msgstr "初始化媒体输入失败"
+
+#~ msgid "Failed to open media container"
+#~ msgstr "打开媒体容器失败"
+
+#~ msgid "Audio codec setup failed"
+#~ msgstr "音频编码设置失败"
+
+#~ msgid "Audio resampler setup failed"
+#~ msgstr "音频重采样器设置失败"
+
+#~ msgid "Failed to allocate decoder resources"
+#~ msgstr "分配解码器资源失败"
+
+#~ msgid "Decoder not initialized"
+#~ msgstr "解码器没有初始化"
+
+#~ msgid "Resampler reinitialization failed after seek"
+#~ msgstr "时移后重采样器重新初始化失败"
+
+#~ msgid "Read error after %1 attempts: %2"
+#~ msgstr "尝试 %1 次后读取错误：%2"
+
+#~ msgid "Fatal error while decoding media"
+#~ msgstr "解码媒体时发生致命错误"
+
+#~ msgid "PipeWire: connection to the PipeWire server failed"
+#~ msgstr "PipeWire：连接 PipeWire 服务器失败"
+
+#~ msgid "PipeWire: failed to connect stream"
+#~ msgstr "PipeWire：连接流失败"
+
+#~ msgid "PulseAudio: failed to create mainloop"
+#~ msgstr "PulseAudio：创建主循环失败"
+
+#~ msgid "PulseAudio: failed to start mainloop"
+#~ msgstr "PulseAudio：启动主循环失败"
+
+#~ msgid "PulseAudio: failed to get mainloop API"
+#~ msgstr "PulseAudio：获取主循环 API 失败"
+
+#~ msgid "PulseAudio: failed to create context"
+#~ msgstr "PulseAudio：创建上下文失败"
+
+#~ msgid "PulseAudio: failed to connect context"
+#~ msgstr "PulseAudio：连接上下文失败"
+
+#~ msgid "PulseAudio: context not ready"
+#~ msgstr "PulseAudio：上下文尚未就绪"
+
+#~ msgid "PulseAudio audio device is poisoned"
+#~ msgstr "PulseAudio 音频设备状态异常"
+
+#~ msgid "PulseAudio: failed to connect stream"
+#~ msgstr "PulseAudio：连接流失败"
+
+#~ msgid "SDL: audio output is in a zombie state after a failed close"
+#~ msgstr "SDL：音频输出在关闭失败后处于卡死状态"
+
+#~ msgid "The CD has no tracks."
+#~ msgstr "此 CD 不含音轨。"
+
+#~ msgid "The CD is no longer available."
+#~ msgstr "此 CD 已不再可用。"
+
+#~ msgid "Attempted to read past the end of the CD track."
+#~ msgstr "尝试读取 CD 音轨末尾之后的内容。"
+
+#~ msgid "Server ignored requested byte range"
+#~ msgstr "服务器忽略了请求的字节范围"
