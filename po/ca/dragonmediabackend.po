@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
 "POT-Creation-Date: 2026-12-02 22:14+0000\n"
-"PO-Revision-Date: 2026-11-22 09:26+0100\n"
+"PO-Revision-Date: 2026-12-03 13:14+0100\n"
 "Last-Translator: Josep M. Ferrer <txemaq@gmail.com>\n"
 "Language-Team: Catalan <kde-i18n-ca@kde.org>\n"
 "Language: ca\n"
@@ -41,18 +41,17 @@ msgstr "No s'ha trobat cap flux d'àudio compatible"
 #: decoder/decoder.cpp:369
 #, kde-format
 msgid "Unsupported or corrupted media file"
-msgstr ""
+msgstr "Fitxer multimèdia no admès o malmès"
 
 #: decoder/decoder.cpp:372
 #, kde-format
 msgid "Media file not found"
-msgstr ""
+msgstr "No s'ha trobat el fitxer multimèdia"
 
 #: decoder/decoder.cpp:374 decoder/decoder.cpp:580
-#, fuzzy, kde-format
-#| msgid "Failed to open media source"
+#, kde-format
 msgid "Could not read media source"
-msgstr "Ha fallat en obrir la font multimèdia"
+msgstr "No s'ha pogut llegir la font multimèdia"
 
 #: player/dragonplayer.cpp:123
 #, kde-format
@@ -70,17 +69,18 @@ msgid "Network error"
 msgstr "Error de xarxa"
 
 #: sink/audiosink.cpp:48
-#, fuzzy, kde-format
-#| msgid "Failed to open the audio output device."
+#, kde-format
 msgctxt ""
 "@info %1 is the name of the audio backend, such as PipeWire or PulseAudio"
 msgid "Failed to connect to the %1 audio server."
-msgstr "Ha fallat en obrir el dispositiu de sortida d'àudio."
+msgstr "Ha fallat en connectar al dispositiu d'àudio %1."
 
 #: sink/audiosink.cpp:53
 #, kde-format
 msgid "The audio output device is unavailable after a previous error."
 msgstr ""
+"El dispositiu de sortida d'àudio no està disponible després d'un error "
+"anterior."
 
 #: sink/nullaudiosink.cpp:16
 #, kde-format
@@ -164,10 +164,9 @@ msgid "Proxy requires authentication"
 msgstr "El servidor intermediari requereix autenticació"
 
 #: stream/http/httpsocket.cpp:383 stream/http/httpsocket.cpp:388
-#, fuzzy, kde-format
-#| msgid "Server returned unexpected byte range"
+#, kde-format
 msgid "Server returned an invalid byte range"
-msgstr "El servidor ha retornat un interval de bytes inesperat"
+msgstr "El servidor ha retornat un interval de bytes no vàlid"
 
 #: stream/http/httpsocket.cpp:399 stream/http/httpsocket.cpp:409
 #: stream/http/httpsocket.cpp:413 stream/http/httpsocket.cpp:416

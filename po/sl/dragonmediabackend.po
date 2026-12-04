@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
 "POT-Creation-Date: 2026-12-02 22:14+0000\n"
-"PO-Revision-Date: 2026-11-30 18:29+0100\n"
+"PO-Revision-Date: 2026-12-03 07:30+0100\n"
 "Last-Translator: Matjaž Jeran <matjaz.jeran@amis.net>\n"
 "Language-Team: Slovenian <lugos-slo@lugos.si>\n"
 "Language: sl\n"
@@ -37,18 +37,17 @@ msgstr "Ni najdenega podprtega zvočnega toka"
 #: decoder/decoder.cpp:369
 #, kde-format
 msgid "Unsupported or corrupted media file"
-msgstr ""
+msgstr "Nepodprta ali poškodovana predstavnostna datoteka"
 
 #: decoder/decoder.cpp:372
 #, kde-format
 msgid "Media file not found"
-msgstr ""
+msgstr "Predstavnostna datoteka ni bila najdena"
 
 #: decoder/decoder.cpp:374 decoder/decoder.cpp:580
-#, fuzzy, kde-format
-#| msgid "Failed to open media source"
+#, kde-format
 msgid "Could not read media source"
-msgstr "Odpiranje vira medija ni uspelo"
+msgstr "Vira predstavnosti ni bilo mogoče prebrati"
 
 #: player/dragonplayer.cpp:123
 #, kde-format
@@ -66,17 +65,16 @@ msgid "Network error"
 msgstr "Omrežna napaka"
 
 #: sink/audiosink.cpp:48
-#, fuzzy, kde-format
-#| msgid "Failed to open the audio output device."
+#, kde-format
 msgctxt ""
 "@info %1 is the name of the audio backend, such as PipeWire or PulseAudio"
 msgid "Failed to connect to the %1 audio server."
-msgstr "Izhodne zvočne naprave ni bilo mogoče odpreti."
+msgstr "Povezava z zvočnim strežnikom %1 ni uspela."
 
 #: sink/audiosink.cpp:53
 #, kde-format
 msgid "The audio output device is unavailable after a previous error."
-msgstr ""
+msgstr "Naprava za zvočni izhod po predhodni napaki ni na voljo."
 
 #: sink/nullaudiosink.cpp:16
 #, kde-format
@@ -159,10 +157,9 @@ msgid "Proxy requires authentication"
 msgstr "Posredniški strežnik (proxy) zahteva avtentikacijo"
 
 #: stream/http/httpsocket.cpp:383 stream/http/httpsocket.cpp:388
-#, fuzzy, kde-format
-#| msgid "Server returned unexpected byte range"
+#, kde-format
 msgid "Server returned an invalid byte range"
-msgstr "Strežnik je vrnil nepričakovan obseg bajtov"
+msgstr "Strežnik je vrnil neveljaven obseg bajtov"
 
 #: stream/http/httpsocket.cpp:399 stream/http/httpsocket.cpp:409
 #: stream/http/httpsocket.cpp:413 stream/http/httpsocket.cpp:416
