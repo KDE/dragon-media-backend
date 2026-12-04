@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 #include "sink/audiosink.h"
 #include "sink/streamclock.h"
 #include "stagedflush.h"
@@ -55,7 +55,7 @@ struct CrossfadeLink {
  * protocol: hard switches, seeks, stop and load aborts destroy the voice
  * synchronously on the main thread.
  */
-class DRAGONMEDIABACKEND_EXPORT Voice : public AudioSinkStreamRenderer
+class DRAGONMEDIABACKEND_TESTS_EXPORT Voice : public AudioSinkStreamRenderer
 {
 public:
     static constexpr std::chrono::milliseconds kSlowLoadHoldMax{2000};

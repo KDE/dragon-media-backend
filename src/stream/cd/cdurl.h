@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 
 #include <QString>
 #include <QUrl>
@@ -15,9 +15,8 @@
 namespace CdUrl
 {
 
-[[nodiscard]] DRAGONMEDIABACKEND_EXPORT QUrl makeTrackUrl(int trackNumber, const QString &device);
-[[nodiscard]] DRAGONMEDIABACKEND_EXPORT QString deviceFromUrl(const QUrl &url);
-[[nodiscard]] DRAGONMEDIABACKEND_EXPORT std::optional<int> trackNumberFromName(const QString &fileName, int firstTrackNum, int lastTrackNum);
-[[nodiscard]] DRAGONMEDIABACKEND_EXPORT std::optional<int> resolveTrackNumber(const QUrl &url, int firstTrackNum, int lastTrackNum);
-
+[[nodiscard]] DRAGONMEDIABACKEND_TESTS_EXPORT QUrl makeTrackUrl(int trackNumber, const QString &device);
+[[nodiscard]] DRAGONMEDIABACKEND_TESTS_EXPORT QString deviceFromUrl(const QUrl &url);
+[[nodiscard]] DRAGONMEDIABACKEND_TESTS_EXPORT std::optional<int> trackNumberFromName(const QString &fileName, int firstTrackNum, int lastTrackNum);
+[[nodiscard]] DRAGONMEDIABACKEND_TESTS_EXPORT std::optional<int> resolveTrackNumber(const QUrl &url, int firstTrackNum, int lastTrackNum);
 }

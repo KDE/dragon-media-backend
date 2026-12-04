@@ -10,6 +10,7 @@
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
         "BUILD_EXAMPLES": "ON",
+        "BUILD_TESTING": "ON",
         "Fetch": "ON"
       }
     },
@@ -23,6 +24,7 @@
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
         "CMAKE_INSTALL_PREFIX": "$env{HOME}/kde",
         "BUILD_EXAMPLES": "ON",
+        "BUILD_TESTING": "ON",
         "Fetch": "ON"
       },
       "environment": {
@@ -38,6 +40,7 @@
         "CMAKE_BUILD_TYPE": "Debug",
         "ECM_ENABLE_SANITIZERS": "'address;undefined'",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "BUILD_TESTING": "ON",
         "Fetch": "ON"
       }
     },
@@ -50,6 +53,7 @@
         "CMAKE_BUILD_TYPE": "Debug",
         "ECM_ENABLE_SANITIZERS": "thread",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "BUILD_TESTING": "ON",
         "Fetch": "ON"
       }
     },
@@ -61,6 +65,7 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "BUILD_TESTING": "ON",
         "Fetch": "ON"
       },
       "environment": {
@@ -77,6 +82,7 @@
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_UNITY_BUILD": "ON",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "BUILD_TESTING": "ON",
         "Fetch": "ON"
       }
     },
@@ -87,6 +93,7 @@
       "binaryDir": "${sourceDir}/build-release",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_TESTING": "ON",
         "Fetch": "ON"
       }
     },
@@ -98,6 +105,7 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "BUILD_TESTING": "ON",
         "Fetch": "ON"
       }
     },

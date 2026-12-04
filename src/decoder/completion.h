@@ -15,8 +15,6 @@
 #include <QObject>
 #include <QString>
 
-#include "dragonmediabackend_export.h"
-
 namespace DragonMediaBackend
 {
 
@@ -45,7 +43,7 @@ struct InitResult {
 // same-thread vs cross-thread dispatch and connection-lifetime safety.
 // The result can be set before, during, or after the await; if it arrives
 // before the await, it is buffered and the await resolves synchronously.
-class DRAGONMEDIABACKEND_EXPORT Completion : public QObject
+class Completion : public QObject
 {
     Q_OBJECT
 public:

@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 
 #include <QObject>
 #include <QString>
@@ -26,7 +26,7 @@
  * guarantees that ordering (the stream is closed before the voice's channel
  * and clock are destroyed).
  */
-class DRAGONMEDIABACKEND_EXPORT AudioSinkStreamRenderer
+class DRAGONMEDIABACKEND_SINK_EXPORT AudioSinkStreamRenderer
 {
 public:
     AudioSinkStreamRenderer() = default;
@@ -54,7 +54,7 @@ public:
  * the drain protocol live here. Created only through AudioSink::createStream()
  * and closed exactly once before destruction.
  */
-class DRAGONMEDIABACKEND_EXPORT AudioSinkStream : public QObject
+class DRAGONMEDIABACKEND_SINK_EXPORT AudioSinkStream : public QObject
 {
     Q_OBJECT
 
@@ -134,7 +134,7 @@ struct StreamVolumeInit {
  * Backends loaded as plugins implement this class (with a
  * QObject*, QVariantList constructor registered via K_PLUGIN_CLASS_WITH_JSON).
  */
-class DRAGONMEDIABACKEND_EXPORT AudioSink : public QObject
+class DRAGONMEDIABACKEND_SINK_EXPORT AudioSink : public QObject
 {
     Q_OBJECT
 

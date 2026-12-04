@@ -25,7 +25,7 @@
 class BufferProgress;
 class QTimer;
 
-class DRAGONMEDIABACKEND_EXPORT KioStream : public Stream
+class DRAGONMEDIABACKEND_TESTS_EXPORT KioStream : public Stream
 {
     Q_OBJECT
 

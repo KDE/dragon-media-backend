@@ -45,12 +45,21 @@ set(_dragon_common_test_env
 )
 
 function(dragon_add_test name)
-    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "LIBRARIES;ENVIRONMENT")
-    ecm_add_test(${name}.cpp
-        LINK_LIBRARIES DragonMediaBackend Qt6::Test ${ARG_LIBRARIES}
+    cmake_parse_arguments(PARSE_ARGV 1 ARG "NO_LINK_BACKEND" "" "SOURCES;LIBRARIES;ENVIRONMENT")
+    set(_link_libs Qt6::Test ${ARG_LIBRARIES})
+    if(NOT ARG_NO_LINK_BACKEND)
+        list(PREPEND _link_libs DragonMediaBackend)
+    endif()
+    ecm_add_test(${name}.cpp ${ARG_SOURCES}
+        TEST_NAME ${name}
+        LINK_LIBRARIES ${_link_libs}
         ENVIRONMENT ${_dragon_common_test_env} ${ARG_ENVIRONMENT}
     )
-    target_include_directories(${name} PRIVATE ${PROJECT_SOURCE_DIR}/src)
+    target_include_directories(${name} PRIVATE
+        ${PROJECT_SOURCE_DIR}/src
+        ${PROJECT_SOURCE_DIR}/include/DragonMediaBackend
+        ${PROJECT_BINARY_DIR}
+    )
     target_compile_definitions(${name} PRIVATE
         DRAGON_SDL_TESTS_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
     )
@@ -137,15 +146,17 @@ endif()
 
 # Unit tests
 dragon_add_test(test_generator LIBRARIES Qt6::Core)
-dragon_add_test(test_completion LIBRARIES Qt6::Core QCoro6::Core)
-dragon_add_test(test_fftprocessor LIBRARIES kissfft::kissfft spsc_queue)
+dragon_add_test(test_completion NO_LINK_BACKEND SOURCES ../src/decoder/completion.cpp LIBRARIES Qt6::Core QCoro6::Core)
+dragon_add_test(test_fftprocessor SOURCES ../src/fft/fftprocessor.cpp ${PROJECT_BINARY_DIR}/dragonmediabackend_fft_logging.cpp LIBRARIES kissfft::kissfft spsc_queue)
+target_include_directories(test_fftprocessor PRIVATE ${PROJECT_SOURCE_DIR}/src/fft)
 dragon_add_test(test_decoder LIBRARIES Qt6::Network PkgConfig::FFmpeg)
 dragon_add_test(test_decoder_fixtures LIBRARIES Qt6::Network PkgConfig::FFmpeg)
 dragon_add_test(test_pipe LIBRARIES DragonMediaBackend spsc_queue)
-dragon_add_test(test_positionestimator LIBRARIES Qt6::Core)
+dragon_add_test(test_positionestimator NO_LINK_BACKEND SOURCES ../src/player/positionestimator.cpp ${PROJECT_BINARY_DIR}/dragonmediabackend_logging.cpp LIBRARIES Qt6::Core)
 
 # Stream tests
-dragon_add_test(test_streambuffer LIBRARIES Qt6::Core)
+dragon_add_test(test_streambuffer SOURCES ../src/stream/bufferprogress.cpp LIBRARIES Qt6::Core)
+target_include_directories(test_streambuffer PRIVATE ${PROJECT_SOURCE_DIR}/src/stream)
 dragon_add_test(test_radiostream LIBRARIES Qt6::Network)
 dragon_add_test(test_kiostream LIBRARIES Qt6::Network KF6::KIOCore)
 
@@ -164,7 +175,7 @@ endif()
 # Player tests
 dragon_add_test(test_dragonduration LIBRARIES ${_player_libs})
 dragon_add_test(test_dragonsourceoptions)
-dragon_add_test(test_fadeenvelope)
+dragon_add_test(test_fadeenvelope NO_LINK_BACKEND SOURCES ../src/voice/fadeenvelope.cpp)
 
 # Test-only QML module (org.kde.dragonmediabackend.test) providing C++-only
 # seams (TestAnalyzerHost, TestFixtures) without polluting DragonMediaBackend.

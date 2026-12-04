@@ -6,8 +6,8 @@
 
 #include <QLoggingCategory>
 
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 
-DRAGONMEDIABACKEND_EXPORT const QLoggingCategory &dragonMediaBackendAudio();
+DRAGONMEDIABACKEND_SINK_EXPORT const QLoggingCategory &dragonMediaBackendAudio();
 
 #endif

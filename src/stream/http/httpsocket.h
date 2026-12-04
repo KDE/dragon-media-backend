@@ -31,7 +31,7 @@
  * Response headers are reported as a QHttpHeaders, body bytes arrive framed away,
  * and the end of the stream or a failure finishes the socket.
  */
-class DRAGONMEDIABACKEND_EXPORT HttpSocket : public QObject
+class DRAGONMEDIABACKEND_TESTS_EXPORT HttpSocket : public QObject
 {
     Q_OBJECT
     Q_DISABLE_COPY_MOVE(HttpSocket)

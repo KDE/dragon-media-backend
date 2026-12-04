@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 #include <dragonicymetadata.h>
 
 #include <QByteArray>
@@ -25,7 +25,7 @@
  * The interleaving is counted across arbitrary packet boundaries, so a metadata
  * block split across deliveries is still read as one.
  */
-class DRAGONMEDIABACKEND_EXPORT IcyDemuxer
+class DRAGONMEDIABACKEND_TESTS_EXPORT IcyDemuxer
 {
 public:
     /** Resets byte counters, pending metadata buffer, and last-emitted metadata. */

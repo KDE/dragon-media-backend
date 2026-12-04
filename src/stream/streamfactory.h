@@ -7,13 +7,13 @@
 
 #include "stream.h"
 
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 
 #include <QUrl>
 
 #include <memory>
 
-class DRAGONMEDIABACKEND_EXPORT StreamFactory
+class DRAGONMEDIABACKEND_TESTS_EXPORT StreamFactory
 {
 public:
     static bool isLocalSource(const QUrl &url);

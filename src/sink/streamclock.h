@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 #include "endofstreammarker.h"
 #include "producerstate.h"
 
@@ -40,7 +40,7 @@
  *    staged with that epoch and reopens the gate,
  *  - the atomics are the cross-thread staging points, documented per use.
  */
-class DRAGONMEDIABACKEND_EXPORT StreamClock
+class DRAGONMEDIABACKEND_TESTS_EXPORT StreamClock
 {
 public:
     // Invoked on the audio thread

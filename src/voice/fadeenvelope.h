@@ -5,8 +5,6 @@
 
 #pragma once
 
-#include "dragonmediabackend_export.h"
-
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -25,7 +23,7 @@ enum class FadeDirection : std::uint8_t {
 /**
  * Quarter-wave equal-power fade ramp shared by fade-in and fade-out envelopes.
  */
-class DRAGONMEDIABACKEND_EXPORT FadeCurve
+class FadeCurve
 {
 public:
     explicit FadeCurve(FadeDirection direction = FadeDirection::In) noexcept;
@@ -50,7 +48,7 @@ private:
     FadeDirection m_direction = FadeDirection::In;
 };
 
-class DRAGONMEDIABACKEND_EXPORT FadeInEnvelope
+class FadeInEnvelope
 {
 public:
     FadeInEnvelope() noexcept = default;
@@ -70,7 +68,7 @@ private:
     std::chrono::milliseconds m_duration{0};
 };
 
-class DRAGONMEDIABACKEND_EXPORT FadeOutEnvelope
+class FadeOutEnvelope
 {
 public:
     struct Config {
@@ -98,4 +96,4 @@ private:
 };
 
 // Auto-vectorizing in-place linear gain ramp for one voice's rendered PCM.
-DRAGONMEDIABACKEND_EXPORT void applyGainRamp(std::span<float> dst, int channels, GainRamp ramp) noexcept;
+void applyGainRamp(std::span<float> dst, int channels, GainRamp ramp) noexcept;

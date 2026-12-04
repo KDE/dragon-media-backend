@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 
 #include <LockFreeSpscQueue.h>
 
@@ -22,12 +22,12 @@
 #include <vector>
 
 template<typename T>
-class DRAGONMEDIABACKEND_EXPORT Pipe
+class DRAGONMEDIABACKEND_TESTS_EXPORT Pipe
 {
 public:
     static constexpr size_t kDefaultCapacity = 65536;
 
-    class DRAGONMEDIABACKEND_EXPORT Producer
+    class DRAGONMEDIABACKEND_TESTS_EXPORT Producer
     {
     public:
         Producer() = default;
@@ -54,7 +54,7 @@ public:
         Pipe *m_pipe = nullptr;
     };
 
-    class DRAGONMEDIABACKEND_EXPORT Consumer
+    class DRAGONMEDIABACKEND_TESTS_EXPORT Consumer
     {
     public:
         Consumer() = default;

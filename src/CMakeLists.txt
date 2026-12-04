@@ -32,6 +32,7 @@ target_include_directories(DragonMediaBackend
         # The generated qmltyperegistrations.cpp includes the public headers
         # by file name via __has_include().
         ${PROJECT_SOURCE_DIR}/include/DragonMediaBackend
+        ${PROJECT_SOURCE_DIR}/src
         ${PROJECT_SOURCE_DIR}/src/player
 )
 

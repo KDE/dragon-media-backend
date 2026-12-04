@@ -7,7 +7,7 @@
 
 #include "completion.h"
 #include "cppcompat.h"
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 #include "player/event.h"
 
 #include <QObject>
@@ -23,7 +23,7 @@
 #include <stop_token>
 #include <vector>
 
-class DRAGONMEDIABACKEND_EXPORT Decoder : public QObject
+class DRAGONMEDIABACKEND_TESTS_EXPORT Decoder : public QObject
 {
     Q_OBJECT
 

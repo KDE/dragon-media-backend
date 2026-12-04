@@ -28,7 +28,7 @@ class QHttpHeaders;
 #include <span>
 #include <stop_token>
 
-class DRAGONMEDIABACKEND_EXPORT RadioStream : public Stream
+class DRAGONMEDIABACKEND_TESTS_EXPORT RadioStream : public Stream
 {
     Q_OBJECT
 

@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 #include "fadeenvelope.h"
 
 #include <atomic>
@@ -31,7 +31,7 @@ class Pipe;
  * request is staged through Voice's atomic command block and only consumed
  * by the audio thread (see Voice::consumeFadeOutRequest).
  */
-class DRAGONMEDIABACKEND_EXPORT VoiceChannel
+class DRAGONMEDIABACKEND_TESTS_EXPORT VoiceChannel
 {
 public:
     explicit VoiceChannel(Pipe<float> *pipe) noexcept;

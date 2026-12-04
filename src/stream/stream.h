@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 
 #include <QObject>
 #include <QUrl>
@@ -18,7 +18,7 @@
 
 class BufferProgress;
 
-class DRAGONMEDIABACKEND_EXPORT Stream : public QObject
+class DRAGONMEDIABACKEND_TESTS_EXPORT Stream : public QObject
 {
     Q_OBJECT
 public:

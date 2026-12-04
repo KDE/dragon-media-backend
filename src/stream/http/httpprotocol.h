@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 #include "overloaded.h"
 
 #include <QAbstractSocket>
@@ -62,10 +62,10 @@ struct IcyParseFailure {
     IcyParseError error = IcyParseError::MalformedStatusLine;
     QByteArray statusLine;
 
-    [[nodiscard]] DRAGONMEDIABACKEND_EXPORT QString message() const;
+    [[nodiscard]] DRAGONMEDIABACKEND_TESTS_EXPORT QString message() const;
 };
 
-class DRAGONMEDIABACKEND_EXPORT HttpRequest
+class DRAGONMEDIABACKEND_TESTS_EXPORT HttpRequest
 {
 public:
     HttpRequest(QByteArray target, QByteArrayView host);
@@ -80,20 +80,20 @@ private:
     QList<std::pair<QByteArray, QByteArray>> m_headers;
 };
 
-[[nodiscard]] DRAGONMEDIABACKEND_EXPORT const QByteArray &userAgent();
-[[nodiscard]] DRAGONMEDIABACKEND_EXPORT bool isHttps(const QUrl &url) noexcept;
-[[nodiscard]] DRAGONMEDIABACKEND_EXPORT int schemeDefaultPort(const QUrl &url) noexcept;
-[[nodiscard]] DRAGONMEDIABACKEND_EXPORT int connectPort(const QUrl &url) noexcept;
-[[nodiscard]] DRAGONMEDIABACKEND_EXPORT QByteArray requestTarget(const QUrl &url);
-[[nodiscard]] DRAGONMEDIABACKEND_EXPORT QByteArray hostHeader(const QUrl &url);
-[[nodiscard]] DRAGONMEDIABACKEND_EXPORT bool isForwardingProxy(const QNetworkProxy &proxy) noexcept;
-[[nodiscard]] DRAGONMEDIABACKEND_EXPORT QNetworkProxy resolveProxy(const QUrl &url);
+[[nodiscard]] DRAGONMEDIABACKEND_TESTS_EXPORT const QByteArray &userAgent();
+[[nodiscard]] DRAGONMEDIABACKEND_TESTS_EXPORT bool isHttps(const QUrl &url) noexcept;
+[[nodiscard]] DRAGONMEDIABACKEND_TESTS_EXPORT int schemeDefaultPort(const QUrl &url) noexcept;
+[[nodiscard]] DRAGONMEDIABACKEND_TESTS_EXPORT int connectPort(const QUrl &url) noexcept;
+[[nodiscard]] DRAGONMEDIABACKEND_TESTS_EXPORT QByteArray requestTarget(const QUrl &url);
+[[nodiscard]] DRAGONMEDIABACKEND_TESTS_EXPORT QByteArray hostHeader(const QUrl &url);
+[[nodiscard]] DRAGONMEDIABACKEND_TESTS_EXPORT bool isForwardingProxy(const QNetworkProxy &proxy) noexcept;
+[[nodiscard]] DRAGONMEDIABACKEND_TESTS_EXPORT QNetworkProxy resolveProxy(const QUrl &url);
 
-[[nodiscard]] DRAGONMEDIABACKEND_EXPORT QByteArray buildStreamGetRequest(const QUrl &url,
-                                                                         const QNetworkProxy &forwardingProxy,
-                                                                         std::optional<qint64> rangeStart);
+[[nodiscard]] DRAGONMEDIABACKEND_TESTS_EXPORT QByteArray buildStreamGetRequest(const QUrl &url,
+                                                                               const QNetworkProxy &forwardingProxy,
+                                                                               std::optional<qint64> rangeStart);
 
-[[nodiscard]] DRAGONMEDIABACKEND_EXPORT std::expected<IcyResponse, IcyParseFailure> parseIcyResponse(QByteArrayView headerBlock);
+[[nodiscard]] DRAGONMEDIABACKEND_TESTS_EXPORT std::expected<IcyResponse, IcyParseFailure> parseIcyResponse(QByteArrayView headerBlock);
 
 struct ContentRange {
     qint64 first = -1;
@@ -101,11 +101,11 @@ struct ContentRange {
     qint64 total = -1;
 };
 
-[[nodiscard]] DRAGONMEDIABACKEND_EXPORT std::optional<ContentRange> parseContentRange(QByteArrayView headerValue) noexcept;
+[[nodiscard]] DRAGONMEDIABACKEND_TESTS_EXPORT std::optional<ContentRange> parseContentRange(QByteArrayView headerValue) noexcept;
 
-[[nodiscard]] DRAGONMEDIABACKEND_EXPORT constexpr QNetworkReply::NetworkError errorForStatus(int statusCode) noexcept;
-[[nodiscard]] DRAGONMEDIABACKEND_EXPORT constexpr QNetworkReply::NetworkError mapSocketError(QAbstractSocket::SocketError socketError) noexcept;
-[[nodiscard]] DRAGONMEDIABACKEND_EXPORT constexpr bool isRetryable(QNetworkReply::NetworkError error) noexcept;
+[[nodiscard]] DRAGONMEDIABACKEND_TESTS_EXPORT constexpr QNetworkReply::NetworkError errorForStatus(int statusCode) noexcept;
+[[nodiscard]] DRAGONMEDIABACKEND_TESTS_EXPORT constexpr QNetworkReply::NetworkError mapSocketError(QAbstractSocket::SocketError socketError) noexcept;
+[[nodiscard]] DRAGONMEDIABACKEND_TESTS_EXPORT constexpr bool isRetryable(QNetworkReply::NetworkError error) noexcept;
 
 constexpr QNetworkReply::NetworkError errorForStatus(int statusCode) noexcept
 {

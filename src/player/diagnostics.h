@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 
 #include <QObject>
 
@@ -20,7 +20,7 @@ class PlaybackPipeline;
 
 class DiagnosticsPrivate;
 
-class DRAGONMEDIABACKEND_EXPORT Diagnostics : public QObject
+class DRAGONMEDIABACKEND_TESTS_EXPORT Diagnostics : public QObject
 {
     Q_OBJECT
 public:

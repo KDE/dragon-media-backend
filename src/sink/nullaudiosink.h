@@ -6,12 +6,12 @@
 #pragma once
 
 #include "audiosink.h"
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 
 #include <expected>
 #include <memory>
 
-class DRAGONMEDIABACKEND_EXPORT NullAudioSink : public AudioSink
+class DRAGONMEDIABACKEND_TESTS_EXPORT NullAudioSink : public AudioSink
 {
     Q_OBJECT
     Q_DISABLE_COPY_MOVE(NullAudioSink)

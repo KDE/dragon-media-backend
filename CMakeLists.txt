@@ -32,6 +32,7 @@ set_package_properties(ECM PROPERTIES
 )
 feature_summary(WHAT REQUIRED_PACKAGES_NOT_FOUND FATAL_ON_MISSING_REQUIRED_PACKAGES)
 
+option(BUILD_TESTING "Build the testing tree." OFF)
 include(KDEInstallDirs)
 include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
@@ -371,6 +372,15 @@ set(DragonMediaBackend_PUBLIC_HEADERS
 
 set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
+option(BUILD_EXAMPLES "Build examples" OFF)
+if(BUILD_EXAMPLES)
+    add_compile_definitions(DRAGONMEDIABACKEND_BUILD_EXAMPLES)
+endif()
+
+if(BUILD_TESTING)
+    add_compile_definitions(DRAGONMEDIABACKEND_BUILD_TESTING)
+endif()
+
 add_subdirectory(src)
 
 ecm_generate_export_header(DragonMediaBackend
@@ -472,7 +482,6 @@ set(ALL_CLANG_FORMAT_SOURCE_FILES
 kde_clang_format(${ALL_CLANG_FORMAT_SOURCE_FILES})
 kde_configure_git_pre_commit_hook(CHECKS CLANG_FORMAT)
 
-option(BUILD_EXAMPLES "Build examples" OFF)
 if(BUILD_EXAMPLES AND Qt6Widgets_FOUND AND NOT ANDROID)
     add_subdirectory(examples/qwidget)
 endif()

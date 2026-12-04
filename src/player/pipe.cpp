@@ -5,7 +5,7 @@
 
 #include "pipe.h"
 
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 
 #include <algorithm>
 #include <cassert>
@@ -96,6 +96,6 @@ size_t Pipe<T>::Consumer::ready() const
     return m_pipe->m_queue.get_num_items_ready();
 }
 
-template class DRAGONMEDIABACKEND_EXPORT Pipe<float>;
+template class DRAGONMEDIABACKEND_TESTS_EXPORT Pipe<float>;
 #include "fft/pcmblock.h"
-template class DRAGONMEDIABACKEND_EXPORT Pipe<PcmBlock>;
+template class DRAGONMEDIABACKEND_TESTS_EXPORT Pipe<PcmBlock>;

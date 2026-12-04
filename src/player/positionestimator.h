@@ -5,8 +5,6 @@
 
 #pragma once
 
-#include "dragonmediabackend_export.h"
-
 #include <QElapsedTimer>
 #include <QObject>
 #include <QTimer>
@@ -15,7 +13,7 @@
 #include <functional>
 #include <optional>
 
-class DRAGONMEDIABACKEND_EXPORT PositionEstimator : public QObject
+class PositionEstimator : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(std::chrono::milliseconds position READ position NOTIFY positionChanged FINAL)

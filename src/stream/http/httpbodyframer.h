@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 #include "overloaded.h"
 
 #include <QByteArray>
@@ -29,7 +29,7 @@
  * and isTruncated() asks the active one whether it was still owed bytes
  * when the transport ended.
  */
-class DRAGONMEDIABACKEND_EXPORT HttpBodyFramer
+class DRAGONMEDIABACKEND_TESTS_EXPORT HttpBodyFramer
 {
 public:
     enum class Error {

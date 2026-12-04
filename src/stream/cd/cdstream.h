@@ -7,7 +7,7 @@
 
 #include "stream/stream.h"
 
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 
 #include <QUrl>
 
@@ -25,7 +25,7 @@
 class BufferProgress;
 class CdDisc;
 
-class DRAGONMEDIABACKEND_EXPORT CdStream : public Stream
+class DRAGONMEDIABACKEND_TESTS_EXPORT CdStream : public Stream
 {
     Q_OBJECT
 

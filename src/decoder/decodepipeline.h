@@ -6,7 +6,7 @@
 #pragma once
 
 #include "completion.h"
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 #include "player/event.h"
 
 #include "decoder.h"
@@ -26,7 +26,7 @@
 class DragonPlayer;
 class Decoder;
 class Stream;
-class DRAGONMEDIABACKEND_EXPORT DecodePipeline : public QObject
+class DRAGONMEDIABACKEND_TESTS_EXPORT DecodePipeline : public QObject
 {
     Q_OBJECT
 public:

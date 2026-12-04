@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 
 #include <QByteArray>
 #include <QByteArrayView>
@@ -25,19 +25,19 @@
 class Stream;
 class BufferProgress;
 
-struct DRAGONMEDIABACKEND_EXPORT StreamBufferOptions {
+struct StreamBufferOptions {
     qint64 lowWaterMark = 0;
     qint64 highWaterMark = 128 * 1024;
     qint64 maxBufferBytes = 4 * 1024 * 1024;
 };
 
-struct DRAGONMEDIABACKEND_EXPORT BufferReadResult {
+struct BufferReadResult {
     int bytesRead = 0;
     bool enteredBuffering = false;
     bool backpressureRelieved = false;
 };
 
-struct DRAGONMEDIABACKEND_EXPORT BufferWriteResult {
+struct BufferWriteResult {
     qint64 newDepth = 0;
     bool exitedBuffering = false;
     bool isFull = false;
@@ -51,7 +51,7 @@ struct DRAGONMEDIABACKEND_EXPORT BufferWriteResult {
  * high/low watermarks with Qt signal emission on Stream, and
  * backpressure thresholding.
  */
-class DRAGONMEDIABACKEND_EXPORT StreamBuffer
+class DRAGONMEDIABACKEND_TESTS_EXPORT StreamBuffer
 {
 public:
     static constexpr qint64 DEFAULT_LOW_WATER_MARK = 0;

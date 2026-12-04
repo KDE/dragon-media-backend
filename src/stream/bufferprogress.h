@@ -5,11 +5,9 @@
 
 #pragma once
 
-#include "dragonmediabackend_export.h"
-
 #include <QObject>
 
-class DRAGONMEDIABACKEND_EXPORT BufferProgress : public QObject
+class BufferProgress : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(qreal progress READ progress NOTIFY progressChanged FINAL)

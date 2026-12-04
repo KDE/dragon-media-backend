@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 
 #include <dragoncdtoc.h>
 
@@ -22,7 +22,7 @@
 
 class CdIoHandle;
 
-class DRAGONMEDIABACKEND_EXPORT CdDisc
+class DRAGONMEDIABACKEND_TESTS_EXPORT CdDisc
 {
 public:
     static constexpr int SECTOR_SIZE = 2352;

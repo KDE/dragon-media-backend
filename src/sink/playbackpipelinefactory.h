@@ -5,11 +5,11 @@
 
 #pragma once
 
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 #include <dragonaudiooutput.h>
 #include <memory>
 
 class PlaybackPipeline;
 
-DRAGONMEDIABACKEND_EXPORT std::unique_ptr<PlaybackPipeline> createPlaybackPipeline(DragonAudioOutput::Backend requestedSink = DragonAudioOutput::Backend::Auto,
-                                                                                   DragonAudioOutput::Backend *selectedSinkOut = nullptr);
+DRAGONMEDIABACKEND_TESTS_EXPORT std::unique_ptr<PlaybackPipeline>
+createPlaybackPipeline(DragonAudioOutput::Backend requestedSink = DragonAudioOutput::Backend::Auto, DragonAudioOutput::Backend *selectedSinkOut = nullptr);

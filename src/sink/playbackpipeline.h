@@ -6,7 +6,7 @@
 #pragma once
 
 #include "audiosink.h"
-#include "dragonmediabackend_export.h"
+#include "dragonmediabackend_private_export.h"
 #include "streamclock.h"
 #include "voice/voice.h"
 
@@ -30,7 +30,7 @@ struct PcmBlock;
  * fixed pipe and its own server-side AudioSinkStream), and the volume/mute
  * policy (slider <-> linear gain curve).
  */
-class DRAGONMEDIABACKEND_EXPORT PlaybackPipeline : public QObject
+class DRAGONMEDIABACKEND_TESTS_EXPORT PlaybackPipeline : public QObject
 {
     Q_OBJECT
 

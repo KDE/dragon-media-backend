@@ -6,7 +6,6 @@
 #pragma once
 
 #include "cppcompat.h"
-#include "dragonmediabackend_export.h"
 #include <dragonfftframe.h>
 #include <dragonspectrumanalyzer.h>
 
@@ -24,7 +23,7 @@
 template<typename T>
 class kissfft;
 
-class DRAGONMEDIABACKEND_EXPORT FftProcessor
+class FftProcessor
 {
 public:
     static constexpr size_t FFT_SIZE = 4096;
