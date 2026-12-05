@@ -1,21 +1,22 @@
 # Czech translations for dragon-media-backend package.
 # Copyright (C) 2026 This file is copyright:
 # This file is distributed under the same license as the dragon-media-backend package.
-# Libor Filípek <filipek.libor@protonmail.com>, 2026.
+# SPDX-FileCopyrightText: 2026 Libor Filípek <filipek.libor@protonmail.com>
 #
 msgid ""
 msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
 "POT-Creation-Date: 2026-12-02 22:14+0000\n"
-"PO-Revision-Date: 2026-12-03 01:24+0100\n"
-"Last-Translator: Libor Filípek <filipek.libor@protonmail.com>\n"
-"Language-Team: Czech <translation-team-cs@lists.sourceforge.net>\n"
+"PO-Revision-Date: 2026-12-03 23:11+0100\n"
+"Last-Translator: Libor Filípek <libor.filipek@gmail.com>\n"
+"Language-Team: Czech <kde-i18n-doc@kde.org>\n"
 "Language: cs\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
+"X-Generator: Lokalize 26.08.3\n"
 
 #: decoder/decodepipeline.cpp:469 decoder/decoder.cpp:199
 #: decoder/decoder.cpp:211 decoder/decoder.cpp:215 decoder/decoder.cpp:219
@@ -24,17 +25,17 @@ msgstr ""
 #: player/dragonplayer.cpp:302
 #, kde-format
 msgid "Error while decoding media"
-msgstr ""
+msgstr "Chyba při dekódování médií"
 
 #: decoder/decodepipeline.cpp:713
 #, kde-format
 msgid "Stream error"
-msgstr ""
+msgstr "Chyba streamu"
 
 #: decoder/decoder.cpp:207
 #, kde-format
 msgid "No supported audio stream found"
-msgstr ""
+msgstr "Nebyl nalezen žádný podporovaný zvukový stream"
 
 #: decoder/decoder.cpp:369
 #, kde-format
@@ -47,31 +48,33 @@ msgid "Media file not found"
 msgstr ""
 
 #: decoder/decoder.cpp:374 decoder/decoder.cpp:580
-#, kde-format
+#, fuzzy, kde-format
+#| msgid "Failed to open media source"
 msgid "Could not read media source"
-msgstr ""
+msgstr "Nepodařilo se otevřít zdroj médií"
 
 #: player/dragonplayer.cpp:123
 #, kde-format
 msgid "Failed to open the audio output device."
-msgstr ""
+msgstr "Nepodařilo se otevřít zvukové výstupní zařízení."
 
 #: player/dragonplayer.cpp:843
 #, kde-format
 msgid "Failed to open media source"
-msgstr ""
+msgstr "Nepodařilo se otevřít zdroj médií"
 
 #: player/dragonplayer.cpp:843
 #, kde-format
 msgid "Network error"
-msgstr ""
+msgstr "Chyba sítě"
 
 #: sink/audiosink.cpp:48
-#, kde-format
+#, fuzzy, kde-format
+#| msgid "Failed to open the audio output device."
 msgctxt ""
 "@info %1 is the name of the audio backend, such as PipeWire or PulseAudio"
 msgid "Failed to connect to the %1 audio server."
-msgstr ""
+msgstr "Nepodařilo se otevřít zvukové výstupní zařízení."
 
 #: sink/audiosink.cpp:53
 #, kde-format
@@ -81,79 +84,79 @@ msgstr ""
 #: sink/nullaudiosink.cpp:16
 #, kde-format
 msgid "Could not find any audio sink plugins."
-msgstr ""
+msgstr "Nebylo možné najít žádné moduly pro výstup zvuku."
 
 #: stream/cd/cddisc.cpp:111 stream/cd/cddisc.cpp:148
 #, kde-format
 msgid "The disc is not an Audio CD."
-msgstr ""
+msgstr "Tento disk není audio CD."
 
 #: stream/cd/cddisc.cpp:189
 #, kde-format
 msgid "Could not open the CD device. Check that a disc is present."
-msgstr ""
+msgstr "Nelze otevřít zařízení CD. Zkontrolujte, zda je v něm disk."
 
 #: stream/cd/cdstream.cpp:117
 #, kde-format
 msgid "The audiocd:/ URL does not name a track to play."
-msgstr ""
+msgstr "URL adresa audiocd:/ neobsahuje název skladby, která se má přehrát."
 
 #: stream/cd/cdstream.cpp:155
 #, kde-format
 msgid "Track not found on the CD: %1"
-msgstr ""
+msgstr "Stopa na CD nebyla nalezena: %1"
 
 #: stream/cd/cdstream.cpp:159
 #, kde-format
 msgid "CD track %1 is not an audio track."
-msgstr ""
+msgstr "CD stopa %1 není zvuková stopa."
 
 #: stream/cd/cdstream.cpp:166
 #, kde-format
 msgid "Could not determine the length of CD track %1."
-msgstr ""
+msgstr "Nepodařilo se určit délku skladby %1 na CD."
 
 #: stream/cd/cdstream.cpp:284 stream/cd/cdstream.cpp:289
 #: stream/cd/cdstream.cpp:296
 #, kde-format
 msgid "Error reading the CD. The disc may have been ejected."
-msgstr ""
+msgstr "Došlo k chybě při čtení CD. Disk byl možná vysunut."
 
 #: stream/cd/dragoncdtocreader.cpp:71
 #, kde-format
 msgid "This build of Dragon Media Backend was made without CD support."
-msgstr ""
+msgstr "Tato verze podpůrné vrstvy Dragon Media byla vytvořena bez podpory CD."
 
 #: stream/http/httpprotocol.cpp:227 stream/http/httpsocket.cpp:247
 #: stream/http/httpsocket.cpp:340
 #, kde-format
 msgid "Malformed response"
-msgstr ""
+msgstr "Chybná odpověď"
 
 #: stream/http/httpsocket.cpp:31
 #, kde-format
 msgid "Stream stopped sending data"
-msgstr ""
+msgstr "Stream přestal odesílat data"
 
 #: stream/http/httpsocket.cpp:88
 #, kde-format
 msgid "Invalid stream URL: %1"
-msgstr ""
+msgstr "Neplatná adresa URL streamu: %1"
 
 #: stream/http/httpsocket.cpp:104 stream/http/httpsocket.cpp:457
 #, kde-format
 msgid "Connection closed"
-msgstr ""
+msgstr "Připojení uzavřeno"
 
 #: stream/http/httpsocket.cpp:366 stream/http/httpsocket.cpp:376
 #, kde-format
 msgid "Server responded with status %1"
-msgstr ""
+msgstr "Server odpověděl se stavem %1"
 
 #: stream/http/httpsocket.cpp:372
 #, kde-format
 msgid "Proxy requires authentication"
-msgstr ""
+msgstr "Proxy vyžaduje ověření"
 
 #: stream/http/httpsocket.cpp:383 stream/http/httpsocket.cpp:388
 #, kde-format
@@ -164,14 +167,14 @@ msgstr ""
 #: stream/http/httpsocket.cpp:413 stream/http/httpsocket.cpp:416
 #, kde-format
 msgid "Unusable redirect address"
-msgstr ""
+msgstr "Nepoužitelná adresa přesměrování"
 
 #: stream/http/httpsocket.cpp:402
 #, kde-format
 msgid "Too many redirects"
-msgstr ""
+msgstr "Příliš mnoho přesměrování"
 
 #: stream/http/radiostream.cpp:246
 #, kde-format
 msgid "Network error: %1"
-msgstr ""
+msgstr "Chyba sítě: %1"
