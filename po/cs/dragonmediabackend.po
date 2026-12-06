@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
 "POT-Creation-Date: 2026-12-02 22:14+0000\n"
-"PO-Revision-Date: 2026-12-03 23:11+0100\n"
+"PO-Revision-Date: 2026-12-04 01:49+0100\n"
 "Last-Translator: Libor Filípek <libor.filipek@gmail.com>\n"
 "Language-Team: Czech <kde-i18n-doc@kde.org>\n"
 "Language: cs\n"
@@ -40,18 +40,17 @@ msgstr "Nebyl nalezen žádný podporovaný zvukový stream"
 #: decoder/decoder.cpp:369
 #, kde-format
 msgid "Unsupported or corrupted media file"
-msgstr ""
+msgstr "Nepodporovaný nebo poškozený mediální soubor"
 
 #: decoder/decoder.cpp:372
 #, kde-format
 msgid "Media file not found"
-msgstr ""
+msgstr "Mediální soubor nebyl nalezen"
 
 #: decoder/decoder.cpp:374 decoder/decoder.cpp:580
-#, fuzzy, kde-format
-#| msgid "Failed to open media source"
+#, kde-format
 msgid "Could not read media source"
-msgstr "Nepodařilo se otevřít zdroj médií"
+msgstr "Nelze načíst zdroj médií"
 
 #: player/dragonplayer.cpp:123
 #, kde-format
@@ -69,17 +68,16 @@ msgid "Network error"
 msgstr "Chyba sítě"
 
 #: sink/audiosink.cpp:48
-#, fuzzy, kde-format
-#| msgid "Failed to open the audio output device."
+#, kde-format
 msgctxt ""
 "@info %1 is the name of the audio backend, such as PipeWire or PulseAudio"
 msgid "Failed to connect to the %1 audio server."
-msgstr "Nepodařilo se otevřít zvukové výstupní zařízení."
+msgstr "Nepodařilo se připojit k audio serveru %1."
 
 #: sink/audiosink.cpp:53
 #, kde-format
 msgid "The audio output device is unavailable after a previous error."
-msgstr ""
+msgstr "Zvukové výstupní zařízení není k dispozici v důsledku předchozí chyby."
 
 #: sink/nullaudiosink.cpp:16
 #, kde-format
@@ -161,7 +159,7 @@ msgstr "Proxy vyžaduje ověření"
 #: stream/http/httpsocket.cpp:383 stream/http/httpsocket.cpp:388
 #, kde-format
 msgid "Server returned an invalid byte range"
-msgstr ""
+msgstr "Server vrátil neplatný rozsah bajtů"
 
 #: stream/http/httpsocket.cpp:399 stream/http/httpsocket.cpp:409
 #: stream/http/httpsocket.cpp:413 stream/http/httpsocket.cpp:416
