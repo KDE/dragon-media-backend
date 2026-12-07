@@ -8,6 +8,7 @@
                 "Name[ca]": "Ian Monroe",
                 "Name[cs]": "Ian Monroe",
                 "Name[es]": "Ian Monroe",
+                "Name[fi]": "Ian Monroe",
                 "Name[he]": "איאן מונרו",
                 "Name[it]": "Ian Monroe",
                 "Name[ka]": "იან მონრო",
@@ -22,6 +23,7 @@
                 "Name[sr]": "Ијан Монро",
                 "Name[tr]": "Ian Monroe",
                 "Name[uk]": "Ian Monroe",
+                "Name[uz]": "Ian Monroe",
                 "Name[zh_CN]": "Ian Monroe"
             }
         ],
@@ -31,6 +33,7 @@
         "Description[ca@valencia]": "Eixida d'àudio de PulseAudio per a Dragon Media Backend",
         "Description[ca]": "Sortida d'àudio del PulseAudio per al Dragon Media Backend",
         "Description[cs]": "Zvukový výstup PulseAudio pro podpůrnou vrstvu Dragon Media",
+        "Description[fi]": "PulseAudio-ääniulostulo Dragonin mediataustajärjestelmäänSe",
         "Description[he]": "פלט שמע PulseAudio למנגנון השמע של Dragon",
         "Description[it]": "Uscita audio PulseAudio per Dragon Media Backend",
         "Description[ka]": "ხმის გამოტანა PulseAudio-ში Dragon Media Backend-სთვის",
@@ -45,6 +48,7 @@
         "Description[sr]": "Пулс‑аудио аудио излаз за Змајеву медијску позадину",
         "Description[tr]": "Dragon Ortam Arka Ucu için PulseAudio ses çıkışı",
         "Description[uk]": "Виведення звуку з PulseAudio для мультимедійного модуля Dragon",
+        "Description[uz]": "Dragon Media Backend uçun PulseAudio audio çiqişi",
         "Description[zh_CN]": "Dragon 媒体后端的 PulseAudio 音频输出",
         "EnabledByDefault": true,
         "Icon": "audio-card",
@@ -53,6 +57,7 @@
         "Name[ca@valencia]": "Conducte d'àudio de PulseAudio",
         "Name[ca]": "Conducte d'àudio del PulseAudio",
         "Name[cs]": "Zvukový výstup PulseAudio",
+        "Name[fi]": "PulseAudio-äänipäätepiste",
         "Name[he]": "יעד שמע PulseAudio",
         "Name[it]": "Dispositivo di uscita audio PulseAudio",
         "Name[ka]": "აუდიოს გამოტანა PulseAudio-ში",
@@ -67,6 +72,7 @@
         "Name[sr]": "Аудио излаз Пулс‑аудија",
         "Name[tr]": "PulseAudio Ses Havuzu",
         "Name[uk]": "Приймач звуку PulseAudio",
+        "Name[uz]": "PulseAudio audio çiqişi",
         "Name[zh_CN]": "PulseAudio 音频接收端",
         "ServiceTypes": [
             "DragonMediaBackend/AudioSink"

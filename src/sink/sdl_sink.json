@@ -8,6 +8,7 @@
                 "Name[ca]": "Ian Monroe",
                 "Name[cs]": "Ian Monroe",
                 "Name[es]": "Ian Monroe",
+                "Name[fi]": "Ian Monroe",
                 "Name[he]": "איאן מונרו",
                 "Name[it]": "Ian Monroe",
                 "Name[ka]": "იან მონრო",
@@ -22,6 +23,7 @@
                 "Name[sr]": "Ијан Монро",
                 "Name[tr]": "Ian Monroe",
                 "Name[uk]": "Ian Monroe",
+                "Name[uz]": "Ian Monroe",
                 "Name[zh_CN]": "Ian Monroe"
             }
         ],
@@ -31,6 +33,7 @@
         "Description[ca@valencia]": "Eixida d'àudio de SDL3 per a Dragon Media Backend",
         "Description[ca]": "Sortida d'àudio del SDL3 per al Dragon Media Backend",
         "Description[cs]": "Zvukový výstup SDL3 pro podpůrnou vrstvu Dragon Media",
+        "Description[fi]": "SDL3-ääniulostulo Dragonin mediataustajärjestelmään",
         "Description[he]": "פלט שמע SDL3 למנגנון השמע של Dragon",
         "Description[it]": "Uscita audio SDL3 per Dragon Media Backend",
         "Description[ka]": "ხმის გამოტანა SDL3-ში Dragon Media Backend-სთვის",
@@ -45,6 +48,7 @@
         "Description[sr]": "SDL3 аудио излаз за Змајеву медијску позадину",
         "Description[tr]": "Dragon Ortam Arka Ucu için SDL3 ses çıkışı",
         "Description[uk]": "Виведення звуку з SDL3 для мультимедійного модуля Dragon",
+        "Description[uz]": "Dragon Media Backend uçun SDL3 audio çiqişi",
         "Description[zh_CN]": "Dragon 媒体后端的 SDL3 音频输出",
         "EnabledByDefault": true,
         "Icon": "audio-card",
@@ -53,6 +57,7 @@
         "Name[ca@valencia]": "Conducte d'àudio de SDL3",
         "Name[ca]": "Conducte d'àudio del SDL3",
         "Name[cs]": "Zvukový výstup SDL3",
+        "Name[fi]": "SDL3-äänipäätepiste",
         "Name[he]": "יעד שמע SDL3",
         "Name[it]": "Dispositivo di uscita audio SDL3",
         "Name[ka]": "აუდიოს გამოტანა SDL3-ში",
@@ -67,6 +72,7 @@
         "Name[sr]": "Аудио излаз SDL3",
         "Name[tr]": "SDL3 Ses Havuzu",
         "Name[uk]": "Приймач звуку SDL3",
+        "Name[uz]": "SDL3 audio çiqişi",
         "Name[zh_CN]": "SDL3 音频接收端",
         "ServiceTypes": [
             "DragonMediaBackend/AudioSink"

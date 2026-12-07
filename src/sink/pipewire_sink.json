@@ -8,6 +8,7 @@
                 "Name[ca]": "Ian Monroe",
                 "Name[cs]": "Ian Monroe",
                 "Name[es]": "Ian Monroe",
+                "Name[fi]": "Ian Monroe",
                 "Name[he]": "איאן מונרו",
                 "Name[it]": "Ian Monroe",
                 "Name[ka]": "იან მონრო",
@@ -22,6 +23,7 @@
                 "Name[sr]": "Ијан Монро",
                 "Name[tr]": "Ian Monroe",
                 "Name[uk]": "Ian Monroe",
+                "Name[uz]": "Ian Monroe",
                 "Name[zh_CN]": "Ian Monroe"
             }
         ],
@@ -31,6 +33,7 @@
         "Description[ca@valencia]": "Eixida d'àudio de PipeWire per a Dragon Media Backend",
         "Description[ca]": "Sortida d'àudio del PipeWire per al Dragon Media Backend",
         "Description[cs]": "Zvukový výstup PipeWire pro podpůrnou vrstvu Dragon Media",
+        "Description[fi]": "PipeWire-ääniulostulo Dragonin mediataustajärjestelmään",
         "Description[he]": "פלט שמע PipeWire למנגנון השמע של Dragon",
         "Description[it]": "Uscita audio PipeWire per Dragon Media Backend",
         "Description[ka]": "ხმის გამოტანა PipeWire-ში Dragon Media Backend-სთვის",
@@ -45,6 +48,7 @@
         "Description[sr]": "PipeWire аудио излаз за Змајеву медијску позадину",
         "Description[tr]": "Dragon Ortam Arka Ucu için PipeWire ses çıkışı",
         "Description[uk]": "Виведення звуку з PipeWire для мультимедійного модуля Dragon",
+        "Description[uz]": "Dragon Media Backend uçun PipeWire audio çiqişi",
         "Description[zh_CN]": "Dragon 媒体后端的 PipeWire 音频输出",
         "EnabledByDefault": true,
         "Icon": "audio-card",
@@ -53,6 +57,7 @@
         "Name[ca@valencia]": "Conducte d'àudio de PipeWire",
         "Name[ca]": "Conducte d'àudio del PipeWire",
         "Name[cs]": "Zvukový výstup PipeWire",
+        "Name[fi]": "PipeWire-äänipäätepiste",
         "Name[he]": "יעד שמע PipeWire",
         "Name[it]": "Dispositivo di uscita audio PipeWire",
         "Name[ka]": "აუდიოს გამოტანა PipeWire-ში",
@@ -67,6 +72,7 @@
         "Name[sr]": "Аудио излаз PipeWire",
         "Name[tr]": "PipeWire Ses Havuzu",
         "Name[uk]": "Приймач звуку PipeWire",
+        "Name[uz]": "PipeWire audio çiqişi",
         "Name[zh_CN]": "PipeWire 音频接收端",
         "ServiceTypes": [
             "DragonMediaBackend/AudioSink"
