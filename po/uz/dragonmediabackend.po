@@ -1,0 +1,271 @@
+# Uzbek (New Latin) translation for KDE.
+# Copyright (C) 2026 KDE Community
+# This file is distributed under the same license as the package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: dragonmediabackend\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-12-02 22:14+0000\n"
+"PO-Revision-Date: 2026-11-20 15:46+0500\n"
+"Last-Translator: Mirzobek Idiyev <idiyevmh@gmail.com>\n"
+"Language-Team: Uzbek <kde-i18n-doc@kde.org>\n"
+"Language: uz\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: decoder/decodepipeline.cpp:469 decoder/decoder.cpp:199
+#: decoder/decoder.cpp:211 decoder/decoder.cpp:215 decoder/decoder.cpp:219
+#: decoder/decoder.cpp:238 decoder/decoder.cpp:355 decoder/decoder.cpp:535
+#: decoder/decoder.cpp:580 player/dragonplayer.cpp:275
+#: player/dragonplayer.cpp:302
+#, kde-format
+msgid "Error while decoding media"
+msgstr "Mediani dekodlaşda xatolik"
+
+#: decoder/decodepipeline.cpp:713
+#, kde-format
+msgid "Stream error"
+msgstr "Oqim xatoligi"
+
+#: decoder/decoder.cpp:207
+#, kde-format
+msgid "No supported audio stream found"
+msgstr "Qöllab-quvvatlanadigan audio oqim topilmadi"
+
+#: decoder/decoder.cpp:369
+#, kde-format
+msgid "Unsupported or corrupted media file"
+msgstr "Qöllab-quvvatlanmaydigan yoki buzilgan media fayl"
+
+#: decoder/decoder.cpp:372
+#, kde-format
+msgid "Media file not found"
+msgstr "Media fayl topilmadi"
+
+#: decoder/decoder.cpp:374 decoder/decoder.cpp:580
+#, kde-format
+msgid "Could not read media source"
+msgstr "Media manbasini öqib bölmadi"
+
+#: player/dragonplayer.cpp:123
+#, kde-format
+msgid "Failed to open the audio output device."
+msgstr "Audio çiqiş qurilmasini oçib bölmadi."
+
+#: player/dragonplayer.cpp:843
+#, kde-format
+msgid "Failed to open media source"
+msgstr "Media manbasini oçib bölmadi"
+
+#: player/dragonplayer.cpp:843
+#, kde-format
+msgid "Network error"
+msgstr "Tarmoq xatoligi"
+
+#: sink/audiosink.cpp:48
+#, kde-format
+msgctxt ""
+"@info %1 is the name of the audio backend, such as PipeWire or PulseAudio"
+msgid "Failed to connect to the %1 audio server."
+msgstr "%1 audio serveriga ulanib bölmadi."
+
+#: sink/audiosink.cpp:53
+#, kde-format
+msgid "The audio output device is unavailable after a previous error."
+msgstr "Avvalgi xatolikdan söng audio çiqiş qurilmasi mavjud emas."
+
+#: sink/nullaudiosink.cpp:16
+#, kde-format
+msgid "Could not find any audio sink plugins."
+msgstr "Heç qanday audio çiqiş plaginlari topilmadi."
+
+#: stream/cd/cddisc.cpp:111 stream/cd/cddisc.cpp:148
+#, kde-format
+msgid "The disc is not an Audio CD."
+msgstr "Bu disk Audio CD emas."
+
+#: stream/cd/cddisc.cpp:189
+#, kde-format
+msgid "Could not open the CD device. Check that a disc is present."
+msgstr "CD qurilmasini oçib bölmadi. Disk borligini tekşiring."
+
+#: stream/cd/cdstream.cpp:117
+#, kde-format
+msgid "The audiocd:/ URL does not name a track to play."
+msgstr "audiocd:/ URL manzili ijro etiladigan trekni körsatmaydi."
+
+#: stream/cd/cdstream.cpp:155
+#, kde-format
+msgid "Track not found on the CD: %1"
+msgstr "CD da trek topilmadi: %1"
+
+#: stream/cd/cdstream.cpp:159
+#, kde-format
+msgid "CD track %1 is not an audio track."
+msgstr "%1 CD treki audio trek emas."
+
+#: stream/cd/cdstream.cpp:166
+#, kde-format
+msgid "Could not determine the length of CD track %1."
+msgstr "%1 CD trekining uzunligini aniqlab bölmadi."
+
+#: stream/cd/cdstream.cpp:284 stream/cd/cdstream.cpp:289
+#: stream/cd/cdstream.cpp:296
+#, kde-format
+msgid "Error reading the CD. The disc may have been ejected."
+msgstr "CD ni öqişda xatolik. Disk çiqarib yuborilgan bölişi mumkin."
+
+#: stream/cd/dragoncdtocreader.cpp:71
+#, kde-format
+msgid "This build of Dragon Media Backend was made without CD support."
+msgstr ""
+"Dragon Media Backendʼning uşbu yiğilmasi CD qöllab-quvvatlavisiz "
+"tayyorlangan."
+
+#: stream/http/httpprotocol.cpp:227 stream/http/httpsocket.cpp:247
+#: stream/http/httpsocket.cpp:340
+#, kde-format
+msgid "Malformed response"
+msgstr "Buzilgan javob"
+
+#: stream/http/httpsocket.cpp:31
+#, kde-format
+msgid "Stream stopped sending data"
+msgstr "Oqim maʼlumot yuborişni töxtatdi"
+
+#: stream/http/httpsocket.cpp:88
+#, kde-format
+msgid "Invalid stream URL: %1"
+msgstr "Notöğri oqim URL manzili: %1"
+
+#: stream/http/httpsocket.cpp:104 stream/http/httpsocket.cpp:457
+#, kde-format
+msgid "Connection closed"
+msgstr "Ulaniş yopildi"
+
+#: stream/http/httpsocket.cpp:366 stream/http/httpsocket.cpp:376
+#, kde-format
+msgid "Server responded with status %1"
+msgstr "Server %1 holat kodi bilan javob berdi"
+
+#: stream/http/httpsocket.cpp:372
+#, kde-format
+msgid "Proxy requires authentication"
+msgstr "Proksi autentifikatsiyani talab qiladi"
+
+#: stream/http/httpsocket.cpp:383 stream/http/httpsocket.cpp:388
+#, kde-format
+msgid "Server returned an invalid byte range"
+msgstr "Server notöğri baytlar diapazonini qaytardi"
+
+#: stream/http/httpsocket.cpp:399 stream/http/httpsocket.cpp:409
+#: stream/http/httpsocket.cpp:413 stream/http/httpsocket.cpp:416
+#, kde-format
+msgid "Unusable redirect address"
+msgstr "Yaroqsiz qayta yönaltiriş manzili"
+
+#: stream/http/httpsocket.cpp:402
+#, kde-format
+msgid "Too many redirects"
+msgstr "Juda köp qayta yönaltirişlar"
+
+#: stream/http/radiostream.cpp:246
+#, kde-format
+msgid "Network error: %1"
+msgstr "Tarmoq xatoligi: %1"
+
+#~ msgid "Failed to create decoder"
+#~ msgstr "Dekoderni yaratib bölmadi"
+
+#~ msgid "Failed to initialize media input"
+#~ msgstr "Media kirişini işga tuşirib bölmadi"
+
+#~ msgid "Failed to open media container"
+#~ msgstr "Media konteynerini oçib bölmadi"
+
+#~ msgid "Audio codec setup failed"
+#~ msgstr "Audio kodekni sozlaş amalga oşmadi"
+
+#~ msgid "Audio resampler setup failed"
+#~ msgstr "Audio resamplerʼni sozlaş amalga oşmadi"
+
+#~ msgid "Failed to allocate decoder resources"
+#~ msgstr "Dekoder resurslarini ajratib bölmadi"
+
+#~ msgid "Decoder not initialized"
+#~ msgstr "Dekoder işga tuşirilmagan"
+
+#~ msgid "Resampler reinitialization failed after seek"
+#~ msgstr "Ötkazişdan söng resamplerʼni qayta işga tuşiriş amalga oşmadi"
+
+#~ msgid "Read error after %1 attempts: %2"
+#~ msgstr "%1 urinişdan söng öqiş xatoligi: %2"
+
+#~ msgid "Fatal error while decoding media"
+#~ msgstr "Mediani dekodlaşda jiddiy xatolik"
+
+#~ msgid "PipeWire: failed to create thread loop"
+#~ msgstr "PipeWire: oqim siklini yaratib bölmadi"
+
+#~ msgid "PipeWire: failed to create stream"
+#~ msgstr "PipeWire: oqimni yaratib bölmadi"
+
+#~ msgid "PipeWire: failed to build audio format"
+#~ msgstr "PipeWire: audio formatini tuzib bölmadi"
+
+#~ msgid "PipeWire: failed to connect stream"
+#~ msgstr "PipeWire: oqimni ulab bölmadi"
+
+#~ msgid "PipeWire: failed to start thread loop"
+#~ msgstr "PipeWire: oqim siklini işga tuşirib bölmadi"
+
+#~ msgid "PulseAudio: failed to create mainloop"
+#~ msgstr "PulseAudio: asosiy siklni yaratib bölmadi"
+
+#~ msgid "PulseAudio: failed to start mainloop"
+#~ msgstr "PulseAudio: asosiy siklni işga tuşirib bölmadi"
+
+#~ msgid "PulseAudio: failed to get mainloop API"
+#~ msgstr "PulseAudio: asosiy sikl APIʼsini olib bölmadi"
+
+#~ msgid "PulseAudio: failed to create context"
+#~ msgstr "PulseAudio: kontekstni yaratib bölmadi"
+
+#~ msgid "PulseAudio: failed to connect context"
+#~ msgstr "PulseAudio: kontekstni ulab bölmadi"
+
+#~ msgid "PulseAudio: context not ready"
+#~ msgstr "PulseAudio: kontekst tayyor emas"
+
+#~ msgid "PulseAudio: failed to init channel map"
+#~ msgstr "PulseAudio: kanal xaritasini işga tuşirib bölmadi"
+
+#~ msgid "PulseAudio: failed to create stream proplist"
+#~ msgstr "PulseAudio: oqim xususiyatlari röyxatini yaratib bölmadi"
+
+#~ msgid "PulseAudio: failed to create stream"
+#~ msgstr "PulseAudio: oqimni yaratib bölmadi"
+
+#~ msgid "PulseAudio: failed to connect stream"
+#~ msgstr "PulseAudio: oqimni ulab bölmadi"
+
+#~ msgid "PulseAudio: stream not ready"
+#~ msgstr "PulseAudio: oqim tayyor emas"
+
+#~ msgid "The CD has no tracks."
+#~ msgstr "CD da treklar yöq."
+
+#~ msgid "The CD is no longer available."
+#~ msgstr "CD endi mavjud emas."
+
+#~ msgid "Attempted to read past the end of the CD track."
+#~ msgstr "CD treki oxiridan taşqarini öqişga urinildi."
+
+#~ msgid "Server returned unexpected byte range"
+#~ msgstr "Server kutilmagan baytlar diapazonini qaytardi"
+
+#~ msgid "Server ignored requested byte range"
+#~ msgstr "Server söralgan baytlar diapazonini eʼtiborsiz qoldirdi"
