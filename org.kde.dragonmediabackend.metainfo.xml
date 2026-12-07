@@ -12,6 +12,7 @@ SPDX-License-Identifier: CC0-1.0
   <name xml:lang="ca">Dragon Media Backend</name>
   <name xml:lang="ca-valencia">Dragon Media Backend</name>
   <name xml:lang="cs">Podpůrná vrstva Dragon Media</name>
+  <name xml:lang="fi">Dragonin mediataustajärjestelmä</name>
   <name xml:lang="fr">Moteur multimédia de Dragon</name>
   <name xml:lang="he">מנגנון המדיה של Dragon</name>
   <name xml:lang="it">Dragon Media Backend</name>
@@ -27,12 +28,14 @@ SPDX-License-Identifier: CC0-1.0
   <name xml:lang="sr-ijekavianlatin">Zmajeva medijska pozadina</name>
   <name xml:lang="tr">Dragon Ortam Arka Ucu</name>
   <name xml:lang="uk">Мультимедійний модуль Dragon</name>
+  <name xml:lang="uz">Dragon Media Backend</name>
   <name xml:lang="zh-CN">Dragon 媒体后端程序</name>
   <summary>Audio playback library for music players</summary>
   <summary xml:lang="ar">مكتبة تشغيل الصوت لتطبيقات تشغيل الموسيقى</summary>
   <summary xml:lang="ca">Biblioteca de reproducció d'àudio per a reproductors de música</summary>
   <summary xml:lang="ca-valencia">Biblioteca de reproducció d'àudio per a reproductors de música</summary>
   <summary xml:lang="cs">Knihovna pro přehrávání zvuku určená pro hudební přehrávače</summary>
+  <summary xml:lang="fi">Äänentoistokirjasto musiikkisoittimille</summary>
   <summary xml:lang="fr">Bibliothèque de lecture audio pour lecteurs de musique</summary>
   <summary xml:lang="he">ספריית השמעה לנגני מוזיקה</summary>
   <summary xml:lang="it">Libreria di riproduzione audio per riproduttori multimediali</summary>
@@ -48,6 +51,7 @@ SPDX-License-Identifier: CC0-1.0
   <summary xml:lang="sr-ijekavianlatin">Biblioteka za puštanje zvuka u muzičkim plejerima</summary>
   <summary xml:lang="tr">Müzikçalarlar için ses çalma kitaplığı</summary>
   <summary xml:lang="uk">Бібліотека відтворення звукових даних для програвачів звукових даних</summary>
+  <summary xml:lang="uz">Musiqa pleyerlari uçun audio ijro kutubxonasi</summary>
   <summary xml:lang="zh-CN">面向音乐播放器的音频播放程序库</summary>
   <description>
     <p>
@@ -59,6 +63,7 @@ SPDX-License-Identifier: CC0-1.0
     <p xml:lang="ca">Dragon Media Backend és una biblioteca C++ amb Qt destinada als reproductors de música d'escriptori. Pot reproduir qualsevol format d'àudio que el FFmpeg descodifiqui i emet a través d'un sistema de connectors de conductes d'àudio amb suport per al PipeWire, PulseAudio i SDL.</p>
     <p xml:lang="ca-valencia">Dragon Media Backend és una biblioteca C++ amb Qt destinada als reproductors de música d'escriptori. Pot reproduir qualsevol format d'àudio que FFmpeg descodifique i emet a través d'un sistema de connectors de conductes d'àudio amb suport per a PipeWire, PulseAudio i SDL.</p>
     <p xml:lang="cs">Podpůrná vrstva Dragon Media je knihovna Qt v jazyce C++ určená pro desktopové hudební přehrávače. Umí přehrávat jakýkoli zvukový formát, který dokáže dekódovat FFmpeg, a výstup zajišťuje prostřednictvím systému modulů pro zvukové výstupy s podporou PipeWire, PulseAudio a SDL.</p>
+    <p xml:lang="fi">Dragonin mediataustajärjestelmä on työpöytämusiikkisoittimille tarkoitettu Qt:n C++-kirjasto. Se osaa soittaa kaikkia äänitiedostomuotoja, jotka FFmpeg purkaa, ja lähettää äänen liitännäisten kautta PipeWireen, PulseAudioon ja SDL:ään.</p>
     <p xml:lang="fr">Le moteur multimédia de Dragon est une bibliothèque en C++ avec Qt destinée aux lecteurs de musique pour le bureau. Il peut lire n'importe quel format audio que le logiciel « FFmpeg » peut décoder et peut le proposer en sortie grâce à un système de modules externes de flux audio prenant en charge PipeWire, PulseAudio et SDL.</p>
     <p xml:lang="he">מנגנון המדיה של Dragon היא ספריית Qt שנכתבה ב־C++‎ ומיועדת לנגני מוזיקה. היא יכולה לנגן כל סוג קובץ שמע ש־FFmpeg מקודד והפלט מתבצע דרך מערכת תוספים של יעדי שמע עם תמיכה ב־PipeWire,‏ PulseAudio ו־SDL.</p>
     <p xml:lang="it">Dragon Media Backend è una libraria C++ Qt destinata ai riproduttori musica per desktop. Può riprodurre ogni formato audio che FFmpeg è in grado di modificare, e lo riproduce tramite un sistema di estensioni per dispositivi di uscita audio (sink) con supporto per PipeWire, PulseAudio e SDL. </p>
@@ -74,6 +79,7 @@ SPDX-License-Identifier: CC0-1.0
     <p xml:lang="sr-ijekavianlatin">Zmajeva medijska pozadina je Qt C++ biblioteka namijenjena muzičkim plejerima za površ. Može da pušta svaki audio format koji FFmpeg dekodira i šalje zvuk na izlaz kroz sistem priključaka za audio izlaze, sa podrškom za PipeWire, PulseAudio i SDL.</p>
     <p xml:lang="tr">Dragon Ortam Arka Ucu, masaüstü müzikçalarlara yönelik bir Qt C++ kitaplığıdır. FFmpeg’in kodunu çözdüğü ve PipeWire, PulseAudio ve SDL desteğine sahip bir ses havuzları eklenti sistemi aracılığıyla çıkardığı herhangi bir ses biçimini oynatabilir.</p>
     <p xml:lang="uk">Мультимедійний модуль Dragon — це бібліотека мовою C++ (з використанням Qt), призначена для стільничних музичних програвачів. Він здатен відтворювати будь-які звукові формати, підтримку яких передбачено декодером FFmpeg, і виводити звук через систему звукових приймачів із підтримкою PipeWire, PulseAudio та SDL.</p>
+    <p xml:lang="uz">Dragon Media Backend — iş stoli musiqa pleyerlari uçun möljallangan Qt C++ kutubxonasi. U FFmpeg dekodlaydigan har qanday audio formatni ijro eta oladi va PipeWire, PulseAudio hamda SDL qöllab-quvvatloviga ega audio çiqiş plaginlari tizimi orqali çiqaradi.</p>
     <p xml:lang="zh-CN">Dragon 媒体后端程序是一个面向桌面音乐播放器的 Qt C++ 程序库。它支持播放 FFmpeg 能够解码的任意音频格式，并通过音频输出端系统将音频输出，支持 PipeWire、PulseAudio 和 SDL。</p>
     <p>
       It also calculates FFTs for audio visualizations, can play music over KDE's
@@ -84,6 +90,7 @@ SPDX-License-Identifier: CC0-1.0
     <p xml:lang="ca">També calcula FFT per a visualitzacions d'àudio, pot reproduir música sobre el sistema KIO de KDE, reproduir CD d'àudio i proporciona informació bàsica de pistes dels CD d'àudio, i admet metadades ICY per a fluxos de ràdio.</p>
     <p xml:lang="ca-valencia">També calcula FFT per a visualitzacions d'àudio, pot reproduir música sobre el sistema KIO de KDE, reproduir CD d'àudio i proporciona informació bàsica de pistes dels CD d'àudio, i admet metadades ICY per a fluxos de ràdio.</p>
     <p xml:lang="cs">Dále provádí výpočty FFT pro vizualizaci zvuku, umí přehrávat hudbu prostřednictvím systému KIO v prostředí KDE, přehrává zvuková CD a poskytuje základní informace o skladbách na zvukových CD a podporuje metadata ICY pro rozhlasové streamy.</p>
+    <p xml:lang="fi">Se myös laskee FFT:t äänen visualisointia varten, toistaa musiikkia KDE:n KIO-järjestelmällä, soittaa ääni-CD:itä ja tarjoaa ääni-CD-raitojen perustiedot ja tukee radiovirtojen ICY-metatietoja.</p>
     <p xml:lang="fr">Il calcule également les transformations de Fourrier (FFT) pour les affichages de l'audio. Il peut lire de la musique au dessus du système « kio » de KDE et des CD audio. Il fournit des informations basiques sur les pistes de CD audio et prend en charge les métadonnées « ICY » pour les flux radio.</p>
     <p xml:lang="he">הוא מחשב גם FFTים להמחשת שמע, יכול לנגן מוזיקה על גבי מערכת KIO של KDE, מנגן תקליטורי שמע ומספק פרטי רצועות תקליטורים בסיסיות ותומך גם בנתוני על מסוג ICY לתזרימי רדיו.</p>
     <p xml:lang="it">Effettua anche il calcolo di FFT per la visualizzazione dell'audio, può riprodurre audio usando il sistema KIO di KDE, riproduce CD audio e fornisce informazioni di base sulle tracce dei CD audio, e supporta i metadati ICY per flussi radio.</p>
@@ -99,6 +106,7 @@ SPDX-License-Identifier: CC0-1.0
     <p xml:lang="sr-ijekavianlatin">Takođe računa brze Furijeove transformacije (FFT) za audio vizuelizacije, može da pušta muziku preko KDE sistema K‑U/I, pušta audio CD‑ove i daje osnovne podatke o njihovim stazama, i podržava ICY metapodatke za radio tokove.</p>
     <p xml:lang="tr">Aynı zamanda ses görselleştirmeleri için FFT’leri hesaplar, KDE’nin KIO sistemi üzerinden müzik çalabilir, ses CD’lerini çalar ve temel ses CD’si parça bilgilerini sağlar ve radyo akışları için ICY üst verilerini destekler.</p>
     <p xml:lang="uk">Він також обчислює швидке перетворення Фур’є (FFT) для візуалізації звуку, може відтворювати музику через систему KIO середовища KDE, програє звукові компакт-диски і надає базову інформацію про доріжки на них, а також підтримує метадані ICY для радіотрансляцій.</p>
+    <p xml:lang="uz">Şuningdek, u audio vizualizatsiyalar uçun FFT hisoblaydi, KDEʼning KIO tizimi orqali musiqa ijro etadi, audio CD larni öqiydi va asosiy CD trek maʼlumotlarini taqdim etadi hamda radio oqimlari uçun ICY metamaʼlumotlarini qöllab-quvvatlaydi.</p>
     <p xml:lang="zh-CN">它还会为音频可视化计算 FFT，可通过 KDE 的 KIO 系统播放音乐，播放音频 CD 并提供基本的音频 CD 音轨信息，同时支持广播流的 ICY 元数据。</p>
   </description>
   <url type="homepage">https://invent.kde.org/libraries/dragon-media-backend</url>
