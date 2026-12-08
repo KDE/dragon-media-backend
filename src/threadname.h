@@ -33,4 +33,25 @@ inline void set(std::string_view name)
     pthread_setname_np(pthread_self(), std::string(name).c_str());
 }
 }
+
+#elif defined(__APPLE__)
+#include <pthread.h>
+#include <string>
+
+namespace ThreadName
+{
+inline void set(std::string_view name)
+{
+    pthread_setname_np(std::string(name).c_str());
+}
+}
+
+#else
+
+namespace ThreadName
+{
+inline void set(std::string_view)
+{
+}
+}
 #endif
