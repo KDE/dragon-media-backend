@@ -16,13 +16,13 @@
     },
     {
       "name": "kde-dev",
-      "displayName": "Build and install to ~/kde",
+      "displayName": "Build and install to ~/kde/usr",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build-kde-dev",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-        "CMAKE_INSTALL_PREFIX": "$env{HOME}/kde",
+        "CMAKE_INSTALL_PREFIX": "$env{HOME}/kde/usr",
         "BUILD_EXAMPLES": "ON",
         "BUILD_TESTING": "ON",
         "Fetch": "ON"

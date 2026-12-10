@@ -45,6 +45,9 @@ include(ECMGenerateQDoc)
 include(KDEClangFormat)
 include(KDEGitCommitHooks)
 include(ECMUninstallTarget)
+if(ECM_VERSION VERSION_GREATER_EQUAL 6.34.0)
+    include(ECMInstalledLibraryCheck)
+endif()
 
 if(BUILD_COVERAGE AND CMAKE_CXX_COMPILER_ID MATCHES "GNU")
     # workaround for https://gcc.gnu.org/bugzilla/show_bug.cgi?id=68080
@@ -356,20 +359,6 @@ ecm_qt_install_logging_categories(
     SORT
 )
 
-set(DragonMediaBackend_PUBLIC_HEADERS
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/DragonMediaBackend/dragonplayer.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/DragonMediaBackend/dragonsourceoptions.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/DragonMediaBackend/dragonaudiooutput.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/DragonMediaBackend/dragonfftframe.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/DragonMediaBackend/dragonicymetadata.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/DragonMediaBackend/dragonspectrumanalyzer.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/DragonMediaBackend/dragoncdtrack.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/DragonMediaBackend/dragoncdtoc.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/DragonMediaBackend/dragoncdtocreader.h
-    ${CMAKE_CURRENT_BINARY_DIR}/dragonmediabackend_export.h
-    ${CMAKE_CURRENT_BINARY_DIR}/dragonmediabackend_version.h
-)
-
 set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 option(BUILD_EXAMPLES "Build examples" OFF)
@@ -404,10 +393,26 @@ ecm_generate_headers(DragonMediaBackend_CamelCase_HEADERS
         DragonSpectrumAnalyzer
         DragonSourceOptions
     RELATIVE include/DragonMediaBackend
+    REQUIRED_HEADERS DragonMediaBackend_HEADERS
+)
+
+target_sources(DragonMediaBackend
+    PUBLIC
+        FILE_SET HEADERS
+            BASE_DIRS
+                ${CMAKE_CURRENT_SOURCE_DIR}/include/DragonMediaBackend
+                ${CMAKE_CURRENT_BINARY_DIR}
+            FILES
+                ${DragonMediaBackend_HEADERS}
+                ${DragonMediaBackend_CamelCase_HEADERS}
+                ${CMAKE_CURRENT_BINARY_DIR}/dragonmediabackend_export.h
+                ${CMAKE_CURRENT_BINARY_DIR}/dragonmediabackend_version.h
 )
 
 install(TARGETS DragonMediaBackend
     EXPORT DragonMediaBackend-targets
+    FILE_SET HEADERS
+        DESTINATION ${KDE_INSTALL_INCLUDEDIR}/DragonMediaBackend
     ${KF_INSTALL_TARGETS_DEFAULT_ARGS}
 )
 
@@ -417,12 +422,6 @@ if(WIN32 AND TARGET SDL3-shared)
         RUNTIME DESTINATION ${KDE_INSTALL_BINDIR}
     )
 endif()
-
-install(FILES ${DragonMediaBackend_PUBLIC_HEADERS}
-    ${DragonMediaBackend_CamelCase_HEADERS}
-    DESTINATION ${KDE_INSTALL_INCLUDEDIR}/DragonMediaBackend
-    COMPONENT Devel
-)
 
 install(FILES org.kde.dragonmediabackend.metainfo.xml
     DESTINATION ${KDE_INSTALL_METAINFODIR}
@@ -450,6 +449,22 @@ install(FILES
     DESTINATION ${CMAKECONFIG_INSTALL_DIR}
     COMPONENT Devel
 )
+
+if(ECM_VERSION VERSION_GREATER_EQUAL 6.34.0)
+    ecm_add_installed_library_check(DragonMediaBackend
+        PACKAGE_NAME "DragonMediaBackend"
+        PACKAGE_TARGET_NAMESPACE "DragonMediaBackend::"
+        QT_STRICT_MODE_LEVEL ${DRAGON_MIN_QT_VERSION}
+    )
+
+    ecm_installed_library_check_include_strings(DragonMediaBackend
+        HEADERS ${DragonMediaBackend_CamelCase_HEADERS}
+    )
+
+    ecm_installed_library_check_version_preprocessor_macros(DragonMediaBackend
+        PREFIX DRAGONMEDIABACKEND
+    )
+endif()
 
 file(GLOB ALL_ROOT_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"

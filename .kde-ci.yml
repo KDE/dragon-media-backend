@@ -18,3 +18,4 @@ Options:
   cmake-options: '-DECM_QMLCACHE_UNITY_BUILD=ON -DDRAGON_CI_PIPEWIRE=ON -DBUILD_EXAMPLES=ON -DBUILD_TESTING=ON'
   ctest-arguments: '--repeat until-pass:2'
   gcovr-arguments: '--exclude "examples/.*" --exclude "tests/.*"'
+  run-installed-library-check-on: ['@all']

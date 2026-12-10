@@ -11,7 +11,6 @@ add_subdirectory(sink)
 
 qt_add_library(DragonMediaBackend SHARED
     ${DragonMediaBackend_SOURCES}
-    ${DragonMediaBackend_PUBLIC_HEADERS}
     ${CMAKE_CURRENT_SOURCE_DIR}/player/dragonduration.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/player/dragonduration.h
 )
