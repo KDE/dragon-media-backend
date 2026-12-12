@@ -157,7 +157,7 @@ public:
     }
     [[nodiscard]] qint64 totalSamplesWritten() const
     {
-        return m_primary ? m_primary->clock().totalSamplesWritten() : 0;
+        return m_primary ? m_primary->clock().trackSamplesRendered() : 0;
     }
     void resetPositionTracking()
     {

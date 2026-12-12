@@ -18,6 +18,8 @@ void StreamClock::setEventHandlers(EventHandlers handlers)
     m_handlers = std::move(handlers);
 }
 
+// --- Decode thread (producer) ---
+
 bool StreamClock::boundaryTrackStart(std::uint32_t trackId,
                                      int sampleRate,
                                      int channels,
@@ -63,6 +65,8 @@ void StreamClock::samplesProduced(std::uint64_t epochTag, std::size_t count)
     m_producerState.addSamples(epochTag, count);
 }
 
+// --- Main thread (staging, format & control) ---
+
 std::uint64_t StreamClock::reserveEpoch()
 {
     return m_producerState.bumpEpoch();
@@ -70,44 +74,19 @@ std::uint64_t StreamClock::reserveEpoch()
 
 void StreamClock::armSwitch()
 {
-    ProducerGate expected = ProducerGate::Open;
-    if (m_gate.compare_exchange_strong(expected, ProducerGate::SwitchArmed, std::memory_order_acq_rel, std::memory_order_acquire)) {
-        return;
-    }
-    if (expected == ProducerGate::Closed) {
-        // The caller staging after closeGate() (the seek path): take the
-        // closed gate over, the staged request will publish/reopen it.
-        expected = ProducerGate::Closed;
-        if (!m_gate.compare_exchange_strong(expected, ProducerGate::SwitchArmed, std::memory_order_acq_rel, std::memory_order_acquire)) {
-            qCWarning(dragonMediaBackendAudio) << "armSwitch(): unexpected gate state" << static_cast<int>(expected);
-        }
-        return;
-    }
-    // Already SwitchArmed: a request is staged; the caller supersedes it.
+    m_gate.arm();
 }
 
 void StreamClock::closeGate()
 {
-    const auto prev = m_gate.exchange(ProducerGate::Closed, std::memory_order_acq_rel);
-    if (prev == ProducerGate::SwitchArmed) {
+    if (m_gate.close() == ProducerGate::State::SwitchArmed) {
         qCWarning(dragonMediaBackendAudio) << "closeGate(): a switch request was staged; closing anyway (teardown path)";
     }
 }
 
 bool StreamClock::reopenIfIdle()
 {
-    ProducerGate expected = ProducerGate::Closed;
-    return m_gate.compare_exchange_strong(expected, ProducerGate::Open, std::memory_order_acq_rel, std::memory_order_acquire);
-}
-
-bool StreamClock::isQueueReady() const
-{
-    return m_gate.load(std::memory_order_acquire) == ProducerGate::Open;
-}
-
-bool StreamClock::isSwitchArmed() const
-{
-    return m_gate.load(std::memory_order_acquire) == ProducerGate::SwitchArmed;
+    return m_gate.reopenIfIdle();
 }
 
 void StreamClock::setPositionOffset(std::chrono::milliseconds offset)
@@ -115,21 +94,17 @@ void StreamClock::setPositionOffset(std::chrono::milliseconds offset)
     m_positionOffset.store(offset.count(), std::memory_order_release);
 }
 
-std::chrono::milliseconds StreamClock::positionOffset() const
-{
-    return std::chrono::milliseconds{m_positionOffset.load(std::memory_order_acquire)};
-}
-
 void StreamClock::setFormat(int sampleRate, int channels)
 {
-    m_sampleRate.store(sampleRate, std::memory_order_release);
-    m_channels.store(channels, std::memory_order_release);
+    m_format.store(sampleRate, channels);
 }
 
-bool StreamClock::hasFormat(int sampleRate, int channels) const
+bool StreamClock::takeDrainedEmission()
 {
-    return m_sampleRate.load(std::memory_order_acquire) == sampleRate && m_channels.load(std::memory_order_acquire) == channels;
+    return m_eos.takeEmission(streamEpoch());
 }
+
+// --- Audio callback thread ---
 
 void StreamClock::beginStream(std::uint64_t epoch)
 {
@@ -141,34 +116,31 @@ void StreamClock::beginStream(std::uint64_t epoch)
     }
     m_producerState.reset(epoch, 0);
 
-    m_totalSamplesWritten.store(0, std::memory_order_release);
-
+    m_trackSamplesRendered.store(0, std::memory_order_release);
     m_streamSamplesRead.store(0, std::memory_order_release);
-    while (m_boundaries.peek() != nullptr) {
-        m_boundaries.pop();
-    }
+    m_boundaries.drain();
 
     // Must follow the epoch and read-count resets so readers observing None see
     // the new epoch's zeroed counters.
     m_eos.reset(epoch);
     m_formatChangePending.store(false, std::memory_order_relaxed);
 
-    ProducerGate expected = ProducerGate::SwitchArmed;
-    if (!m_gate.compare_exchange_strong(expected, ProducerGate::Open, std::memory_order_acq_rel, std::memory_order_acquire)) {
-        if (expected == ProducerGate::Open) {
+    const auto previousGate = m_gate.publish();
+    if (previousGate != ProducerGate::State::SwitchArmed) {
+        if (previousGate == ProducerGate::State::Open) {
             // Concurrently reopened (a staged request was cancelled); the
             // epoch-tag contract keeps producers from writing stale samples,
             // so publishing is still safe.
             qCDebug(dragonMediaBackendAudio) << "beginStream: gate already Open at publish (concurrent cancel)";
         } else {
-            qCWarning(dragonMediaBackendAudio) << "beginStream: unexpected gate state" << static_cast<int>(expected) << "at publish; leaving gate unchanged";
+            qCWarning(dragonMediaBackendAudio) << "beginStream: unexpected gate state" << static_cast<int>(previousGate)
+                                               << "at publish; leaving gate unchanged";
         }
     }
 }
 
-StreamClock::BoundaryAdvance StreamClock::advanceBoundaries(bool afterRead, size_t *budget)
+bool StreamClock::prepareReadBudget(std::size_t &budget)
 {
-    BoundaryAdvance result = BoundaryAdvance::NoneCrossed;
     while (const StreamBoundary *boundary = m_boundaries.peek()) {
         if (boundary->epoch != streamEpoch()) {
             m_boundaries.pop();
@@ -176,35 +148,10 @@ StreamClock::BoundaryAdvance StreamClock::advanceBoundaries(bool afterRead, size
         }
         const std::uint64_t samplesRead = m_streamSamplesRead.load(std::memory_order_relaxed);
         if (samplesRead < boundary->streamSample) {
-            // Clamp the pre-read budget at the earliest upcoming format-change
-            // boundary so we don't feed wrong-format samples into the device.
-            // Same-format boundaries are not clamped (a short quantum would
-            // leave an audible gap at track start), though a format change
-            // closely following one may render through the end of the current
-            // quantum before stalling on the next.
-            if (!afterRead && budget != nullptr) {
-                for (std::size_t offset = 0;; ++offset) {
-                    const StreamBoundary *upcoming = m_boundaries.peekAt(offset);
-                    if (upcoming == nullptr) {
-                        break;
-                    }
-                    if (upcoming->epoch != streamEpoch() || samplesRead >= upcoming->streamSample) {
-                        continue; // stale entry, or already crossed
-                    }
-                    if (upcoming->sampleRate != currentSampleRate() || upcoming->channels != currentChannels()) {
-                        *budget = std::min(*budget, static_cast<size_t>(upcoming->streamSample - samplesRead));
-                        break;
-                    }
-                    // Same-format boundary: crossed mid-quantum, keep looking.
-                }
-            }
+            clampBudgetToFormatChange(samplesRead, budget);
             break;
         }
-
-        if (boundary->sampleRate != currentSampleRate() || boundary->channels != currentChannels()) {
-            if (afterRead) {
-                break;
-            }
+        if (!hasFormat(boundary->sampleRate, boundary->channels)) {
             if (!m_formatChangePending.exchange(true, std::memory_order_acq_rel)) {
                 const int sampleRate = boundary->sampleRate;
                 const int channels = boundary->channels;
@@ -213,26 +160,36 @@ StreamClock::BoundaryAdvance StreamClock::advanceBoundaries(bool afterRead, size
                     m_handlers.formatChangeRequired(sampleRate, channels, boundaryEpoch);
                 }
             }
-            return BoundaryAdvance::FormatStall;
+            return false;
         }
-
         const StreamBoundary boundaryCopy = *boundary;
         m_boundaries.pop();
-        m_formatChangePending.store(false, std::memory_order_relaxed);
-        m_positionOffset.store(0, std::memory_order_release);
-        m_totalSamplesWritten.store(afterRead ? static_cast<qint64>(samplesRead - boundaryCopy.streamSample) : static_cast<qint64>(0),
-                                    std::memory_order_release);
-        const std::uint32_t trackId = boundaryCopy.trackId;
-        const std::optional<std::chrono::milliseconds> duration = boundaryCopy.duration;
-        const std::uint64_t boundaryEpoch = boundaryCopy.epoch;
-        if (m_handlers.trackStarted) {
-            m_handlers.trackStarted(trackId, duration, boundaryEpoch);
-        }
-        if (afterRead) {
-            result = BoundaryAdvance::Crossed;
-        }
+        fireTrackBoundary(boundaryCopy, 0);
     }
-    return result;
+    return true;
+}
+
+bool StreamClock::advanceBoundariesAfterRead()
+{
+    bool crossed = false;
+    while (const StreamBoundary *boundary = m_boundaries.peek()) {
+        if (boundary->epoch != streamEpoch()) {
+            m_boundaries.pop();
+            continue;
+        }
+        const std::uint64_t samplesRead = m_streamSamplesRead.load(std::memory_order_relaxed);
+        if (samplesRead < boundary->streamSample) {
+            break;
+        }
+        if (!hasFormat(boundary->sampleRate, boundary->channels)) {
+            break;
+        }
+        const StreamBoundary boundaryCopy = *boundary;
+        m_boundaries.pop();
+        fireTrackBoundary(boundaryCopy, static_cast<qint64>(samplesRead - boundaryCopy.streamSample));
+        crossed = true;
+    }
+    return crossed;
 }
 
 void StreamClock::noteSamplesRead(std::size_t count)
@@ -242,19 +199,7 @@ void StreamClock::noteSamplesRead(std::size_t count)
 
 void StreamClock::noteSamplesRendered(std::size_t count)
 {
-    m_totalSamplesWritten.fetch_add(static_cast<qint64>(count), std::memory_order_release);
-}
-
-bool StreamClock::endOfStreamPending() const
-{
-    return m_eos.reached(streamEpoch(), [this] {
-        return m_streamSamplesRead.load(std::memory_order_acquire);
-    });
-}
-
-bool StreamClock::endOfStreamArmed() const
-{
-    return m_eos.isArmed(streamEpoch());
+    m_trackSamplesRendered.fetch_add(static_cast<qint64>(count), std::memory_order_release);
 }
 
 bool StreamClock::tryClaimDrained()
@@ -268,30 +213,65 @@ bool StreamClock::tryClaimDrained()
         });
 }
 
-bool StreamClock::takeDrainedEmission()
-{
-    return m_eos.takeEmission(streamEpoch());
-}
-
-qint64 StreamClock::totalSamplesWritten() const
-{
-    return m_totalSamplesWritten.load(std::memory_order_acquire);
-}
-
-void StreamClock::resetPositionTracking()
-{
-    m_totalSamplesWritten.store(0, std::memory_order_release);
-    m_positionOffset.store(0, std::memory_order_release);
-}
-
-void StreamClock::resetWrittenCounter()
-{
-    m_totalSamplesWritten.store(0, std::memory_order_release);
-}
-
 void StreamClock::noteUnderrun()
 {
     m_underrunCount.fetch_add(1, std::memory_order_relaxed);
+}
+
+// --- Lock-free queries (any thread) ---
+
+bool StreamClock::isQueueReady() const
+{
+    return m_gate.isOpen();
+}
+
+bool StreamClock::isSwitchArmed() const
+{
+    return m_gate.isArmed();
+}
+
+std::chrono::milliseconds StreamClock::positionOffset() const
+{
+    return std::chrono::milliseconds{m_positionOffset.load(std::memory_order_acquire)};
+}
+
+bool StreamClock::hasFormat(int sampleRate, int channels) const
+{
+    return m_format.matches(sampleRate, channels);
+}
+
+bool StreamClock::endOfStreamPending() const
+{
+    return m_eos.reached(
+        [this] {
+            return streamEpoch();
+        },
+        [this] {
+            return m_streamSamplesRead.load(std::memory_order_acquire);
+        });
+}
+
+bool StreamClock::endOfStreamArmed() const
+{
+    return m_eos.isArmed(streamEpoch());
+}
+
+qint64 StreamClock::trackSamplesRendered() const
+{
+    return m_trackSamplesRendered.load(std::memory_order_acquire);
+}
+
+// --- Quiesced only (audio callback stopped) ---
+
+void StreamClock::resetPositionTracking()
+{
+    m_trackSamplesRendered.store(0, std::memory_order_release);
+    m_positionOffset.store(0, std::memory_order_release);
+}
+
+void StreamClock::resetTrackSamplesRendered()
+{
+    m_trackSamplesRendered.store(0, std::memory_order_release);
 }
 
 void StreamClock::reset()
@@ -299,12 +279,46 @@ void StreamClock::reset()
     // Clears EOS, boundaries, and position offset so a new stream can start,
     // while leaving the producer epoch and sample counters intact so
     // diagnostics still see the torn-down stream's final counts.
-    while (m_boundaries.peek() != nullptr) {
-        m_boundaries.pop();
-    }
+    m_boundaries.drain();
     m_eos.reset(streamEpoch());
     m_positionOffset.store(0, std::memory_order_release);
     m_formatChangePending.store(false, std::memory_order_relaxed);
 
-    m_gate.store(ProducerGate::Open, std::memory_order_release);
+    m_gate.reopen();
+}
+
+// --- Private helpers ---
+
+void StreamClock::clampBudgetToFormatChange(std::uint64_t samplesRead, std::size_t &budget) const
+{
+    // Clamp the pre-read budget at the earliest upcoming format-change
+    // boundary so we don't feed wrong-format samples into the device.
+    // Same-format boundaries are not clamped (a short quantum would leave an
+    // audible gap at track start), though a format change closely following
+    // one may render through the end of the current quantum before stalling
+    // on the next.
+    for (std::size_t offset = 0;; ++offset) {
+        const StreamBoundary *upcoming = m_boundaries.peekAt(offset);
+        if (upcoming == nullptr) {
+            break;
+        }
+        if (upcoming->epoch != streamEpoch() || samplesRead >= upcoming->streamSample) {
+            continue; // stale entry, or already crossed
+        }
+        if (!hasFormat(upcoming->sampleRate, upcoming->channels)) {
+            budget = std::min(budget, static_cast<std::size_t>(upcoming->streamSample - samplesRead));
+            break;
+        }
+        // Same-format boundary: crossed mid-quantum, keep looking.
+    }
+}
+
+void StreamClock::fireTrackBoundary(const StreamBoundary &boundary, qint64 initialTrackSamples)
+{
+    m_formatChangePending.store(false, std::memory_order_relaxed);
+    m_positionOffset.store(0, std::memory_order_release);
+    m_trackSamplesRendered.store(initialTrackSamples, std::memory_order_release);
+    if (m_handlers.trackStarted) {
+        m_handlers.trackStarted(boundary.trackId, boundary.duration, boundary.epoch);
+    }
 }

@@ -87,7 +87,7 @@ std::chrono::milliseconds Voice::pendingFadeIn() const noexcept
 void Voice::setFormat(int sampleRate, int channels)
 {
     m_clock.setFormat(sampleRate, channels);
-    m_clock.resetWrittenCounter();
+    m_clock.resetTrackSamplesRendered();
     m_channel.onFormatReopen(sampleRate);
 }
 
@@ -151,7 +151,7 @@ void Voice::resetForTeardown()
     m_stagedFlush.clear();
     m_pendingFadeIn = std::chrono::milliseconds{0};
     m_channel.resetFadeIn();
-    m_clock.resetWrittenCounter();
+    m_clock.resetTrackSamplesRendered();
     m_clock.reset();
 }
 
@@ -195,7 +195,7 @@ std::span<const float> Voice::render(std::size_t maxSamples, std::chrono::micros
     if (budget == 0) {
         return {};
     }
-    if (m_clock.advanceBoundaries(false, &budget) == StreamClock::BoundaryAdvance::FormatStall) {
+    if (!m_clock.prepareReadBudget(budget)) {
         if (role == Role::Fading) {
             m_channel.configureFadeOut({});
             checkFadingFinished();
@@ -219,7 +219,7 @@ std::span<const float> Voice::render(std::size_t maxSamples, std::chrono::micros
     const std::size_t read = m_channel.pull(renderSpan(budget), budget);
     if (read > 0) {
         m_clock.noteSamplesRead(read);
-        if (m_clock.advanceBoundaries(true, nullptr) != StreamClock::BoundaryAdvance::Crossed) {
+        if (!m_clock.advanceBoundariesAfterRead()) {
             m_clock.noteSamplesRendered(read);
         }
         if (role == Role::Primary) {

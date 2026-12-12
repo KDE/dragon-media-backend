@@ -715,7 +715,7 @@ void TestPlaybackPipeline::testOpenResetSeekAfterPoisonReplacePrimary()
 
         writeAll(pipe, makeConstant(0.5f, 1024, kTestChannels));
         QCOMPARE(oldStream->pump(2048).size(), size_t{2048});
-        QVERIFY(oldVoice->clock().totalSamplesWritten() > 0);
+        QVERIFY(oldVoice->clock().trackSamplesRendered() > 0);
         oldVoice->setPendingFadeIn(777ms);
         std::ignore = oldVoice->stageFlush(333ms);
         QVERIFY(oldVoice->isFlushPending());
@@ -729,7 +729,7 @@ void TestPlaybackPipeline::testOpenResetSeekAfterPoisonReplacePrimary()
         QVERIFY(oldVoice->isPoisoned());
         QVERIFY2(oldVoice->isFlushPending(), "resetForTeardown() must not run on a poisoned voice");
         QCOMPARE(oldVoice->pendingFadeIn(), 777ms);
-        QVERIFY(oldVoice->clock().totalSamplesWritten() > 0);
+        QVERIFY(oldVoice->clock().trackSamplesRendered() > 0);
         QVERIFY(pipeline.isPrimaryPipe(&pipe));
         QVERIFY(!pipeline.isDeviceOpen());
 

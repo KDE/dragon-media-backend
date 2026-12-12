@@ -11,6 +11,7 @@
 #include <atomic>
 #include <concepts>
 #include <cstdint>
+#include <optional>
 
 /**
  * Thread-safe end-of-stream claim state for one stream epoch.
@@ -23,10 +24,14 @@
  * Every transition is a CAS on the whole word, so a marker from a superseded
  * epoch can never be claimed or emitted in the current one.
  *
- * Methods that compare against the stream's read position take it as a
- * callable rather than a value: the read counter must be loaded *after* the
- * acquire load of the marker word, which synchronizes with the release store
- * in reset() that follows the counter reset when a new stream is published.
+ * Methods that check whether the stream has reached EOS take both the epoch
+ * and the read position as callables rather than values:
+ *  1. The read counter must be loaded *after* the acquire load of the marker
+ *     word, which synchronizes with the release store in reset() that follows
+ *     the counter reset when a new stream is published.
+ *  2. The epoch is re-checked *after* loading the read counter so a concurrent
+ *     epoch bump (e.g. reserveEpoch() staging a seek/switch) invalidates the
+ *     observation before reached() or tryClaim() succeeds.
  */
 class EndOfStreamMarker
 {
@@ -55,11 +60,10 @@ public:
         return false;
     }
 
-    template<std::invocable SamplesReadFn>
-    [[nodiscard]] bool reached(std::uint64_t epoch, SamplesReadFn samplesRead) const
+    template<std::invocable EpochFn, std::invocable SamplesReadFn>
+    [[nodiscard]] bool reached(EpochFn currentEpoch, SamplesReadFn samplesRead) const
     {
-        const auto word = m_word.load(std::memory_order_acquire);
-        return unpackEpoch(word) == epoch && unpackPhase(word) == Phase::Pending && samplesRead() >= unpackSample(word);
+        return pendingWordIfReached(currentEpoch, samplesRead).has_value();
     }
 
     [[nodiscard]] bool isArmed(std::uint64_t epoch) const noexcept
@@ -71,18 +75,12 @@ public:
     template<std::invocable EpochFn, std::invocable SamplesReadFn>
     [[nodiscard]] bool tryClaim(EpochFn currentEpoch, SamplesReadFn samplesRead)
     {
-        const std::uint64_t epoch = currentEpoch();
-        auto current = m_word.load(std::memory_order_acquire);
-        if (unpackEpoch(current) != epoch || unpackPhase(current) != Phase::Pending) {
+        const auto word = pendingWordIfReached(currentEpoch, samplesRead);
+        if (!word) {
             return false;
         }
-        if (samplesRead() < unpackSample(current)) {
-            return false;
-        }
-        if (currentEpoch() != epoch) {
-            return false;
-        }
-        const auto desired = pack(epoch, Phase::Claimed, unpackSample(current));
+        auto current = *word;
+        const auto desired = pack(unpackEpoch(current), Phase::Claimed, unpackSample(current));
         return m_word.compare_exchange_strong(current, desired, std::memory_order_acq_rel, std::memory_order_acquire);
     }
 
@@ -110,6 +108,23 @@ private:
         Claimed = 2,
         Emitted = 3,
     };
+
+    template<std::invocable EpochFn, std::invocable SamplesReadFn>
+    [[nodiscard]] std::optional<std::uint64_t> pendingWordIfReached(EpochFn &currentEpoch, SamplesReadFn &samplesRead) const
+    {
+        const std::uint64_t epoch = currentEpoch();
+        const auto word = m_word.load(std::memory_order_acquire);
+        if (unpackEpoch(word) != epoch || unpackPhase(word) != Phase::Pending) {
+            return std::nullopt;
+        }
+        if (samplesRead() < unpackSample(word)) {
+            return std::nullopt;
+        }
+        if (currentEpoch() != epoch) {
+            return std::nullopt;
+        }
+        return word;
+    }
 
     static constexpr std::uint64_t kSampleBits = 42;
     static constexpr std::uint64_t kSampleMask = (std::uint64_t{1} << kSampleBits) - 1;

@@ -3,9 +3,12 @@
  * SPDX-License-Identifier: LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL
  */
 
+#include <QScopeGuard>
 #include <QtTest>
 
+#include "sink/producergate.h"
 #include "sink/streamclock.h"
+#include "sink/streamformat.h"
 
 #include <chrono>
 #include <cstddef>
@@ -79,6 +82,9 @@ private Q_SLOTS:
     void testTwoBoundariesInOneQuantum();
     void testEosConcurrentBoundaryVsEpochSwitchRace();
     void testReserveEpochInvalidatesClaimedDrainedEmission();
+    void testEndOfStreamPendingRejectsConcurrentEpochSwitch();
+    void testProducerGateWord();
+    void testStreamFormatWord();
 };
 
 void TestStreamClock::testFreshClockState()
@@ -86,7 +92,7 @@ void TestStreamClock::testFreshClockState()
     StreamClock clock;
     QVERIFY(clock.isQueueReady());
     QVERIFY(!clock.isSwitchArmed());
-    QCOMPARE(clock.totalSamplesWritten(), 0);
+    QCOMPARE(clock.trackSamplesRendered(), 0);
     QCOMPARE(clock.streamSamplesRead(), 0);
     QCOMPARE(clock.producerSamples(), 0);
     QCOMPARE(clock.streamEpoch(), std::uint64_t{1});
@@ -109,18 +115,18 @@ void TestStreamClock::testBoundaryFiresAfterReadAndRewindsWrittenCounter()
     // Not read up to the boundary yet: nothing fires, nothing is counted.
     clock.noteSamplesRead(60);
     clock.noteSamplesRendered(60);
-    QCOMPARE(clock.totalSamplesWritten(), 60);
-    QCOMPARE(clock.advanceBoundaries(true, nullptr), StreamClock::BoundaryAdvance::NoneCrossed);
+    QCOMPARE(clock.trackSamplesRendered(), 60);
+    QVERIFY(!clock.advanceBoundariesAfterRead());
     QVERIFY(events.trackStarted.empty());
 
     // Cross the boundary: trackStarted fires with id and duration, and the
-    // written counter rewinds so position restarts at the new track.
+    // track counter rewinds so position restarts at the new track.
     clock.noteSamplesRead(40);
-    QCOMPARE(clock.advanceBoundaries(true, nullptr), StreamClock::BoundaryAdvance::Crossed);
+    QVERIFY(clock.advanceBoundariesAfterRead());
     QCOMPARE(events.trackStarted.size(), size_t{1});
     QCOMPARE(events.trackStarted[0].first, std::uint32_t{7});
     QCOMPARE(events.trackStarted[0].second, std::optional<std::chrono::milliseconds>{5000ms});
-    QCOMPARE(clock.totalSamplesWritten(), 0); // 100 read - 100 boundary sample
+    QCOMPARE(clock.trackSamplesRendered(), 0); // 100 read - 100 boundary sample
 
     // A second boundary mid-track rewinds to the samples read past it.
     // (The producer counter accumulates across the epoch: boundary 8 sits at
@@ -129,10 +135,10 @@ void TestStreamClock::testBoundaryFiresAfterReadAndRewindsWrittenCounter()
     QVERIFY(clock.boundaryTrackStart(8, 44100, 2, std::nullopt, clock.streamEpoch()));
     clock.noteSamplesRead(60);
     clock.noteSamplesRendered(60);
-    QCOMPARE(clock.advanceBoundaries(true, nullptr), StreamClock::BoundaryAdvance::Crossed);
+    QVERIFY(clock.advanceBoundariesAfterRead());
     QCOMPARE(events.trackStarted.size(), size_t{2});
     QCOMPARE(events.trackStarted[1].first, std::uint32_t{8});
-    QCOMPARE(clock.totalSamplesWritten(), 10); // 160 read - 150 boundary sample
+    QCOMPARE(clock.trackSamplesRendered(), 10); // 160 read - 150 boundary sample
 }
 
 void TestStreamClock::testStaleEpochBoundaryDiscarded()
@@ -150,7 +156,7 @@ void TestStreamClock::testStaleEpochBoundaryDiscarded()
     clock.beginStream(staged.epoch);
 
     clock.noteSamplesRead(100);
-    clock.advanceBoundaries(true, nullptr);
+    QVERIFY(!clock.advanceBoundariesAfterRead());
     QVERIFY(events.trackStarted.empty());
 }
 
@@ -166,24 +172,25 @@ void TestStreamClock::testFormatStallClampsBudgetAndDedups()
     QVERIFY(clock.boundaryTrackStart(9, 48000, 2, std::nullopt, clock.streamEpoch()));
 
     std::size_t budget = 1000;
-    clock.advanceBoundaries(false, &budget);
+    QVERIFY(clock.prepareReadBudget(budget));
     QCOMPARE(budget, std::size_t{100});
 
     // Reaching the boundary stalls rendering and asks for the new format,
     // exactly once while stalled.
     clock.noteSamplesRead(100);
-    QCOMPARE(clock.advanceBoundaries(false, nullptr), StreamClock::BoundaryAdvance::FormatStall);
+    budget = 1000;
+    QVERIFY(!clock.prepareReadBudget(budget));
     QCOMPARE(events.formatChangeRequired.size(), size_t{1});
     QCOMPARE(events.formatChangeRequired[0].first, 48000);
     QCOMPARE(events.formatChangeRequired[0].second, 2);
-    QCOMPARE(clock.advanceBoundaries(false, nullptr), StreamClock::BoundaryAdvance::FormatStall);
+    QVERIFY(!clock.prepareReadBudget(budget));
     QCOMPARE(events.formatChangeRequired.size(), size_t{1});
 
     // Once the format matches (the caller reopened at 48 kHz) the boundary
     // passes and fires its track start.
     clock.setFormat(48000, 2);
     clock.noteSamplesRead(1);
-    QCOMPARE(clock.advanceBoundaries(true, nullptr), StreamClock::BoundaryAdvance::Crossed);
+    QVERIFY(clock.advanceBoundariesAfterRead());
     QCOMPARE(events.trackStarted.size(), size_t{1});
     QCOMPARE(events.trackStarted[0].first, std::uint32_t{9});
 }
@@ -252,13 +259,13 @@ void TestStreamClock::testBeginStreamPublishesNewStream()
     QVERIFY(clock.streamEpoch() != oldEpoch);
     QCOMPARE(clock.producerSamples(), 0);
     QCOMPARE(clock.streamSamplesRead(), 0);
-    QCOMPARE(clock.totalSamplesWritten(), 0);
+    QCOMPARE(clock.trackSamplesRendered(), 0);
     QVERIFY(clock.isQueueReady());
     QVERIFY(!clock.endOfStreamArmed());
     QVERIFY(!clock.endOfStreamPending());
 
     // Staged boundaries were drained: no ghost track start for the old stream.
-    clock.advanceBoundaries(true, nullptr);
+    QVERIFY(!clock.advanceBoundariesAfterRead());
     QVERIFY(events.trackStarted.empty());
 }
 
@@ -290,14 +297,14 @@ void TestStreamClock::testPositionTrackingReset()
     clock.setPositionOffset(900ms);
     clock.noteSamplesRendered(1234);
     clock.resetPositionTracking();
-    QCOMPARE(clock.totalSamplesWritten(), 0);
+    QCOMPARE(clock.trackSamplesRendered(), 0);
     QCOMPARE(clock.positionOffset(), 0ms);
 
-    // resetWrittenCounter (the primary Voice stream reopen) clears only the counter.
+    // resetTrackSamplesRendered (the primary Voice stream reopen) clears only the counter.
     clock.setPositionOffset(500ms);
     clock.noteSamplesRendered(99);
-    clock.resetWrittenCounter();
-    QCOMPARE(clock.totalSamplesWritten(), 0);
+    clock.resetTrackSamplesRendered();
+    QCOMPARE(clock.trackSamplesRendered(), 0);
     QCOMPARE(clock.positionOffset(), 500ms);
 }
 
@@ -350,7 +357,7 @@ void TestStreamClock::testBoundaryRingUseAfterPopRace()
 
     for (int i = 0; i < kMinReads || producerAttempts.load(std::memory_order_relaxed) < kMinProducerAttempts; ++i) {
         clock.noteSamplesRead(100);
-        clock.advanceBoundaries(true, nullptr);
+        clock.advanceBoundariesAfterRead();
         if (i >= kMinReads) {
             if (std::chrono::steady_clock::now() >= deadline) {
                 break;
@@ -362,7 +369,7 @@ void TestStreamClock::testBoundaryRingUseAfterPopRace()
     producer.join();
 
     QVERIFY2(corruptionCount.load() == 0,
-             qPrintable(QStringLiteral("Detected %1 boundary corruptions due to use-after-pop in advanceBoundaries()").arg(corruptionCount.load())));
+             qPrintable(QStringLiteral("Detected %1 boundary corruptions due to use-after-pop in advanceBoundariesAfterRead()").arg(corruptionCount.load())));
     QVERIFY(producerAttempts.load(std::memory_order_relaxed) > 0);
 }
 
@@ -577,23 +584,24 @@ void TestStreamClock::testTwoBoundariesInOneQuantum()
     // The first boundary is same-format: the budget is NOT clamped to it.
     clock.noteSamplesRead(50);
     std::size_t budget = 1000;
-    QCOMPARE(clock.advanceBoundaries(false, &budget), StreamClock::BoundaryAdvance::NoneCrossed);
+    QVERIFY(clock.prepareReadBudget(budget));
     QCOMPARE(budget, std::size_t{150}); // clamped at the format-changing boundary (200 - 50), not at 100
 
     // Reading exactly the clamped budget crosses the first boundary
     // mid-quantum and fires its track start.
     clock.noteSamplesRead(150);
-    QCOMPARE(clock.advanceBoundaries(true, nullptr), StreamClock::BoundaryAdvance::Crossed);
+    QVERIFY(clock.advanceBoundariesAfterRead());
     QCOMPARE(events.trackStarted.size(), size_t{1});
     QCOMPARE(events.trackStarted[0].first, std::uint32_t{11});
 
     // The second boundary stalls and demands the new format.
     clock.noteSamplesRead(50);
-    QCOMPARE(clock.advanceBoundaries(false, nullptr), StreamClock::BoundaryAdvance::FormatStall);
+    budget = 1000;
+    QVERIFY(!clock.prepareReadBudget(budget));
     QCOMPARE(events.formatChangeRequired.size(), size_t{1});
     clock.setFormat(48000, 2);
     clock.noteSamplesRead(1);
-    QCOMPARE(clock.advanceBoundaries(true, nullptr), StreamClock::BoundaryAdvance::Crossed);
+    QVERIFY(clock.advanceBoundariesAfterRead());
     QCOMPARE(events.trackStarted.size(), size_t{2});
     QCOMPARE(events.trackStarted[1].first, std::uint32_t{12});
 }
@@ -681,6 +689,166 @@ void TestStreamClock::testReserveEpochInvalidatesClaimedDrainedEmission()
     QVERIFY(clock.tryClaimDrained());
     QVERIFY(clock.takeDrainedEmission());
     QVERIFY(!clock.takeDrainedEmission());
+}
+
+void TestStreamClock::testEndOfStreamPendingRejectsConcurrentEpochSwitch()
+{
+    // Deterministic check: if the epoch bumps between loading the EOS word and
+    // finishing the samplesRead check (as happens when reserveEpoch() runs on
+    // the main thread concurrently with endOfStreamPending() on the audio
+    // thread), both reached() and tryClaim() must reject the stale epoch.
+    {
+        EndOfStreamMarker marker{1};
+        QVERIFY(marker.arm(1, 100));
+
+        std::uint64_t epoch = 1;
+        const bool reachedDuringBump = marker.reached(
+            [&] {
+                return epoch;
+            },
+            [&] {
+                epoch = 2; // simulate concurrent reserveEpoch() mid-check
+                return std::uint64_t{100};
+            });
+        QVERIFY(!reachedDuringBump);
+
+        epoch = 1;
+        const bool claimedDuringBump = marker.tryClaim(
+            [&] {
+                return epoch;
+            },
+            [&] {
+                epoch = 2;
+                return std::uint64_t{100};
+            });
+        QVERIFY(!claimedDuringBump);
+
+        // Without an epoch bump, the marker is still Pending and reachable.
+        epoch = 1;
+        QVERIFY(marker.reached(
+            [&] {
+                return epoch;
+            },
+            [] {
+                return std::uint64_t{100};
+            }));
+    }
+
+    // Concurrent check on StreamClock: main thread reserves a new epoch while
+    // the audio thread polls endOfStreamPending(). Once reserveEpoch() has
+    // returned, endOfStreamPending() must not observe the superseded EOS.
+    {
+        StreamClock clock;
+        clock.setFormat(44100, 2);
+
+        std::atomic<bool> stop{false};
+        std::atomic<bool> epochReserved{false};
+        std::atomic<int> stalePendingAfterReserve{0};
+        std::atomic<int> iterReady{0};
+        std::atomic<int> iterDone{0};
+        std::latch ready{2};
+
+        constexpr int kIterations = 4000;
+
+        std::jthread mainThreadSim([&] {
+            ready.arrive_and_wait();
+            for (int i = 0; i < kIterations; ++i) {
+                while (iterReady.load(std::memory_order_acquire) <= i) {
+                    if (stop.load(std::memory_order_relaxed)) {
+                        return;
+                    }
+                }
+                const auto nextEpoch = clock.reserveEpoch();
+                clock.armSwitch();
+                epochReserved.store(true, std::memory_order_release);
+                std::ignore = nextEpoch;
+                iterDone.store(i + 1, std::memory_order_release);
+            }
+        });
+
+        auto cleanup = qScopeGuard([&] {
+            stop.store(true, std::memory_order_relaxed);
+        });
+
+        ready.arrive_and_wait();
+
+        for (int i = 0; i < kIterations; ++i) {
+            const auto ep = clock.streamEpoch();
+            clock.samplesProduced(ep, 100);
+            QVERIFY(clock.boundaryEndOfStream(ep));
+            clock.noteSamplesRead(100);
+            QVERIFY(clock.endOfStreamPending());
+
+            epochReserved.store(false, std::memory_order_relaxed);
+            iterReady.store(i + 1, std::memory_order_release);
+
+            while (iterDone.load(std::memory_order_acquire) <= i) {
+                const bool reservedBefore = epochReserved.load(std::memory_order_acquire);
+                const bool pending = clock.endOfStreamPending();
+                if (reservedBefore && pending) {
+                    stalePendingAfterReserve.fetch_add(1, std::memory_order_relaxed);
+                }
+            }
+
+            clock.beginStream(clock.streamEpoch());
+        }
+
+        mainThreadSim.join();
+        QCOMPARE(stalePendingAfterReserve.load(), 0);
+    }
+}
+
+void TestStreamClock::testProducerGateWord()
+{
+    ProducerGate gate;
+    QVERIFY(gate.isOpen());
+    QVERIFY(!gate.isArmed());
+
+    gate.arm();
+    QVERIFY(gate.isArmed());
+    QCOMPARE(gate.publish(), ProducerGate::State::SwitchArmed);
+    QVERIFY(gate.isOpen());
+
+    // publish() on an already-open gate reports the concurrent-cancel state
+    QCOMPARE(gate.publish(), ProducerGate::State::Open);
+    QVERIFY(gate.isOpen());
+
+    QCOMPARE(gate.close(), ProducerGate::State::Open);
+    QVERIFY(!gate.isOpen());
+    QVERIFY(!gate.isArmed());
+
+    // close() reports a staged switch that teardown overrode
+    gate.arm();
+    QCOMPARE(gate.close(), ProducerGate::State::SwitchArmed);
+    QCOMPARE(gate.publish(), ProducerGate::State::Closed);
+    QVERIFY(!gate.isOpen());
+
+    QVERIFY(gate.reopenIfIdle());
+    QVERIFY(gate.isOpen());
+    gate.arm();
+    QVERIFY(!gate.reopenIfIdle());
+    gate.reopen();
+    QVERIFY(gate.isOpen());
+}
+
+void TestStreamClock::testStreamFormatWord()
+{
+    StreamFormat format;
+    QCOMPARE(format.sampleRate(), 0);
+    QCOMPARE(format.channels(), 0);
+    QVERIFY(format.matches(0, 0));
+
+    format.store(44100, 2);
+    QCOMPARE(format.sampleRate(), 44100);
+    QCOMPARE(format.channels(), 2);
+    QVERIFY(format.matches(44100, 2));
+    QVERIFY(!format.matches(48000, 2));
+    QVERIFY(!format.matches(44100, 6));
+
+    format.store(192000, 8);
+    QVERIFY(format.matches(192000, 8));
+    QCOMPARE(format.sampleRate(), 192000);
+    QCOMPARE(format.channels(), 8);
 }
 
 QTEST_GUILESS_MAIN(TestStreamClock)

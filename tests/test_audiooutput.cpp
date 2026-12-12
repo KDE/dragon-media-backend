@@ -31,6 +31,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <latch>
 #include <memory>
 #include <optional>
 #include <thread>
@@ -1415,40 +1416,70 @@ void TestAudioOutput::testEosPublicationOrderRace()
 
     std::atomic<bool> stop{false};
     std::atomic<int> staleEosObserved{0};
+    std::atomic<int> armFailures{0};
+    std::atomic<int> retractFailures{0};
+    std::atomic<std::uint64_t> stream2EpochReady{0};
+    std::atomic<int> producerIterDone{0};
+    std::latch ready{2};
 
-    std::jthread consumerThread([&]() {
-        while (!stop.load(std::memory_order_relaxed)) {
-            if (clock.endOfStreamPending() && clock.producerSamples() == 10000 && clock.streamSamplesRead() == 100) {
-                staleEosObserved.fetch_add(1, std::memory_order_relaxed);
+    constexpr int kIterations = 5000;
+
+    std::jthread producerThread([&]() {
+        ready.arrive_and_wait();
+        for (int i = 0; i < kIterations; ++i) {
+            std::uint64_t ep = 0;
+            while ((ep = stream2EpochReady.load(std::memory_order_acquire)) == 0) {
+                if (stop.load(std::memory_order_relaxed)) {
+                    return;
+                }
             }
+            stream2EpochReady.store(0, std::memory_order_relaxed);
+
+            // Producer writes 10,000 samples and arms EOS for stream 2.
+            // EndOfStreamMarker packs (epoch, Pending, 10000) in one word,
+            // so the audio thread can never observe Pending with the old sample count of 50.
+            clock.samplesProduced(ep, 10000);
+            if (!clock.boundaryEndOfStream(ep)) {
+                armFailures.fetch_add(1, std::memory_order_relaxed);
+            } else if (!clock.retractEndOfStream()) {
+                retractFailures.fetch_add(1, std::memory_order_relaxed);
+            }
+
+            producerIterDone.store(i + 1, std::memory_order_release);
         }
     });
 
+    auto cleanup = qScopeGuard([&]() {
+        stop.store(true, std::memory_order_relaxed);
+    });
+
+    ready.arrive_and_wait();
+
     const std::vector<float> hundredSamples(100, 0.5f);
-    for (int i = 0; i < 5000; ++i) {
+    for (int i = 0; i < kIterations; ++i) {
         // Stream 1: arm with 50 samples so the EOS marker sample is 50
         clock.samplesProduced(clock.streamEpoch(), 50);
         QVERIFY(clock.boundaryEndOfStream(clock.streamEpoch()));
 
-        // Stage and consume a flush via Voice so beginStream() actually publishes
+        // Stage and consume a flush via Voice so beginStream() publishes
         // the new epoch and resets counters + EndOfStreamMarker.
         clock.setPositionOffset(0ms);
         std::ignore = voice.stageFlush(0ms);
         std::ignore = voice.render(100, 0us);
         QCOMPARE(clock.streamSamplesRead(), std::uint64_t{0});
 
-        // Stream 2: consumer reads 100 samples
+        // Stream 2: audio thread reads 100 samples
         fillQueue(&pipe, hundredSamples);
         std::ignore = voice.render(100, 0us);
         QCOMPARE(clock.streamSamplesRead(), std::uint64_t{100});
 
-        // Producer writes 10,000 samples
-        clock.samplesProduced(clock.streamEpoch(), 10000);
-
-        // Arm EOS for stream 2: EndOfStreamMarker packs (epoch, Pending, 10000) in one word,
-        // so the consumer thread can never observe Pending with the old sample count of 50.
-        QVERIFY(clock.boundaryEndOfStream(clock.streamEpoch()));
-        QVERIFY(clock.retractEndOfStream());
+        // Hand Stream 2 epoch to producer thread while audio thread polls endOfStreamPending()
+        stream2EpochReady.store(clock.streamEpoch(), std::memory_order_release);
+        while (producerIterDone.load(std::memory_order_acquire) <= i) {
+            if (clock.endOfStreamPending()) {
+                staleEosObserved.fetch_add(1, std::memory_order_relaxed);
+            }
+        }
 
         // Flush for next iteration
         clock.setPositionOffset(0ms);
@@ -1456,9 +1487,10 @@ void TestAudioOutput::testEosPublicationOrderRace()
         std::ignore = voice.render(100, 0us);
     }
 
-    stop.store(true, std::memory_order_relaxed);
-    consumerThread.join();
+    producerThread.join();
 
+    QCOMPARE(armFailures.load(), 0);
+    QCOMPARE(retractFailures.load(), 0);
     QCOMPARE(staleEosObserved.load(), 0);
 }
 

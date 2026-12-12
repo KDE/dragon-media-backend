@@ -249,7 +249,7 @@ void TestVoice::testProcessFlushResetsFade()
     std::ignore = primary->publishInitialStream(0ms);
     primary->installStream(nullptr, 1000ms);
     QVERIFY(!primary->render(2048).empty());
-    QVERIFY(primary->clock().totalSamplesWritten() > 0);
+    QVERIFY(primary->clock().trackSamplesRendered() > 0);
 
     // A seek-style flush (staged offset + deferred flags) must drain the
     // pipe, clear the fade-in on the audio thread, and publish the new
@@ -392,7 +392,7 @@ void TestVoice::testFadingVoiceFormatStallTerminatesCleanly()
     QCOMPARE(drainSpan(outgoing->render(2048)).size(), size_t{1024});
     QVERIFY(!finished.load(std::memory_order_acquire));
 
-    // Next pull hits BoundaryAdvance::FormatStall on Role::Fading: must finish
+    // Next pull hits a format stall in prepareReadBudget() on Role::Fading: must finish
     // cleanly, emit fadingFinished, and release outgoingActive on the link.
     QVERIFY(outgoing->render(2048).empty());
     QVERIFY(finished.load(std::memory_order_acquire));

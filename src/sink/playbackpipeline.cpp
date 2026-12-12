@@ -463,13 +463,13 @@ std::chrono::milliseconds PlaybackPipeline::position() const
     }
 
     // Until the audio callback thread has consumed the staged flush,
-    // totalSamplesWritten still counts pre-seek samples already played out.
+    // trackSamplesRendered still counts pre-seek samples already played out.
     // Report just the new offset in that window.
     if (clock.isSwitchArmed()) {
         return offset;
     }
 
-    qint64 written = clock.totalSamplesWritten();
+    qint64 written = clock.trackSamplesRendered();
 
     const qint64 queued = deviceQueuedSamples();
     if (queued > 0) {
