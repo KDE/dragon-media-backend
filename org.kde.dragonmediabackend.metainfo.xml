@@ -12,6 +12,7 @@ SPDX-License-Identifier: CC0-1.0
   <name xml:lang="ca">Dragon Media Backend</name>
   <name xml:lang="ca-valencia">Dragon Media Backend</name>
   <name xml:lang="cs">Podpůrná vrstva Dragon Media</name>
+  <name xml:lang="es">Motor multimedia Dragon</name>
   <name xml:lang="fi">Dragonin mediataustajärjestelmä</name>
   <name xml:lang="fr">Moteur multimédia de Dragon</name>
   <name xml:lang="he">מנגנון המדיה של Dragon</name>
@@ -35,6 +36,7 @@ SPDX-License-Identifier: CC0-1.0
   <summary xml:lang="ca">Biblioteca de reproducció d'àudio per a reproductors de música</summary>
   <summary xml:lang="ca-valencia">Biblioteca de reproducció d'àudio per a reproductors de música</summary>
   <summary xml:lang="cs">Knihovna pro přehrávání zvuku určená pro hudební přehrávače</summary>
+  <summary xml:lang="es">Biblioteca de sonido para reproductores de música</summary>
   <summary xml:lang="fi">Äänentoistokirjasto musiikkisoittimille</summary>
   <summary xml:lang="fr">Bibliothèque de lecture audio pour lecteurs de musique</summary>
   <summary xml:lang="he">ספריית השמעה לנגני מוזיקה</summary>
@@ -63,6 +65,7 @@ SPDX-License-Identifier: CC0-1.0
     <p xml:lang="ca">Dragon Media Backend és una biblioteca C++ amb Qt destinada als reproductors de música d'escriptori. Pot reproduir qualsevol format d'àudio que el FFmpeg descodifiqui i emet a través d'un sistema de connectors de conductes d'àudio amb suport per al PipeWire, PulseAudio i SDL.</p>
     <p xml:lang="ca-valencia">Dragon Media Backend és una biblioteca C++ amb Qt destinada als reproductors de música d'escriptori. Pot reproduir qualsevol format d'àudio que FFmpeg descodifique i emet a través d'un sistema de connectors de conductes d'àudio amb suport per a PipeWire, PulseAudio i SDL.</p>
     <p xml:lang="cs">Podpůrná vrstva Dragon Media je knihovna Qt v jazyce C++ určená pro desktopové hudební přehrávače. Umí přehrávat jakýkoli zvukový formát, který dokáže dekódovat FFmpeg, a výstup zajišťuje prostřednictvím systému modulů pro zvukové výstupy s podporou PipeWire, PulseAudio a SDL.</p>
+    <p xml:lang="es">El motor multimedia Dragon es una biblioteca en Qt C++ diseñada para reproductores de música del escritorio. Puede reproducir cualquier formato de sonido que pueda descodificar FFmpeg y lo envía a través de un sistema de complementos de destinos de sonido compatible con PipeWire, PulseAudio y SDL.</p>
     <p xml:lang="fi">Dragonin mediataustajärjestelmä on työpöytämusiikkisoittimille tarkoitettu Qt:n C++-kirjasto. Se osaa soittaa kaikkia äänitiedostomuotoja, jotka FFmpeg purkaa, ja lähettää äänen liitännäisten kautta PipeWireen, PulseAudioon ja SDL:ään.</p>
     <p xml:lang="fr">Le moteur multimédia de Dragon est une bibliothèque en C++ avec Qt destinée aux lecteurs de musique pour le bureau. Il peut lire n'importe quel format audio que le logiciel « FFmpeg » peut décoder et peut le proposer en sortie grâce à un système de modules externes de flux audio prenant en charge PipeWire, PulseAudio et SDL.</p>
     <p xml:lang="he">מנגנון המדיה של Dragon היא ספריית Qt שנכתבה ב־C++‎ ומיועדת לנגני מוזיקה. היא יכולה לנגן כל סוג קובץ שמע ש־FFmpeg מקודד והפלט מתבצע דרך מערכת תוספים של יעדי שמע עם תמיכה ב־PipeWire,‏ PulseAudio ו־SDL.</p>
@@ -90,6 +93,7 @@ SPDX-License-Identifier: CC0-1.0
     <p xml:lang="ca">També calcula FFT per a visualitzacions d'àudio, pot reproduir música sobre el sistema KIO de KDE, reproduir CD d'àudio i proporciona informació bàsica de pistes dels CD d'àudio, i admet metadades ICY per a fluxos de ràdio.</p>
     <p xml:lang="ca-valencia">També calcula FFT per a visualitzacions d'àudio, pot reproduir música sobre el sistema KIO de KDE, reproduir CD d'àudio i proporciona informació bàsica de pistes dels CD d'àudio, i admet metadades ICY per a fluxos de ràdio.</p>
     <p xml:lang="cs">Dále provádí výpočty FFT pro vizualizaci zvuku, umí přehrávat hudbu prostřednictvím systému KIO v prostředí KDE, přehrává zvuková CD a poskytuje základní informace o skladbách na zvukových CD a podporuje metadata ICY pro rozhlasové streamy.</p>
+    <p xml:lang="es">También calcula las FFT para visualizaciones de audio, puede reproducir música sobre el sistema KIO de KDE, reproducir CD de audio y proporcionar información básica de pistas de audio de CD; también es compatible con metadatos ICY para emisiones de radio.</p>
     <p xml:lang="fi">Se myös laskee FFT:t äänen visualisointia varten, toistaa musiikkia KDE:n KIO-järjestelmällä, soittaa ääni-CD:itä ja tarjoaa ääni-CD-raitojen perustiedot ja tukee radiovirtojen ICY-metatietoja.</p>
     <p xml:lang="fr">Il calcule également les transformations de Fourrier (FFT) pour les affichages de l'audio. Il peut lire de la musique au dessus du système « kio » de KDE et des CD audio. Il fournit des informations basiques sur les pistes de CD audio et prend en charge les métadonnées « ICY » pour les flux radio.</p>
     <p xml:lang="he">הוא מחשב גם FFTים להמחשת שמע, יכול לנגן מוזיקה על גבי מערכת KIO של KDE, מנגן תקליטורי שמע ומספק פרטי רצועות תקליטורים בסיסיות ותומך גם בנתוני על מסוג ICY לתזרימי רדיו.</p>
