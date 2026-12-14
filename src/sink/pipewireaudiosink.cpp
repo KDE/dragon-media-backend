@@ -22,6 +22,7 @@ K_PLUGIN_CLASS_WITH_JSON(PipeWireAudioSink, "pipewire_sink.json")
 
 #include "threadname.h"
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstring>
 #include <span>
@@ -394,13 +395,25 @@ bool PipeWireAudioSinkStream::connectToCore(StreamVolumeInit volumeInit)
                                                            .channels = static_cast<uint32_t>(m_channels),
                                                            .position = {});
 
-    // Explicit channel positions for mono and stereo.
-    // For >2 channels, PipeWire infers positions from the channel count.
+    // Explicit channel positions, in FFmpeg's native order, for mono, stereo,
+    // 5.1 and 7.1. Left unlabeled, PipeWire pairs channels by index, which
+    // drops the center/LFE/surrounds when downmixing to stereo. Other counts
+    // stay unlabeled.
     if (m_channels == 1) {
         audioInfo.position[0] = SPA_AUDIO_CHANNEL_MONO;
     } else if (m_channels == 2) {
         audioInfo.position[0] = SPA_AUDIO_CHANNEL_FL;
         audioInfo.position[1] = SPA_AUDIO_CHANNEL_FR;
+    } else if (m_channels == 6 || m_channels == 8) {
+        constexpr std::array<uint32_t, 8> positions{SPA_AUDIO_CHANNEL_FL,
+                                                    SPA_AUDIO_CHANNEL_FR,
+                                                    SPA_AUDIO_CHANNEL_FC,
+                                                    SPA_AUDIO_CHANNEL_LFE,
+                                                    SPA_AUDIO_CHANNEL_RL,
+                                                    SPA_AUDIO_CHANNEL_RR,
+                                                    SPA_AUDIO_CHANNEL_SL,
+                                                    SPA_AUDIO_CHANNEL_SR};
+        std::ranges::copy_n(positions.begin(), m_channels, audioInfo.position);
     }
 
     const spa_pod *params = spa_format_audio_raw_build(&b, SPA_PARAM_EnumFormat, &audioInfo);

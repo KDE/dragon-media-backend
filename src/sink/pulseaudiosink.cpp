@@ -448,8 +448,15 @@ bool PulseAudioSinkStream::connectStream(StreamVolumeInit volumeInit)
         return false;
     }
 
+    // The decoder keeps FFmpeg's native channel order for multichannel sources
+    // (5.1 is FL FR FC LFE BL BR), which is the WAVEEX order. PulseAudio's
+    // default (AIFF) map orders 6 channels differently and only supports 1-6
+    // channels, whereas WAVEEX lacks a 5-channel map (and 7-channel). Use
+    // WAVEEX for 6+ channels when available, and DEFAULT for 1-5 channels.
     pa_channel_map channelMap;
-    if (!pa_channel_map_init_auto(&channelMap, m_channels, PA_CHANNEL_MAP_DEFAULT)) {
+    const bool mapped = (m_channels >= 6 && pa_channel_map_init_auto(&channelMap, m_channels, PA_CHANNEL_MAP_WAVEEX))
+        || pa_channel_map_init_auto(&channelMap, m_channels, PA_CHANNEL_MAP_DEFAULT);
+    if (!mapped) {
         qCCritical(dragonMediaBackendAudio) << "PulseAudio: failed to init channel map for" << m_channels << "channels";
         return false;
     }
