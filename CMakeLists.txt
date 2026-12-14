@@ -387,6 +387,7 @@ ecm_generate_headers(DragonMediaBackend_CamelCase_HEADERS
         DragonCdToc
         DragonCdTocReader
         DragonCdTrack
+        DragonFftChannel
         DragonFftFrame
         DragonIcyMetadata
         DragonPlayer

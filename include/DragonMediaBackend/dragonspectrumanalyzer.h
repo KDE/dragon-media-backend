@@ -5,7 +5,6 @@
 
 #pragma once
 
-#include "dragonfftframe.h"
 #include "dragonmediabackend_export.h"
 #include "dragonplayer.h"
 
@@ -15,6 +14,7 @@
 #include <cstddef>
 #include <memory>
 
+class DragonFftFrame;
 class DragonSpectrumAnalyzerPrivate;
 
 /*!
@@ -103,6 +103,21 @@ class DRAGONMEDIABACKEND_EXPORT DragonSpectrumAnalyzer : public QObject
     Q_PROPERTY(Mode mode READ mode WRITE setMode NOTIFY modeChanged FINAL)
 
     /*!
+     * \qmlproperty enumeration org.kde.dragonmediabackend::DragonSpectrumAnalyzer::channelMode
+     *
+     * How audio channels are analyzed:
+     * \c DragonSpectrumAnalyzer.Mono (downmixed to a single spectrum, the default)
+     * or \c DragonSpectrumAnalyzer.Stereo (separate left and right spectra).
+     */
+
+    /*!
+     * \property DragonSpectrumAnalyzer::channelMode
+     *
+     * How audio channels are analyzed (Mono or Stereo). Defaults to Mono.
+     */
+    Q_PROPERTY(ChannelMode channelMode READ channelMode WRITE setChannelMode NOTIFY channelModeChanged FINAL)
+
+    /*!
      * \qmlproperty int org.kde.dragonmediabackend::DragonSpectrumAnalyzer::frameRate
      *
      * The target number of frames delivered per second. Clamped to the
@@ -156,6 +171,23 @@ public:
     Q_ENUM(Mode)
 
     /*!
+     * \enum DragonSpectrumAnalyzer::ChannelMode
+     *
+     * How audio channels are analyzed.
+     *
+     * \value Mono
+     *        Channels are downmixed to mono and a single spectrum is computed.
+     * \value Stereo
+     *        Separate left and right spectra are computed (mono inputs are
+     *        mirrored to both channels).
+     */
+    enum class ChannelMode {
+        Mono,
+        Stereo
+    };
+    Q_ENUM(ChannelMode)
+
+    /*!
      * Constructs an analyzer with \a parent as its QObject parent, without
      * an attached player. Intended for QML instantiation (where \l player is
      * required); C++ callers should use
@@ -187,6 +219,11 @@ public:
     [[nodiscard]] Mode mode() const;
 
     /*!
+     * Returns the channel mode (Mono or Stereo).
+     */
+    [[nodiscard]] ChannelMode channelMode() const;
+
+    /*!
      * Returns the target frame rate in frames per second.
      */
     [[nodiscard]] int frameRate() const;
@@ -204,6 +241,11 @@ public Q_SLOTS:
     void setMode(DragonSpectrumAnalyzer::Mode mode);
 
     /*!
+     * Sets the channel mode to \a channelMode.
+     */
+    void setChannelMode(DragonSpectrumAnalyzer::ChannelMode channelMode);
+
+    /*!
      * Sets the target frame rate to \a framesPerSecond.
      */
     void setFrameRate(int framesPerSecond);
@@ -218,6 +260,11 @@ Q_SIGNALS:
      * Emitted when the visualization mode changes to \a mode.
      */
     void modeChanged(DragonSpectrumAnalyzer::Mode mode);
+
+    /*!
+     * Emitted when the channel mode changes to \a channelMode.
+     */
+    void channelModeChanged(DragonSpectrumAnalyzer::ChannelMode channelMode);
 
     /*!
      * Emitted when the target frame rate changes to \a rate.
@@ -242,7 +289,7 @@ Q_SIGNALS:
      * spectrum data at the configured frame rate.
      *
      * In QML, \a frame is delivered as a readable \l dragonFftFrame value
-     * exposing \c bars, \c frequencies, and \c timestamp.
+     * exposing \c channels, \c channelMode, and \c timestamp.
      */
     void frameReady(const DragonFftFrame &frame);
 
@@ -259,3 +306,5 @@ private:
 
     std::unique_ptr<DragonSpectrumAnalyzerPrivate> d;
 };
+
+#include "dragonfftframe.h"

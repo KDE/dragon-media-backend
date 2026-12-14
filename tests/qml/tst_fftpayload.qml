@@ -29,9 +29,9 @@ TestCase {
     property dragonFftFrame copyB
     property int frameCount: 0
 
-    readonly property int barCount: root.lastFrame.bars.length
-    readonly property real firstBar: root.lastFrame.bars.length > 0 ? root.lastFrame.bars[0] : -1
-    readonly property real barEnergy: root.sumAbsValues(root.lastFrame.bars)
+    readonly property int barCount: root.lastFrame.channels.length > 0 ? root.lastFrame.channels[0].bars.length : 0
+    readonly property real firstBar: root.barCount > 0 ? root.lastFrame.channels[0].bars[0] : -1
+    readonly property real barEnergy: root.lastFrame.channels.length > 0 ? root.sumAbsValues(root.lastFrame.channels[0].bars) : 0
 
     Connections {
         target: analyzer
@@ -89,6 +89,7 @@ TestCase {
         testPlayer.stop()
         testPlayer.source = ""
         analyzer.mode = DragonSpectrumAnalyzer.Off
+        analyzer.channelMode = DragonSpectrumAnalyzer.Mono
         analyzer.frameRate = 60
         root.lastFrame = root.emptyFrame
         root.copyA = root.emptyFrame
@@ -100,14 +101,13 @@ TestCase {
         testPlayer.stop()
         testPlayer.source = ""
         analyzer.mode = DragonSpectrumAnalyzer.Off
+        analyzer.channelMode = DragonSpectrumAnalyzer.Mono
         compare(TestFixtures.takeQmlWarnings(), [])
     }
 
     function test_defaultFrame() {
-        compare(root.emptyFrame.bars.length, 24)
-        compare(root.emptyFrame.frequencies.length, 512)
-        verify(root.allZero(root.emptyFrame.bars))
-        verify(root.allZero(root.emptyFrame.frequencies))
+        compare(root.emptyFrame.channelMode, DragonSpectrumAnalyzer.Mono)
+        compare(root.emptyFrame.channels.length, 0)
         compare(root.emptyFrame.timestamp.valid, true)
         compare(root.emptyFrame.timestamp.milliseconds, 0)
     }
@@ -115,26 +115,49 @@ TestCase {
     function test_livePayload() {
         root.startPlayback(DragonSpectrumAnalyzer.Both)
 
-        tryVerify(() => root.frameCount > 0 && root.hasNonZero(root.lastFrame.bars), 5000)
+        tryVerify(() => root.frameCount > 0 && root.lastFrame.channels.length === 1 && root.hasNonZero(root.lastFrame.channels[0].bars), 5000)
 
+        compare(root.lastFrame.channelMode, DragonSpectrumAnalyzer.Mono)
+        compare(root.lastFrame.channels.length, 1)
+        compare(root.lastFrame.channels[0].empty, false)
         compare(root.barCount, 24)
-        compare(root.lastFrame.frequencies.length, 512)
-        verify(root.allFinite(root.lastFrame.bars))
-        verify(root.allFinite(root.lastFrame.frequencies))
-        verify(root.hasNonZero(root.lastFrame.bars))
-        verify(root.hasNonZero(root.lastFrame.frequencies))
+        compare(root.lastFrame.channels[0].frequencies.length, 512)
+        verify(root.allFinite(root.lastFrame.channels[0].bars))
+        verify(root.allFinite(root.lastFrame.channels[0].frequencies))
+        verify(root.hasNonZero(root.lastFrame.channels[0].bars))
+        verify(root.hasNonZero(root.lastFrame.channels[0].frequencies))
         compare(root.lastFrame.timestamp.valid, true)
+    }
+
+    function test_stereoPayload() {
+        analyzer.channelMode = DragonSpectrumAnalyzer.Stereo
+        root.startPlayback(DragonSpectrumAnalyzer.Both)
+
+        tryVerify(() => root.frameCount > 0 && root.lastFrame.channels.length === 2 && !root.lastFrame.channels[0].empty, 5000)
+
+        compare(root.lastFrame.channelMode, DragonSpectrumAnalyzer.Stereo)
+        compare(root.lastFrame.channels.length, 2)
+        compare(root.lastFrame.channels[0].empty, false)
+        compare(root.lastFrame.channels[1].empty, false)
+        compare(root.lastFrame.channels[0].bars.length, 24)
+        compare(root.lastFrame.channels[1].bars.length, 24)
+        compare(root.lastFrame.channels[0].frequencies.length, 512)
+        compare(root.lastFrame.channels[1].frequencies.length, 512)
+        verify(root.allFinite(root.lastFrame.channels[0].bars))
+        verify(root.allFinite(root.lastFrame.channels[1].bars))
+        verify(root.hasNonZero(root.lastFrame.channels[0].bars))
+        verify(root.hasNonZero(root.lastFrame.channels[1].bars))
     }
 
     function test_modeDependentContent() {
         root.startPlayback(DragonSpectrumAnalyzer.BarsOnly)
 
-        tryVerify(() => root.frameCount > 0 && root.hasNonZero(root.lastFrame.bars), 5000)
-        compare(root.lastFrame.bars.length, 24)
-        compare(root.lastFrame.frequencies.length, 512)
-        verify(root.allFinite(root.lastFrame.bars))
-        verify(root.hasNonZero(root.lastFrame.bars))
-        verify(root.allZero(root.lastFrame.frequencies))
+        tryVerify(() => root.frameCount > 0 && root.lastFrame.channels.length === 1 && root.hasNonZero(root.lastFrame.channels[0].bars), 5000)
+        compare(root.lastFrame.channels[0].bars.length, 24)
+        compare(root.lastFrame.channels[0].frequencies.length, 512)
+        verify(root.allFinite(root.lastFrame.channels[0].bars))
+        verify(root.hasNonZero(root.lastFrame.channels[0].bars))
+        verify(root.allZero(root.lastFrame.channels[0].frequencies))
 
         testPlayer.stop()
         testPlayer.source = ""
@@ -144,16 +167,16 @@ TestCase {
 
         root.startPlayback(DragonSpectrumAnalyzer.DetailedOnly)
 
-        tryVerify(() => root.frameCount > 0 && root.hasNonZero(root.lastFrame.frequencies), 5000)
-        compare(root.lastFrame.bars.length, 24)
-        compare(root.lastFrame.frequencies.length, 512)
-        verify(root.allZero(root.lastFrame.bars))
-        verify(root.allFinite(root.lastFrame.frequencies))
-        verify(root.hasNonZero(root.lastFrame.frequencies))
+        tryVerify(() => root.frameCount > 0 && root.lastFrame.channels.length === 1 && root.hasNonZero(root.lastFrame.channels[0].frequencies), 5000)
+        compare(root.lastFrame.channels[0].bars.length, 24)
+        compare(root.lastFrame.channels[0].frequencies.length, 512)
+        verify(root.allZero(root.lastFrame.channels[0].bars))
+        verify(root.allFinite(root.lastFrame.channels[0].frequencies))
+        verify(root.hasNonZero(root.lastFrame.channels[0].frequencies))
     }
 
     function test_reactivity() {
-        compare(root.firstBar, 0)
+        compare(root.firstBar, -1)
         compare(root.barEnergy, 0)
 
         root.startPlayback(DragonSpectrumAnalyzer.BarsOnly)
@@ -161,29 +184,29 @@ TestCase {
         tryVerify(() => root.frameCount > 0 && root.barEnergy > 0, 5000)
         const firstCount = root.frameCount
         const firstEnergy = root.barEnergy
-        compare(root.firstBar, root.lastFrame.bars[0])
+        compare(root.firstBar, root.lastFrame.channels[0].bars[0])
 
         tryVerify(() => root.frameCount > firstCount && root.barEnergy !== firstEnergy, 5000)
-        compare(root.firstBar, root.lastFrame.bars[0])
-        compare(root.barEnergy, root.sumAbsValues(root.lastFrame.bars))
+        compare(root.firstBar, root.lastFrame.channels[0].bars[0])
+        compare(root.barEnergy, root.sumAbsValues(root.lastFrame.channels[0].bars))
     }
 
     function test_copyIsolation() {
         root.startPlayback(DragonSpectrumAnalyzer.Both)
 
-        tryVerify(() => root.frameCount > 0 && root.hasNonZero(root.lastFrame.bars), 5000)
+        tryVerify(() => root.frameCount > 0 && root.lastFrame.channels.length === 1 && root.hasNonZero(root.lastFrame.channels[0].bars), 5000)
 
         root.copyA = root.lastFrame
         root.copyB = root.lastFrame
 
-        const snapshotBars = Array.from(root.copyA.bars)
+        const snapshotBars = Array.from(root.copyA.channels[0].bars)
         const snapshotTimestampMs = root.copyA.timestamp.milliseconds
 
-        compare(root.copyB.bars.length, 24)
-        compare(root.copyB.frequencies.length, 512)
+        compare(root.copyB.channels[0].bars.length, 24)
+        compare(root.copyB.channels[0].frequencies.length, 512)
         compare(root.copyB.timestamp.milliseconds, snapshotTimestampMs)
         for (let i = 0; i < snapshotBars.length; ++i) {
-            compare(root.copyB.bars[i], snapshotBars[i])
+            compare(root.copyB.channels[0].bars[i], snapshotBars[i])
         }
 
         // Stop and overwrite lastFrame; previously captured snapshots remain intact.
@@ -194,8 +217,8 @@ TestCase {
         compare(root.copyA.timestamp.milliseconds, snapshotTimestampMs)
         compare(root.copyB.timestamp.milliseconds, snapshotTimestampMs)
         for (let i = 0; i < snapshotBars.length; ++i) {
-            compare(root.copyA.bars[i], snapshotBars[i])
-            compare(root.copyB.bars[i], snapshotBars[i])
+            compare(root.copyA.channels[0].bars[i], snapshotBars[i])
+            compare(root.copyB.channels[0].bars[i], snapshotBars[i])
         }
     }
 }

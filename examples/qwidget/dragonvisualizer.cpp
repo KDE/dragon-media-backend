@@ -19,50 +19,103 @@ DragonVisualizer::DragonVisualizer(QWidget *parent)
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setAttribute(Qt::WA_OpaquePaintEvent);
 
-    m_barData.fill(MinDb);
-    m_peakData.fill(MinDb);
-    m_displayData.fill(MinDb);
+    for (auto *state : {&m_left, &m_right}) {
+        state->barData.fill(MinDb);
+        state->peakData.fill(MinDb);
+        state->displayData.fill(MinDb);
+    }
 }
 
 DragonVisualizer::~DragonVisualizer() = default;
 
 void DragonVisualizer::updateBarData(std::span<const float> barData)
 {
-    const size_t numBars = std::min(barData.size(), m_barData.size());
+    m_stereo = false;
+    updateChannelState(m_left, barData);
+    update();
+}
+
+void DragonVisualizer::updateStereoBarData(std::span<const float> leftBars, std::span<const float> rightBars)
+{
+    m_stereo = true;
+    updateChannelState(m_left, leftBars);
+    updateChannelState(m_right, rightBars);
+    update();
+}
+
+void DragonVisualizer::updateChannelState(ChannelState &state, std::span<const float> barData)
+{
+    const size_t numBars = std::min(barData.size(), state.barData.size());
 
     for (size_t i = 0; i < numBars; ++i) {
         const float newValue = barData[i];
-        m_barData[i] = newValue;
+        state.barData[i] = newValue;
 
-        if (newValue > m_peakData[i]) {
-            m_peakData[i] = newValue;
+        if (newValue > state.peakData[i]) {
+            state.peakData[i] = newValue;
         } else {
-            m_peakData[i] -= PeakDecayRate;
-            if (m_peakData[i] < newValue) {
-                m_peakData[i] = newValue;
+            state.peakData[i] -= PeakDecayRate;
+            if (state.peakData[i] < newValue) {
+                state.peakData[i] = newValue;
             }
-            if (m_peakData[i] < MinDb) {
-                m_peakData[i] = MinDb;
+            if (state.peakData[i] < MinDb) {
+                state.peakData[i] = MinDb;
             }
         }
     }
 
-    updateDisplayData();
-    update();
-}
-
-void DragonVisualizer::updateDisplayData()
-{
-    for (size_t i = 0; i < m_barData.size(); ++i) {
-        const float targetValue = m_barData[i];
-        m_displayData[i] += (targetValue - m_displayData[i]) * SmoothingFactor;
+    for (size_t i = 0; i < state.barData.size(); ++i) {
+        const float targetValue = state.barData[i];
+        state.displayData[i] += (targetValue - state.displayData[i]) * SmoothingFactor;
     }
 }
 
 float DragonVisualizer::dbToNormalized(float db) const
 {
-    float normalized = (db - MinDb) / (MaxDb - MinDb);
+    const float normalized = (db - MinDb) / (MaxDb - MinDb);
     return std::clamp(normalized, 0.0f, 1.0f);
+}
+
+void DragonVisualizer::drawChannelBars(QPainter &painter, const ChannelState &state, float baselineY, float maxBarHeight, float direction) const
+{
+    const size_t numBars = state.displayData.size();
+    const int width = this->width();
+
+    constexpr int BarSpacing = 2;
+    const int totalSpacing = static_cast<int>((numBars + 1) * BarSpacing);
+    const int availableWidth = width - totalSpacing;
+    const float barWidthF = static_cast<float>(availableWidth) / static_cast<float>(numBars);
+
+    QLinearGradient gradient(0, baselineY, 0, baselineY + direction * maxBarHeight);
+    gradient.setColorAt(0.0, QColor(0, 200, 80));
+    gradient.setColorAt(0.5, QColor(255, 220, 0));
+    gradient.setColorAt(0.85, QColor(255, 100, 0));
+    gradient.setColorAt(1.0, QColor(255, 50, 50));
+
+    constexpr float PeakIndicatorHeight = 2.0f;
+
+    for (size_t i = 0; i < numBars; ++i) {
+        const float barX = static_cast<float>(BarSpacing) + static_cast<float>(i) * (barWidthF + static_cast<float>(BarSpacing));
+
+        const float normalizedValue = dbToNormalized(state.displayData[i]);
+        const float barHeight = normalizedValue * maxBarHeight;
+
+        if (barHeight >= 1.0f) {
+            const float barTop = direction < 0.0f ? (baselineY - barHeight) : baselineY;
+            QRectF barRect(barX, barTop, barWidthF, barHeight);
+            painter.fillRect(barRect, QBrush(gradient));
+
+            painter.setPen(QPen(QColor(255, 255, 255, 40), 1));
+            painter.drawLine(QPointF(barX, barTop + 1.0f), QPointF(barX, barTop + barHeight - 1.0f));
+        }
+
+        const float normalizedPeak = dbToNormalized(state.peakData[i]);
+        if (normalizedPeak > 0.01f) {
+            const float peakOffset = normalizedPeak * maxBarHeight;
+            const float peakY = direction < 0.0f ? (baselineY - peakOffset) : (baselineY + peakOffset - PeakIndicatorHeight);
+            painter.fillRect(QRectF(barX, peakY, barWidthF, PeakIndicatorHeight), QColor(255, 255, 255, 180));
+        }
+    }
 }
 
 void DragonVisualizer::paintEvent(QPaintEvent *event)
@@ -73,50 +126,20 @@ void DragonVisualizer::paintEvent(QPaintEvent *event)
     painter.setRenderHint(QPainter::Antialiasing);
 
     const QRect rect = this->rect();
-    const int width = rect.width();
     const int height = rect.height();
 
     painter.fillRect(rect, QColor(20, 20, 30));
 
-    const size_t numBars = m_displayData.size();
+    if (m_stereo) {
+        const float midY = static_cast<float>(height) * 0.5f;
+        const float halfSpan = std::max(0.0f, midY - 3.0f);
+        drawChannelBars(painter, m_left, midY - 1.0f, halfSpan, -1.0f);
+        drawChannelBars(painter, m_right, midY + 1.0f, halfSpan, 1.0f);
 
-    constexpr int BarSpacing = 2;
-    const int totalSpacing = static_cast<int>((numBars + 1) * BarSpacing);
-    const int availableWidth = width - totalSpacing;
-    const float barWidthF = static_cast<float>(availableWidth) / static_cast<float>(numBars);
-
-    QLinearGradient gradient(0, height, 0, 0);
-    gradient.setColorAt(0.0, QColor(0, 200, 80));
-    gradient.setColorAt(0.5, QColor(255, 220, 0));
-    gradient.setColorAt(0.85, QColor(255, 100, 0));
-    gradient.setColorAt(1.0, QColor(255, 50, 50));
-
-    constexpr int PeakIndicatorHeight = 2;
-
-    for (size_t i = 0; i < numBars; ++i) {
-        const float x = BarSpacing + static_cast<float>(i) * (barWidthF + static_cast<float>(BarSpacing));
-
-        const float normalizedValue = dbToNormalized(m_displayData[i]);
-        const int barHeight = static_cast<int>(normalizedValue * (height - 4));
-
-        const float barX = x;
-        const int barY = height - 2 - barHeight;
-
-        if (barHeight > 0) {
-            QRectF barRect(barX, static_cast<float>(barY), barWidthF, static_cast<float>(barHeight));
-
-            QBrush barBrush(gradient);
-            painter.fillRect(barRect, barBrush);
-
-            painter.setPen(QPen(QColor(255, 255, 255, 40), 1));
-            painter.drawLine(QPointF(barX, barY + 2), QPointF(barX, height - 2));
-        }
-
-        const float normalizedPeak = dbToNormalized(m_peakData[i]);
-        if (normalizedPeak > 0.01f) {
-            const int peakY = height - 2 - static_cast<int>(normalizedPeak * (height - 4));
-            painter.fillRect(QRectF(barX, static_cast<float>(peakY), barWidthF, static_cast<float>(PeakIndicatorHeight)), QColor(255, 255, 255, 180));
-        }
+        painter.setPen(QPen(QColor(60, 60, 80), 1));
+        painter.drawLine(QPointF(0.0f, midY), QPointF(static_cast<float>(rect.width()), midY));
+    } else {
+        drawChannelBars(painter, m_left, static_cast<float>(height - 2), static_cast<float>(height - 4), -1.0f);
     }
 
     painter.setPen(QPen(QColor(60, 60, 80), 1));

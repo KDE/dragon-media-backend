@@ -22,21 +22,29 @@ public:
 public Q_SLOTS:
 
     void updateBarData(std::span<const float> barData);
+    void updateStereoBarData(std::span<const float> leftBars, std::span<const float> rightBars);
 
 protected:
     void paintEvent(QPaintEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
 
 private:
-    std::array<float, 24> m_barData{};
-    std::array<float, 24> m_peakData{};
-    std::array<float, 24> m_displayData{};
+    struct ChannelState {
+        std::array<float, 24> barData{};
+        std::array<float, 24> peakData{};
+        std::array<float, 24> displayData{};
+    };
+
+    ChannelState m_left;
+    ChannelState m_right;
+    bool m_stereo = false;
 
     static constexpr float PeakDecayRate = 2.0f;
     static constexpr float SmoothingFactor = 0.4f;
     static constexpr float MinDb = -80.0f;
     static constexpr float MaxDb = 0.0f;
 
-    void updateDisplayData();
+    void updateChannelState(ChannelState &state, std::span<const float> barData);
+    void drawChannelBars(QPainter &painter, const ChannelState &state, float baselineY, float maxBarHeight, float direction) const;
     [[nodiscard]] float dbToNormalized(float db) const;
 };

@@ -75,13 +75,20 @@ TestCase {
         compare(DragonSpectrumAnalyzer.Off, 0)
         verify(DragonSpectrumAnalyzer.BarsOnly !== DragonSpectrumAnalyzer.DetailedOnly)
         verify(DragonSpectrumAnalyzer.DetailedOnly !== DragonSpectrumAnalyzer.Both)
+        compare(DragonSpectrumAnalyzer.Mono, 0)
+        verify(DragonSpectrumAnalyzer.Mono !== DragonSpectrumAnalyzer.Stereo)
     }
 
     function test_defaultsAndFrameRateClamping() {
         compare(analyzer.player, testPlayer)
         compare(root.boundMode, DragonSpectrumAnalyzer.Off)
+        compare(analyzer.channelMode, DragonSpectrumAnalyzer.Mono)
         compare(root.boundFrameRate, 60)
         compare(root.boundActive, false)
+
+        analyzer.channelMode = DragonSpectrumAnalyzer.Stereo
+        compare(analyzer.channelMode, DragonSpectrumAnalyzer.Stereo)
+        analyzer.channelMode = DragonSpectrumAnalyzer.Mono
 
         analyzer.frameRate = 0
         compare(root.boundFrameRate, 1)

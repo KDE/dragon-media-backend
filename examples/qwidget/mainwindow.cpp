@@ -64,6 +64,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_visualizer = new DragonVisualizer(this);
     m_spectrogram = new DragonSpectrogram(this);
     m_spectrumAnalyzer = new DragonSpectrumAnalyzer(m_player, this);
+    m_spectrumAnalyzer->setChannelMode(DragonSpectrumAnalyzer::ChannelMode::Stereo);
     setupUi();
     connectPlayer();
 }
@@ -396,6 +397,7 @@ void MainWindow::changeAudioSink(int index)
     bool gaplessEnabled = m_playlist->gaplessEnabled();
     const auto crossfadeDuration = m_playlist->crossfadeDuration();
     auto fftMode = m_spectrumAnalyzer->mode();
+    auto fftChannelMode = m_spectrumAnalyzer->channelMode();
     auto fftRate = m_spectrumAnalyzer->frameRate();
 
     delete m_playlist;
@@ -418,6 +420,7 @@ void MainWindow::changeAudioSink(int index)
     m_playlist->setCrossfadeDuration(crossfadeDuration);
     m_player->audioOutput()->setVolume(currentVolume);
     m_spectrumAnalyzer->setMode(fftMode);
+    m_spectrumAnalyzer->setChannelMode(fftChannelMode);
     m_spectrumAnalyzer->setFrameRate(fftRate);
 
     connectPlayer();
@@ -831,11 +834,16 @@ QString MainWindow::formatTime(std::chrono::milliseconds position)
 
 void MainWindow::updateFftFrame(const DragonFftFrame &frame)
 {
-    if (!m_fftCheckBox->isChecked()) {
+    if (!m_fftCheckBox->isChecked() || frame.channels().empty()) {
         return;
     }
-    m_visualizer->updateBarData(frame.bars());
-    m_spectrogram->updateFrequencies(frame.frequencies());
+    const auto channels = frame.channels();
+    if (channels.size() >= 2) {
+        m_visualizer->updateStereoBarData(channels[0].bars(), channels[1].bars());
+    } else {
+        m_visualizer->updateBarData(channels[0].bars());
+    }
+    m_spectrogram->updateFrequencies(channels[0].frequencies());
 }
 
 void MainWindow::updateIcyMetadata(const DragonIcyMetadata &metadata)

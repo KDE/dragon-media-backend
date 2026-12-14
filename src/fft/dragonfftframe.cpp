@@ -13,8 +13,8 @@
 class DragonFftFramePrivate : public QSharedData
 {
 public:
-    std::array<float, DragonFftFrame::NUM_FREQUENCIES> frequenciesDb{};
-    std::array<float, DragonFftFrame::NUM_BARS> barData{};
+    std::array<DragonFftChannel, 2> channels;
+    std::size_t channelCount = 0;
     std::chrono::microseconds timestamp{};
 };
 
@@ -23,13 +23,20 @@ DragonFftFrame::DragonFftFrame()
 {
 }
 
-DragonFftFrame::DragonFftFrame(std::span<const float> frequenciesDb, std::span<const float> barData, std::chrono::microseconds timestamp)
+DragonFftFrame::DragonFftFrame(DragonFftChannel mono, std::chrono::microseconds timestamp)
     : d(new DragonFftFramePrivate)
 {
-    const auto frequencyCount = std::min(frequenciesDb.size(), d->frequenciesDb.size());
-    std::copy_n(frequenciesDb.begin(), frequencyCount, d->frequenciesDb.begin());
-    const auto barCount = std::min(barData.size(), d->barData.size());
-    std::copy_n(barData.begin(), barCount, d->barData.begin());
+    d->channels[0] = std::move(mono);
+    d->channelCount = 1;
+    d->timestamp = timestamp;
+}
+
+DragonFftFrame::DragonFftFrame(DragonFftChannel left, DragonFftChannel right, std::chrono::microseconds timestamp)
+    : d(new DragonFftFramePrivate)
+{
+    d->channels[0] = std::move(left);
+    d->channels[1] = std::move(right);
+    d->channelCount = 2;
     d->timestamp = timestamp;
 }
 
@@ -39,14 +46,14 @@ DragonFftFrame::DragonFftFrame(DragonFftFrame &&other) noexcept = default;
 DragonFftFrame &DragonFftFrame::operator=(DragonFftFrame &&other) noexcept = default;
 DragonFftFrame::~DragonFftFrame() = default;
 
-std::span<const float> DragonFftFrame::frequencies() const
+std::span<const DragonFftChannel> DragonFftFrame::channels() const
 {
-    return d->frequenciesDb;
+    return std::span<const DragonFftChannel>(d->channels.data(), d->channelCount);
 }
 
-std::span<const float> DragonFftFrame::bars() const
+DragonSpectrumAnalyzer::ChannelMode DragonFftFrame::channelMode() const
 {
-    return d->barData;
+    return d->channelCount == 2 ? DragonSpectrumAnalyzer::ChannelMode::Stereo : DragonSpectrumAnalyzer::ChannelMode::Mono;
 }
 
 std::chrono::microseconds DragonFftFrame::timestamp() const
@@ -54,19 +61,14 @@ std::chrono::microseconds DragonFftFrame::timestamp() const
     return d->timestamp;
 }
 
+QList<DragonFftChannel> DragonFftFrame::channelsList() const
+{
+    return QList<DragonFftChannel>(d->channels.begin(), d->channels.begin() + static_cast<std::ptrdiff_t>(d->channelCount));
+}
+
 std::chrono::milliseconds DragonFftFrame::timestampMs() const
 {
     return std::chrono::duration_cast<std::chrono::milliseconds>(d->timestamp);
-}
-
-QList<float> DragonFftFrame::barsList() const
-{
-    return QList<float>(d->barData.begin(), d->barData.end());
-}
-
-QList<float> DragonFftFrame::frequenciesList() const
-{
-    return QList<float>(d->frequenciesDb.begin(), d->frequenciesDb.end());
 }
 
 bool DragonFftFrame::operator==(const DragonFftFrame &other) const
@@ -74,7 +76,10 @@ bool DragonFftFrame::operator==(const DragonFftFrame &other) const
     if (d == other.d) {
         return true;
     }
-    return d->timestamp == other.d->timestamp && d->frequenciesDb == other.d->frequenciesDb && d->barData == other.d->barData;
+    if (d->timestamp != other.d->timestamp || d->channelCount != other.d->channelCount) {
+        return false;
+    }
+    return std::equal(d->channels.begin(), d->channels.begin() + static_cast<std::ptrdiff_t>(d->channelCount), other.d->channels.begin());
 }
 
 bool DragonFftFrame::operator!=(const DragonFftFrame &other) const

@@ -31,6 +31,7 @@ void FftPipeline::ensureInfrastructure()
 
     m_fftProcessor = std::make_unique<FftProcessor>();
     m_fftProcessor->setFftMode(m_currentMode);
+    m_fftProcessor->setChannelMode(m_channelMode);
     m_fftProcessor->setFftRate(m_fftRate);
 
     if (m_fftPipe) {
@@ -94,6 +95,7 @@ void FftPipeline::restartThread()
     if (m_fftProcessor) {
         m_fftProcessor->reset();
         m_fftProcessor->setFftMode(m_currentMode);
+        m_fftProcessor->setChannelMode(m_channelMode);
     }
     startThread();
 }
@@ -107,6 +109,15 @@ void FftPipeline::setMode(DragonSpectrumAnalyzer::Mode mode)
     qCDebug(dragonMediaBackendFft) << "FFT mode:" << mode;
 }
 
+void FftPipeline::setChannelMode(DragonSpectrumAnalyzer::ChannelMode channelMode)
+{
+    m_channelMode = channelMode;
+    if (m_fftProcessor) {
+        m_fftProcessor->setChannelMode(channelMode);
+    }
+    qCDebug(dragonMediaBackendFft) << "FFT channel mode:" << channelMode;
+}
+
 void FftPipeline::setFftRate(int rate)
 {
     m_fftRate = rate;
@@ -118,6 +129,11 @@ void FftPipeline::setFftRate(int rate)
 DragonSpectrumAnalyzer::Mode FftPipeline::mode() const
 {
     return m_currentMode;
+}
+
+DragonSpectrumAnalyzer::ChannelMode FftPipeline::channelMode() const
+{
+    return m_channelMode;
 }
 
 void FftPipeline::stop()

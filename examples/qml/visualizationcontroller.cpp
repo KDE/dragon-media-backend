@@ -90,16 +90,20 @@ void VisualizationController::setComputeFft(bool computeFft)
 
 void VisualizationController::onFftFrame(const DragonFftFrame &frame)
 {
-    QList<float> newBarData(frame.bars().begin(), frame.bars().end());
+    if (frame.channels().empty()) {
+        return;
+    }
+    const auto &channel = frame.channels()[0];
+    QList<float> newBarData(channel.bars().begin(), channel.bars().end());
     if (m_barData != newBarData) {
         m_barData = newBarData;
         Q_EMIT barDataChanged();
     }
 
-    QList<float> freqsDb(frame.frequencies().begin(), frame.frequencies().end());
+    QList<float> freqsDb(channel.frequencies().begin(), channel.frequencies().end());
     Q_EMIT frequenciesReady(freqsDb);
 
-    computeViridisPixels(frame.frequencies());
+    computeViridisPixels(channel.frequencies());
 }
 
 void VisualizationController::computeViridisPixels(std::span<const float> frequenciesDb)

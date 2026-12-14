@@ -5,7 +5,9 @@
 
 #pragma once
 
+#include "dragonfftchannel.h"
 #include "dragonmediabackend_export.h"
+#include "dragonspectrumanalyzer.h"
 
 #include <QList>
 #include <QMetaType>
@@ -26,17 +28,17 @@ class DragonFftFramePrivate;
  * \brief Value object holding one FFT visualization frame.
  *
  * A DragonFftFrame carries the frequency magnitudes computed by the
- * visualization pipeline for a single point in time: 512
- * \l {https://en.wikipedia.org/wiki/Mel_scale}{mel scale} frequency magnitudes in dB, 24
- * smoothed bar magnitudes derived from them, and the timestamp of the audio they were computed
- * from.
+ * visualization pipeline for a single point in time: either 1 channel
+ * (Mono) or 2 channels (Stereo: left at index 0, right at index 1) of
+ * \l DragonFftChannel data, along with the timestamp of the audio they
+ * were computed from.
  *
  * Instances are emitted by \l DragonSpectrumAnalyzer through its
  * frameReady() signal at roughly 60fps while visualization is active.
  *
  * The frame is implicitly shared, so copying one is cheap.
  *
- * \sa DragonSpectrumAnalyzer
+ * \sa DragonFftChannel, DragonSpectrumAnalyzer
  */
 
 /*!
@@ -51,16 +53,13 @@ class DragonFftFramePrivate;
  * implicitly shared snapshot that can be stored in a QML property and bound to
  * visualization UI.
  *
- * Which arrays carry live data depends on \l DragonSpectrumAnalyzer::mode:
+ * Depending on \l channelMode:
  * \list
- * \li In \c BarsOnly mode, \l bars holds the 24 smoothed bar magnitudes and
- *     \l frequencies is zero-filled.
- * \li In \c DetailedOnly mode, \l frequencies holds the 512 \l {https://en.wikipedia.org/wiki/Mel_scale}{mel scale}
- *      magnitudes in dB and \l bars is zero-filled.
- * \li In \c Both mode, both arrays are populated.
+ * \li In \c DragonSpectrumAnalyzer.Mono mode, \l channels holds 1 element.
+ * \li In \c DragonSpectrumAnalyzer.Stereo mode, \l channels holds 2 elements (left, right).
  * \endlist
  *
- * \sa DragonSpectrumAnalyzer
+ * \sa dragonFftChannel, DragonSpectrumAnalyzer
  */
 class DRAGONMEDIABACKEND_EXPORT DragonFftFrame
 {
@@ -68,34 +67,26 @@ class DRAGONMEDIABACKEND_EXPORT DragonFftFrame
     QML_VALUE_TYPE(dragonFftFrame)
 
     /*!
-     * \qmlproperty list<real> org.kde.dragonmediabackend::dragonFftFrame::bars
+     * \qmlproperty list<dragonFftChannel> org.kde.dragonmediabackend::dragonFftFrame::channels
      *
-     * The 24 smoothed bar magnitudes for this frame. Zero-filled when
-     * \l DragonSpectrumAnalyzer::mode is \c DetailedOnly or for a default frame.
+     * The channels in this frame: 0 elements for a null frame, 1 element for
+     * \c Mono, or 2 elements (left, right) for \c Stereo.
+     */
+    Q_PROPERTY(QList<DragonFftChannel> channels READ channelsList CONSTANT FINAL)
+
+    /*!
+     * \qmlproperty enumeration org.kde.dragonmediabackend::dragonFftFrame::channelMode
+     *
+     * The channel mode this frame was computed in (\c DragonSpectrumAnalyzer.Mono
+     * or \c DragonSpectrumAnalyzer.Stereo).
      */
 
     /*!
-     * \property DragonFftFrame::bars
+     * \property DragonFftFrame::channelMode
      *
-     * The 24 smoothed bar magnitudes for this frame. Zero-filled when
-     * \l DragonSpectrumAnalyzer::mode is \c DetailedOnly or for a default frame.
+     * The channel mode this frame was computed in.
      */
-    Q_PROPERTY(QList<float> bars READ barsList CONSTANT FINAL)
-
-    /*!
-     * \qmlproperty list<real> org.kde.dragonmediabackend::dragonFftFrame::frequencies
-     *
-     * The 512 mel scale frequency magnitudes in dB for this frame. Zero-filled
-     * when \l DragonSpectrumAnalyzer::mode is \c BarsOnly or for a default frame.
-     */
-
-    /*!
-     * \property DragonFftFrame::frequencies
-     *
-     * The 512 mel scale frequency magnitudes in dB for this frame. Zero-filled
-     * when \l DragonSpectrumAnalyzer::mode is \c BarsOnly or for a default frame.
-     */
-    Q_PROPERTY(QList<float> frequencies READ frequenciesList CONSTANT FINAL)
+    Q_PROPERTY(DragonSpectrumAnalyzer::ChannelMode channelMode READ channelMode CONSTANT FINAL)
 
     /*!
      * \qmlproperty dragonDuration org.kde.dragonmediabackend::dragonFftFrame::timestamp
@@ -115,27 +106,30 @@ class DRAGONMEDIABACKEND_EXPORT DragonFftFrame
 
 public:
     /*!
-     * The number of mel scale frequency magnitudes in frequencies().
+     * The number of mel scale frequency magnitudes per channel.
      */
-    static constexpr std::size_t NUM_FREQUENCIES = 512;
+    static constexpr std::size_t NUM_FREQUENCIES = DragonFftChannel::NUM_FREQUENCIES;
 
     /*!
-     * The number of smoothed bar magnitudes in bars().
+     * The number of smoothed bar magnitudes per channel.
      */
-    static constexpr std::size_t NUM_BARS = 24;
+    static constexpr std::size_t NUM_BARS = DragonFftChannel::NUM_BARS;
 
     /*!
-     * Constructs a null frame. frequencies(), bars() and timestamp()
-     * return empty and default values respectively.
+     * Constructs a null frame. channels() returns an empty span and
+     * timestamp() returns a default value.
      */
     DragonFftFrame();
 
     /*!
-     * Constructs a frame from \a frequenciesDb (magnitude in dB per
-     * mel scale bin), \a barData (smoothed bar magnitudes) and the
-     * audio position \a timestamp the data was computed from.
+     * Constructs a mono frame from \a mono and the audio position \a timestamp.
      */
-    DragonFftFrame(std::span<const float> frequenciesDb, std::span<const float> barData, std::chrono::microseconds timestamp);
+    DragonFftFrame(DragonFftChannel mono, std::chrono::microseconds timestamp);
+
+    /*!
+     * Constructs a stereo frame from \a left, \a right, and the audio position \a timestamp.
+     */
+    DragonFftFrame(DragonFftChannel left, DragonFftChannel right, std::chrono::microseconds timestamp);
 
     /*!
      * Copies \a other. The underlying data is implicitly shared.
@@ -161,18 +155,15 @@ public:
     ~DragonFftFrame();
 
     /*!
-     * Returns the NUM_FREQUENCIES mel scale frequency magnitudes in dB.
-     *
-     * The returned span is empty for a null frame.
+     * Returns the channels in this frame: 0 elements for a null frame,
+     * 1 element for Mono, or 2 elements (left, right) for Stereo.
      */
-    [[nodiscard]] std::span<const float> frequencies() const;
+    [[nodiscard]] std::span<const DragonFftChannel> channels() const;
 
     /*!
-     * Returns the NUM_BARS smoothed bar magnitudes.
-     *
-     * The returned span is empty for a null frame.
+     * Returns the channel mode this frame was computed in.
      */
-    [[nodiscard]] std::span<const float> bars() const;
+    [[nodiscard]] DragonSpectrumAnalyzer::ChannelMode channelMode() const;
 
     /*!
      * Returns the position in the audio stream the frame was computed
@@ -181,7 +172,7 @@ public:
     [[nodiscard]] std::chrono::microseconds timestamp() const;
 
     /*!
-     * Returns \c true if \a other describes the same magnitudes and
+     * Returns \c true if \a other describes the same channels and
      * timestamp as this frame.
      */
     [[nodiscard]] bool operator==(const DragonFftFrame &other) const;
@@ -192,8 +183,7 @@ public:
     [[nodiscard]] bool operator!=(const DragonFftFrame &other) const;
 
 private:
-    [[nodiscard]] QList<float> barsList() const;
-    [[nodiscard]] QList<float> frequenciesList() const;
+    [[nodiscard]] QList<DragonFftChannel> channelsList() const;
     [[nodiscard]] std::chrono::milliseconds timestampMs() const;
 
     QSharedDataPointer<DragonFftFramePrivate> d;

@@ -39,6 +39,7 @@ private Q_SLOTS:
     void testFftHistoryResetWhenReEnabled();
     void testPlayerDestroyedBeforeAnalyzer();
     void testAnalyzerDestroyedInChangeSignals();
+    void testStereoChannelMode();
 };
 
 void TestPlayerFft::testLazyFftInitialization()
@@ -177,11 +178,14 @@ void TestPlayerFft::testFftModeBothEmitsDetailedAndBarFrames()
     for (int i = 0; i < fftSpy.size(); ++i) {
         QVERIFY(fftSpy.at(i).at(0).isValid());
         auto frame = fftSpy.at(i).at(0).value<DragonFftFrame>();
-        if (std::any_of(frame.frequencies().begin(), frame.frequencies().end(), [](float v) {
+        QCOMPARE(frame.channelMode(), DragonSpectrumAnalyzer::ChannelMode::Mono);
+        QCOMPARE(frame.channels().size(), 1u);
+        const auto &channel = frame.channels()[0];
+        if (std::any_of(channel.frequencies().begin(), channel.frequencies().end(), [](float v) {
                 return v != 0.0f;
             }))
             sawDetailed = true;
-        if (std::any_of(frame.bars().begin(), frame.bars().end(), [](float v) {
+        if (std::any_of(channel.bars().begin(), channel.bars().end(), [](float v) {
                 return v != 0.0f;
             }))
             sawBars = true;
@@ -337,6 +341,54 @@ void TestPlayerFft::testAnalyzerDestroyedInChangeSignals()
         analyzer->setMode(DragonSpectrumAnalyzer::Mode::BarsOnly);
         QVERIFY(guard.isNull());
     }
+}
+
+void TestPlayerFft::testStereoChannelMode()
+{
+    DragonPlayer player;
+    DragonSpectrumAnalyzer analyzer(&player);
+    QCOMPARE(analyzer.channelMode(), DragonSpectrumAnalyzer::ChannelMode::Mono);
+
+    QSignalSpy channelModeSpy(&analyzer, &DragonSpectrumAnalyzer::channelModeChanged);
+    analyzer.setChannelMode(DragonSpectrumAnalyzer::ChannelMode::Stereo);
+    QCOMPARE(analyzer.channelMode(), DragonSpectrumAnalyzer::ChannelMode::Stereo);
+    QCOMPARE(channelModeSpy.count(), 1);
+    QCOMPARE(channelModeSpy.at(0).at(0).value<DragonSpectrumAnalyzer::ChannelMode>(), DragonSpectrumAnalyzer::ChannelMode::Stereo);
+
+    // Setting same value should not emit
+    analyzer.setChannelMode(DragonSpectrumAnalyzer::ChannelMode::Stereo);
+    QCOMPARE(channelModeSpy.count(), 1);
+
+    analyzer.setMode(DragonSpectrumAnalyzer::Mode::Both);
+    QSignalSpy fftSpy(&analyzer, &DragonSpectrumAnalyzer::frameReady);
+
+    PlayerHelper helper(&player);
+    QVERIFY(helper.setSourceAndWait(u"gs-3s-2c-44100hz.ogg"_s));
+    QVERIFY(helper.playAndWait());
+    QTRY_VERIFY_WITH_TIMEOUT(fftSpy.size() >= 3, 5000);
+
+    const auto stereoFrame = fftSpy.last().at(0).value<DragonFftFrame>();
+    QCOMPARE(stereoFrame.channelMode(), DragonSpectrumAnalyzer::ChannelMode::Stereo);
+    QCOMPARE(stereoFrame.channels().size(), 2u);
+    QVERIFY(!stereoFrame.channels()[0].isEmpty());
+    QVERIFY(!stereoFrame.channels()[1].isEmpty());
+
+    // Switch back to Mono mid-playback
+    fftSpy.clear();
+    analyzer.setChannelMode(DragonSpectrumAnalyzer::ChannelMode::Mono);
+    QCOMPARE(channelModeSpy.count(), 2);
+    QTRY_VERIFY_WITH_TIMEOUT(std::any_of(fftSpy.begin(),
+                                         fftSpy.end(),
+                                         [](const QList<QVariant> &args) {
+                                             return args.at(0).value<DragonFftFrame>().channelMode() == DragonSpectrumAnalyzer::ChannelMode::Mono;
+                                         }),
+                             5000);
+
+    const auto monoFrame = fftSpy.last().at(0).value<DragonFftFrame>();
+    QCOMPARE(monoFrame.channelMode(), DragonSpectrumAnalyzer::ChannelMode::Mono);
+    QCOMPARE(monoFrame.channels().size(), 1u);
+
+    player.stop();
 }
 
 QTEST_MAIN(TestPlayerFft)

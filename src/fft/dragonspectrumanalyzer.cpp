@@ -30,6 +30,7 @@ public:
     FftPipeline fftPipeline{&fftPipe};
     std::atomic<std::uint64_t> frameGeneration{0};
     DragonSpectrumAnalyzer::Mode currentMode = DragonSpectrumAnalyzer::Mode::Off;
+    DragonSpectrumAnalyzer::ChannelMode currentChannelMode = DragonSpectrumAnalyzer::ChannelMode::Mono;
     int currentRate = 60;
     bool lastActive = false;
 
@@ -64,6 +65,7 @@ public:
     {
         attachTap();
         fftPipeline.setMode(currentMode);
+        fftPipeline.setChannelMode(currentChannelMode);
         if (q->isActive()) {
             fftPipeline.restart();
         }
@@ -189,6 +191,11 @@ DragonSpectrumAnalyzer::Mode DragonSpectrumAnalyzer::mode() const
     return d->currentMode;
 }
 
+DragonSpectrumAnalyzer::ChannelMode DragonSpectrumAnalyzer::channelMode() const
+{
+    return d->currentChannelMode;
+}
+
 int DragonSpectrumAnalyzer::frameRate() const
 {
     return d->currentRate;
@@ -223,6 +230,17 @@ void DragonSpectrumAnalyzer::setMode(Mode mode)
         return;
     }
     d->syncActive(this);
+}
+
+void DragonSpectrumAnalyzer::setChannelMode(ChannelMode channelMode)
+{
+    if (d->currentChannelMode == channelMode) {
+        return;
+    }
+
+    d->currentChannelMode = channelMode;
+    d->fftPipeline.setChannelMode(channelMode);
+    Q_EMIT channelModeChanged(channelMode);
 }
 
 void DragonSpectrumAnalyzer::setFrameRate(int framesPerSecond)

@@ -45,8 +45,10 @@ public:
     void setConsumer(Pipe<PcmBlock>::Consumer consumer);
 
     using FftMode = DragonSpectrumAnalyzer::Mode;
+    using ChannelMode = DragonSpectrumAnalyzer::ChannelMode;
 
     void setFftMode(FftMode mode);
+    void setChannelMode(ChannelMode channelMode);
     void setFftRate(int rate);
 
     void setFrameCallback(FrameCallback cb);
@@ -58,6 +60,17 @@ public:
     static void applyHannWindow(std::span<float> data);
 
 private:
+    static constexpr size_t HISTORY_SIZE = FFT_SIZE * 2;
+    static constexpr size_t MAX_ANALYSIS_CHANNELS = 2;
+    static constexpr float SILENCE_DB = -80.0f;
+
+    struct MelBinSpec {
+        int startBin = 0;
+        int endBin = 0;
+        float frac = 0.0f;
+        bool interpolate = false;
+    };
+
     Pipe<PcmBlock>::Consumer m_consumer;
 
     // Active input format, carried in-band on every PcmBlock; FFT-thread
@@ -65,36 +78,46 @@ private:
     // reader). 0 = unknown until the first valid block arrives.
     int m_sampleRate = 0;
     int m_channelCount = 0;
+    int m_cachedSampleRate = 0;
 
     std::atomic<FftMode> m_fftMode{FftMode::Off};
+    std::atomic<ChannelMode> m_channelMode{ChannelMode::Mono};
     std::atomic<int> m_fftRate{60};
 
     std::unique_ptr<kissfft<float>> m_fft;
     std::array<float, FFT_SIZE> m_inputWindow;
-    std::array<float, NUM_BAR_BINS> m_prevBarFrequencies;
+    std::array<std::array<float, NUM_BAR_BINS>, MAX_ANALYSIS_CHANNELS> m_prevBars{};
+    std::array<float, FFT_SIZE / 2> m_binScale{};
+    std::array<MelBinSpec, NUM_LOG_BINS> m_detailedBinSpecs{};
+    std::array<MelBinSpec, NUM_BAR_BINS> m_barBinSpecs{};
+
     void transformReal(std::span<const float, FFT_SIZE> input, std::span<std::complex<float>, FFT_SIZE / 2> output);
 
     bool drainPipeToHistory(const std::stop_token &st);
     void resetFormatHistory();
-    void readWindowEndingAt(size_t endPos, std::span<float, FFT_SIZE> out);
+    void resetBarDecay();
+    void ensureFormatCache(int sampleRate);
+    void readMonoMixWindowEndingAt(size_t endPos, std::span<float, FFT_SIZE> out) const;
+    void readChannelWindowEndingAt(size_t endPos, size_t channel, std::span<float, FFT_SIZE> out) const;
     bool historyHasEnoughForWindow() const;
 
-    [[nodiscard]] float getMagnitude(std::span<const std::complex<float>, FFT_SIZE / 2> fftOut, float binToFreq, int idx) const;
+    [[nodiscard]] float getMagnitude(std::span<const std::complex<float>, FFT_SIZE / 2> fftOut, int idx) const;
+    [[nodiscard]] float evalMelBin(std::span<const std::complex<float>, FFT_SIZE / 2> fftOut, MelBinSpec spec) const;
 
-    [[nodiscard]] float
-    computeMelBin(std::span<const std::complex<float>, FFT_SIZE / 2> fftOut, float binToFreq, float melMin, float melMax, float t0, float t1) const;
+    void fillDetailedBins(std::span<float> frequenciesDb, std::span<const std::complex<float>, FFT_SIZE / 2> fftOut) const;
 
-    void fillDetailedBins(std::span<float> frequenciesDb, std::span<const std::complex<float>, FFT_SIZE / 2> fftOut, float binToFreq) const;
+    void fillBarBins(std::span<float> barData,
+                     std::span<const std::complex<float>, FFT_SIZE / 2> fftOut,
+                     float decayRate,
+                     std::array<float, NUM_BAR_BINS> &prevBars);
 
-    void fillBarBins(std::span<float> barData, std::span<const std::complex<float>, FFT_SIZE / 2> fftOut, float binToFreq, float decayRate);
+    [[nodiscard]] DragonFftChannel computeChannel(std::span<float, FFT_SIZE> window, FftMode mode, float decayRate, std::array<float, NUM_BAR_BINS> &prevBars);
 
     void emitFrame(const DragonFftFrame &frame);
 
     FrameCallback m_frameCallback;
 
-    static constexpr size_t HISTORY_SIZE = FFT_SIZE * 2;
-
-    std::array<float, HISTORY_SIZE> m_sampleHistory{};
+    std::array<std::array<float, HISTORY_SIZE>, MAX_ANALYSIS_CHANNELS> m_history{};
     size_t m_historyWritePos = 0;
     size_t m_historyTotalSamples = 0;
     size_t m_lastFrameAtSample = 0;

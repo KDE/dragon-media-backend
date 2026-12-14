@@ -32,8 +32,10 @@ public:
     FftPipeline &operator=(FftPipeline &&) = delete;
 
     void setMode(DragonSpectrumAnalyzer::Mode mode);
+    void setChannelMode(DragonSpectrumAnalyzer::ChannelMode channelMode);
     void setFftRate(int rate);
     [[nodiscard]] DragonSpectrumAnalyzer::Mode mode() const;
+    [[nodiscard]] DragonSpectrumAnalyzer::ChannelMode channelMode() const;
 
     void stop();
 
@@ -58,6 +60,7 @@ private:
     Pipe<PcmBlock> *const m_fftPipe;
 
     DragonSpectrumAnalyzer::Mode m_currentMode = DragonSpectrumAnalyzer::Mode::Off;
+    DragonSpectrumAnalyzer::ChannelMode m_channelMode = DragonSpectrumAnalyzer::ChannelMode::Mono;
     int m_fftRate = 60;
     bool m_infrastructureCreated = false;
 

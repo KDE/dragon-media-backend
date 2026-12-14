@@ -29,14 +29,22 @@ namespace
 {
 bool isFrequenciesEmpty(const DragonFftFrame &frame)
 {
-    return std::all_of(frame.frequencies().begin(), frame.frequencies().end(), [](float v) {
+    if (frame.channels().empty()) {
+        return true;
+    }
+    const auto &freqs = frame.channels()[0].frequencies();
+    return std::all_of(freqs.begin(), freqs.end(), [](float v) {
         return v == 0.0f;
     });
 }
 
 bool isBarEmpty(const DragonFftFrame &frame)
 {
-    return std::all_of(frame.bars().begin(), frame.bars().end(), [](float v) {
+    if (frame.channels().empty()) {
+        return true;
+    }
+    const auto &bars = frame.channels()[0].bars();
+    return std::all_of(bars.begin(), bars.end(), [](float v) {
         return v == 0.0f;
     });
 }
@@ -165,6 +173,9 @@ private Q_SLOTS:
     void testFftMultiTonePeaks();
 
     void testInBandFormatSwitchAtBlockBoundary();
+    void testStereoChannelSeparation();
+    void testStereoWithMonoInput();
+    void testMonoStereoSwitchPreservesBars();
 
 private:
     std::vector<float> createSineWave(float frequency, int sampleRate, int numSamples);
@@ -369,9 +380,9 @@ void TestFftProcessor::testProcessLoopSineWave()
 
     float peakMag = -80.0f;
     int peakBin = 0;
-    for (size_t i = 0; i < frame.frequencies().size(); ++i) {
-        if (frame.frequencies()[i] > peakMag) {
-            peakMag = frame.frequencies()[i];
+    for (size_t i = 0; i < frame.channels()[0].frequencies().size(); ++i) {
+        if (frame.channels()[0].frequencies()[i] > peakMag) {
+            peakMag = frame.channels()[0].frequencies()[i];
             peakBin = static_cast<int>(i);
         }
     }
@@ -421,7 +432,7 @@ void TestFftProcessor::testProcessLoopSilence()
     QVERIFY2(!isFrequenciesEmpty(frame), "Silence should still produce a frame with frequency data");
 
     float maxMag = -200.0f;
-    for (float mag : frame.frequencies()) {
+    for (float mag : frame.channels()[0].frequencies()) {
         if (mag > maxMag)
             maxMag = mag;
     }
@@ -463,9 +474,9 @@ void TestFftProcessor::testProcessLoopMultipleFrames()
 
     for (const auto &frame : frames) {
         QVERIFY2(!isFrequenciesEmpty(frame), "Each frame should have frequency data");
-        QVERIFY(frame.frequencies().size() == static_cast<size_t>(FftProcessor::NUM_LOG_BINS));
+        QVERIFY(frame.channels()[0].frequencies().size() == static_cast<size_t>(FftProcessor::NUM_LOG_BINS));
         QVERIFY2(!isBarEmpty(frame), "Each frame should have bar data");
-        QVERIFY(frame.bars().size() == static_cast<size_t>(FftProcessor::NUM_BAR_BINS));
+        QVERIFY(frame.channels()[0].bars().size() == static_cast<size_t>(FftProcessor::NUM_BAR_BINS));
     }
 }
 
@@ -540,7 +551,7 @@ void TestFftProcessor::testPeakHoldDecay()
     std::vector<float> peakValues;
     for (const auto &frame : capture.frames()) {
         if (!isBarEmpty(frame)) {
-            peakValues.push_back(*std::max_element(frame.bars().begin(), frame.bars().end()));
+            peakValues.push_back(*std::max_element(frame.channels()[0].bars().begin(), frame.channels()[0].bars().end()));
         }
     }
 
@@ -591,9 +602,9 @@ void TestFftProcessor::testBarDataSizeValidation()
 
     auto frame = capture.latest();
 
-    QVERIFY(frame.bars().size() == static_cast<size_t>(FftProcessor::NUM_BAR_BINS));
+    QVERIFY(frame.channels()[0].bars().size() == static_cast<size_t>(FftProcessor::NUM_BAR_BINS));
 
-    for (const float &val : frame.bars()) {
+    for (const float &val : frame.channels()[0].bars()) {
         QVERIFY2(val >= -85.0f && val <= 10.0f, qPrintable(u"Bar value out of range: %1"_s.arg(val)));
     }
 }
@@ -642,7 +653,7 @@ void TestFftProcessor::testFftProducesOutputAboveThreshold()
     auto frame = capture.latest();
 
     float peakMag = -80.0f;
-    for (const float &mag : frame.frequencies()) {
+    for (const float &mag : frame.channels()[0].frequencies()) {
         if (mag > peakMag)
             peakMag = mag;
     }
@@ -651,7 +662,7 @@ void TestFftProcessor::testFftProducesOutputAboveThreshold()
              qPrintable(u"Peak magnitude %1 dB too low for %2 Hz sine wave at %3 Hz sample rate"_s.arg(peakMag).arg(frequency).arg(sampleRate)));
 
     int binsAboveNoise = 0;
-    for (const float &mag : frame.frequencies()) {
+    for (const float &mag : frame.channels()[0].frequencies()) {
         if (mag > -60.0f)
             binsAboveNoise++;
     }
@@ -753,8 +764,8 @@ void TestFftProcessor::testFftModeBarsOnly()
 
     auto frame = capture.latest();
     QVERIFY2(!isBarEmpty(frame), "BarsOnly mode should produce barData");
-    QVERIFY2(frame.bars().size() == static_cast<size_t>(FftProcessor::NUM_BAR_BINS),
-             qPrintable(QString("barData should have %1 elements, got %2"_L1).arg(FftProcessor::NUM_BAR_BINS).arg(frame.bars().size())));
+    QVERIFY2(frame.channels()[0].bars().size() == static_cast<size_t>(FftProcessor::NUM_BAR_BINS),
+             qPrintable(QString("barData should have %1 elements, got %2"_L1).arg(FftProcessor::NUM_BAR_BINS).arg(frame.channels()[0].bars().size())));
     QVERIFY2(isFrequenciesEmpty(frame), "BarsOnly mode should not produce frequenciesDb");
     QVERIFY2(capture.frameCount.load() > 0, "Callback should have been invoked");
 }
@@ -788,8 +799,9 @@ void TestFftProcessor::testFftModeDetailedOnly()
 
     auto frame = capture.latest();
     QVERIFY2(!isFrequenciesEmpty(frame), "DetailedOnly mode should produce frequenciesDb");
-    QVERIFY2(frame.frequencies().size() == static_cast<size_t>(FftProcessor::NUM_LOG_BINS),
-             qPrintable(QString("frequenciesDb should have %1 elements, got %2"_L1).arg(FftProcessor::NUM_LOG_BINS).arg(frame.frequencies().size())));
+    QVERIFY2(
+        frame.channels()[0].frequencies().size() == static_cast<size_t>(FftProcessor::NUM_LOG_BINS),
+        qPrintable(QString("frequenciesDb should have %1 elements, got %2"_L1).arg(FftProcessor::NUM_LOG_BINS).arg(frame.channels()[0].frequencies().size())));
     QVERIFY2(isBarEmpty(frame), "DetailedOnly mode should not produce barData");
     QVERIFY2(capture.frameCount.load() > 0, "Callback should have been invoked");
 }
@@ -1075,8 +1087,8 @@ void TestFftProcessor::testFftFrequencyLocalization()
 
     auto frame = capture.latest();
     QVERIFY2(!isFrequenciesEmpty(frame), "Should have frequency data");
-    QVERIFY2(frame.frequencies().size() == static_cast<size_t>(FftProcessor::NUM_LOG_BINS),
-             qPrintable(u"Expected %1 bins, got %2"_s.arg(FftProcessor::NUM_LOG_BINS).arg(frame.frequencies().size())));
+    QVERIFY2(frame.channels()[0].frequencies().size() == static_cast<size_t>(FftProcessor::NUM_LOG_BINS),
+             qPrintable(u"Expected %1 bins, got %2"_s.arg(FftProcessor::NUM_LOG_BINS).arg(frame.channels()[0].frequencies().size())));
 
     const float melMin = 2595.0f * std::log10(1.0f + FftProcessor::MIN_FREQ / 700.0f);
     const float melMax = 2595.0f * std::log10(1.0f + std::min(FftProcessor::MAX_FREQ, static_cast<float>(sampleRate) / 2.0f) / 700.0f);
@@ -1086,9 +1098,9 @@ void TestFftProcessor::testFftFrequencyLocalization()
 
     int peakBin = 0;
     float peakMag = -200.0f;
-    for (int i = 0; i < static_cast<int>(frame.frequencies().size()); ++i) {
-        if (frame.frequencies()[static_cast<size_t>(i)] > peakMag) {
-            peakMag = frame.frequencies()[static_cast<size_t>(i)];
+    for (int i = 0; i < static_cast<int>(frame.channels()[0].frequencies().size()); ++i) {
+        if (frame.channels()[0].frequencies()[static_cast<size_t>(i)] > peakMag) {
+            peakMag = frame.channels()[0].frequencies()[static_cast<size_t>(i)];
             peakBin = i;
         }
     }
@@ -1159,12 +1171,12 @@ void TestFftProcessor::testFftMultiTonePeaks()
         int bestBin = 0;
         float bestMag = -200.0f;
         int excludeLo = std::max(0, excludeCenter - excludeRange);
-        int excludeHi = std::min(static_cast<int>(frame.frequencies().size()) - 1, excludeCenter + excludeRange);
-        for (int i = 0; i < static_cast<int>(frame.frequencies().size()); ++i) {
+        int excludeHi = std::min(static_cast<int>(frame.channels()[0].frequencies().size()) - 1, excludeCenter + excludeRange);
+        for (int i = 0; i < static_cast<int>(frame.channels()[0].frequencies().size()); ++i) {
             if (i >= excludeLo && i <= excludeHi)
                 continue;
-            if (frame.frequencies()[static_cast<size_t>(i)] > bestMag) {
-                bestMag = frame.frequencies()[static_cast<size_t>(i)];
+            if (frame.channels()[0].frequencies()[static_cast<size_t>(i)] > bestMag) {
+                bestMag = frame.channels()[0].frequencies()[static_cast<size_t>(i)];
                 bestBin = i;
             }
         }
@@ -1249,16 +1261,178 @@ void TestFftProcessor::testInBandFormatSwitchAtBlockBoundary()
     const auto frame = capture.latest();
     QVERIFY2(!isFrequenciesEmpty(frame), "Frame after the format switch should have frequency data");
     QVERIFY2(!isBarEmpty(frame), "Frame after the format switch should have bar data");
-    QVERIFY(frame.frequencies().size() == static_cast<size_t>(FftProcessor::NUM_LOG_BINS));
-    QVERIFY(frame.bars().size() == static_cast<size_t>(FftProcessor::NUM_BAR_BINS));
+    QVERIFY(frame.channels()[0].frequencies().size() == static_cast<size_t>(FftProcessor::NUM_LOG_BINS));
+    QVERIFY(frame.channels()[0].bars().size() == static_cast<size_t>(FftProcessor::NUM_BAR_BINS));
 
     // Values computed right after a format switch must be sane: no NaN/inf from
     // overflowing or dividing by a stale format.
-    QVERIFY2(allFinite(frame.frequencies()), "Detailed values after the format switch should be finite");
-    QVERIFY2(allFinite(frame.bars()), "Bar values after the format switch should be finite");
-    for (const float &val : frame.bars()) {
+    QVERIFY2(allFinite(frame.channels()[0].frequencies()), "Detailed values after the format switch should be finite");
+    QVERIFY2(allFinite(frame.channels()[0].bars()), "Bar values after the format switch should be finite");
+    for (const float &val : frame.channels()[0].bars()) {
         QVERIFY2(val >= -85.0f && val <= 10.0f, qPrintable(u"Bar value out of range after format switch: %1"_s.arg(val)));
     }
+}
+
+void TestFftProcessor::testStereoChannelSeparation()
+{
+    Pipe<PcmBlock> pipe(256);
+    FftProcessor processor;
+    FrameCapture capture;
+
+    processor.setConsumer(pipe.consumer());
+    processor.setFftMode(FftProcessor::FftMode::Both);
+    processor.setChannelMode(FftProcessor::ChannelMode::Stereo);
+    processor.setFftRate(60);
+    processor.setFrameCallback([&capture](DragonFftFrame frame) {
+        capture.capture(std::move(frame));
+    });
+
+    constexpr int sampleRate = 48000;
+    constexpr int numFrames = static_cast<int>(FftProcessor::FFT_SIZE) * 2;
+    auto leftSine = createSineWave(440.0f, sampleRate, numFrames);
+    auto rightSine = createSineWave(2000.0f, sampleRate, numFrames);
+
+    std::vector<float> interleaved(static_cast<size_t>(numFrames) * 2);
+    for (int i = 0; i < numFrames; ++i) {
+        interleaved[static_cast<size_t>(i) * 2] = leftSine[static_cast<size_t>(i)];
+        interleaved[static_cast<size_t>(i) * 2 + 1] = rightSine[static_cast<size_t>(i)];
+    }
+
+    std::jthread processorThread([&](const std::stop_token &st) {
+        processor.processLoop(st);
+    });
+
+    QVERIFY(writeBlocks(pipe.producer(), interleaved, sampleRate, 2) > 0);
+    QVERIFY(QTest::qWaitFor(
+        [&]() {
+            return capture.frameCount.load(std::memory_order_relaxed) >= 1;
+        },
+        5000));
+    quiescencePolling(capture.frameCount, 5000);
+
+    processorThread.request_stop();
+    processorThread.join();
+
+    const auto frame = capture.latest();
+    QCOMPARE(frame.channelMode(), DragonSpectrumAnalyzer::ChannelMode::Stereo);
+    QCOMPARE(frame.channels().size(), 2u);
+
+    auto peakBinIndex = [](std::span<const float> freqs) {
+        return static_cast<int>(std::distance(freqs.begin(), std::max_element(freqs.begin(), freqs.end())));
+    };
+
+    const int leftPeak = peakBinIndex(frame.channels()[0].frequencies());
+    const int rightPeak = peakBinIndex(frame.channels()[1].frequencies());
+    // 2000 Hz is much higher than 440 Hz, so rightPeak must be significantly higher than leftPeak
+    QVERIFY2(rightPeak > leftPeak + 100, qPrintable(u"Expected right channel peak (%1) > left channel peak (%2) + 100"_s.arg(rightPeak).arg(leftPeak)));
+    QVERIFY(frame.channels()[0] != frame.channels()[1]);
+}
+
+void TestFftProcessor::testStereoWithMonoInput()
+{
+    Pipe<PcmBlock> pipe(256);
+    FftProcessor processor;
+    FrameCapture capture;
+
+    processor.setConsumer(pipe.consumer());
+    processor.setFftMode(FftProcessor::FftMode::Both);
+    processor.setChannelMode(FftProcessor::ChannelMode::Stereo);
+    processor.setFftRate(60);
+    processor.setFrameCallback([&capture](DragonFftFrame frame) {
+        capture.capture(std::move(frame));
+    });
+
+    constexpr int sampleRate = 48000;
+    auto mono = createSineWave(1000.0f, sampleRate, static_cast<int>(FftProcessor::FFT_SIZE) * 2);
+
+    std::jthread processorThread([&](const std::stop_token &st) {
+        processor.processLoop(st);
+    });
+
+    QVERIFY(writeBlocks(pipe.producer(), mono, sampleRate, 1) > 0);
+    QVERIFY(QTest::qWaitFor(
+        [&]() {
+            return capture.frameCount.load(std::memory_order_relaxed) >= 1;
+        },
+        5000));
+    quiescencePolling(capture.frameCount, 5000);
+
+    processorThread.request_stop();
+    processorThread.join();
+
+    const auto frame = capture.latest();
+    QCOMPARE(frame.channelMode(), DragonSpectrumAnalyzer::ChannelMode::Stereo);
+    QCOMPARE(frame.channels().size(), 2u);
+    QCOMPARE(frame.channels()[0], frame.channels()[1]);
+}
+
+void TestFftProcessor::testMonoStereoSwitchPreservesBars()
+{
+    Pipe<PcmBlock> pipe(256);
+    FftProcessor processor;
+    FrameCapture capture;
+
+    processor.setConsumer(pipe.consumer());
+    processor.setFftMode(FftProcessor::FftMode::BarsOnly);
+    processor.setChannelMode(FftProcessor::ChannelMode::Mono);
+    processor.setFftRate(60);
+    processor.setFrameCallback([&capture](DragonFftFrame frame) {
+        capture.capture(std::move(frame));
+    });
+
+    constexpr int sampleRate = 48000;
+    constexpr int numFrames = static_cast<int>(FftProcessor::FFT_SIZE) * 2;
+    auto sine = createSineWave(1000.0f, sampleRate, numFrames);
+    std::vector<float> stereoSine(static_cast<size_t>(numFrames) * 2);
+    for (int i = 0; i < numFrames; ++i) {
+        stereoSine[static_cast<size_t>(i) * 2] = sine[static_cast<size_t>(i)];
+        stereoSine[static_cast<size_t>(i) * 2 + 1] = sine[static_cast<size_t>(i)];
+    }
+
+    std::jthread processorThread([&](const std::stop_token &st) {
+        processor.processLoop(st);
+    });
+
+    QVERIFY(writeBlocks(pipe.producer(), stereoSine, sampleRate, 2) > 0);
+    QVERIFY(QTest::qWaitFor(
+        [&]() {
+            return capture.frameCount.load(std::memory_order_relaxed) >= 1;
+        },
+        5000));
+    quiescencePolling(capture.frameCount, 5000);
+
+    const auto monoFrame = capture.latest();
+    QCOMPARE(monoFrame.channelMode(), DragonSpectrumAnalyzer::ChannelMode::Mono);
+    const auto monoBars = monoFrame.channels()[0].bars();
+    const float monoPeak = *std::max_element(monoBars.begin(), monoBars.end());
+    QVERIFY(monoPeak > -30.0f);
+
+    // Switch to Stereo and feed one hop of silence: both channels must decay
+    // from the prior mono peak rather than resetting to -80 dB.
+    const int countBeforeSwitch = capture.frameCount.load(std::memory_order_relaxed);
+    processor.setChannelMode(FftProcessor::ChannelMode::Stereo);
+
+    const auto silence = createSilence((sampleRate / 60) * 2);
+    QVERIFY(writeBlocks(pipe.producer(), silence, sampleRate, 2) > 0);
+    QVERIFY(QTest::qWaitFor(
+        [&]() {
+            return capture.frameCount.load(std::memory_order_relaxed) > countBeforeSwitch;
+        },
+        5000));
+    quiescencePolling(capture.frameCount, 5000);
+
+    processorThread.request_stop();
+    processorThread.join();
+
+    const auto stereoFrame = capture.latest();
+    QCOMPARE(stereoFrame.channelMode(), DragonSpectrumAnalyzer::ChannelMode::Stereo);
+    QCOMPARE(stereoFrame.channels().size(), 2u);
+    const auto leftBars = stereoFrame.channels()[0].bars();
+    const auto rightBars = stereoFrame.channels()[1].bars();
+    const float leftPeak = *std::max_element(leftBars.begin(), leftBars.end());
+    const float rightPeak = *std::max_element(rightBars.begin(), rightBars.end());
+    QVERIFY2(leftPeak > monoPeak - 10.0f, qPrintable(u"Left peak dropped too far: %1 vs %2"_s.arg(leftPeak).arg(monoPeak)));
+    QVERIFY2(rightPeak > monoPeak - 10.0f, qPrintable(u"Right peak dropped too far: %1 vs %2"_s.arg(rightPeak).arg(monoPeak)));
 }
 
 QTEST_MAIN(TestFftProcessor)
