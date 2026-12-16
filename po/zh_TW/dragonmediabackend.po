@@ -1,0 +1,177 @@
+# Copyright (C) 2026 This file is copyright:
+# This file is distributed under the same license as the dragon-media-backend package.
+#
+# SPDX-FileCopyrightText: 2026 Kisaragi Hiu <mail@kisaragi-hiu.com>
+msgid ""
+msgstr ""
+"Project-Id-Version: dragon-media-backend\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-12-02 22:14+0000\n"
+"PO-Revision-Date: 2026-12-15 20:53+0900\n"
+"Last-Translator: Kisaragi Hiu <mail@kisaragi-hiu.com>\n"
+"Language-Team: Traditional Chinese <zh-l10n@lists.slat.org>\n"
+"Language: zh_TW\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Lokalize 27.03.70\n"
+
+#: decoder/decodepipeline.cpp:469 decoder/decoder.cpp:199
+#: decoder/decoder.cpp:211 decoder/decoder.cpp:215 decoder/decoder.cpp:219
+#: decoder/decoder.cpp:238 decoder/decoder.cpp:355 decoder/decoder.cpp:535
+#: decoder/decoder.cpp:580 player/dragonplayer.cpp:275
+#: player/dragonplayer.cpp:302
+#, kde-format
+msgid "Error while decoding media"
+msgstr "解碼媒體時發生錯誤"
+
+#: decoder/decodepipeline.cpp:713
+#, kde-format
+msgid "Stream error"
+msgstr "串流發生錯誤"
+
+#: decoder/decoder.cpp:207
+#, kde-format
+msgid "No supported audio stream found"
+msgstr "找不到支援的音訊串流"
+
+#: decoder/decoder.cpp:369
+#, kde-format
+msgid "Unsupported or corrupted media file"
+msgstr "媒體檔案不支援或已損毀"
+
+#: decoder/decoder.cpp:372
+#, kde-format
+msgid "Media file not found"
+msgstr "找不到媒體檔案"
+
+#: decoder/decoder.cpp:374 decoder/decoder.cpp:580
+#, kde-format
+msgid "Could not read media source"
+msgstr "無法讀取媒體來源"
+
+#: player/dragonplayer.cpp:123
+#, kde-format
+msgid "Failed to open the audio output device."
+msgstr "開啟音訊輸出裝置失敗。"
+
+#: player/dragonplayer.cpp:843
+#, kde-format
+msgid "Failed to open media source"
+msgstr "開啟媒體來源失敗"
+
+#: player/dragonplayer.cpp:843
+#, kde-format
+msgid "Network error"
+msgstr "網路錯誤"
+
+#: sink/audiosink.cpp:48
+#, kde-format
+msgctxt ""
+"@info %1 is the name of the audio backend, such as PipeWire or PulseAudio"
+msgid "Failed to connect to the %1 audio server."
+msgstr "連線到 %1 音訊伺服器失敗。"
+
+#: sink/audiosink.cpp:53
+#, kde-format
+msgid "The audio output device is unavailable after a previous error."
+msgstr "由於先前發生的錯誤，音訊輸出裝置無法使用。"
+
+#: sink/nullaudiosink.cpp:16
+#, kde-format
+msgid "Could not find any audio sink plugins."
+msgstr "找不到任何音訊 sink 外掛程式。"
+
+#: stream/cd/cddisc.cpp:111 stream/cd/cddisc.cpp:148
+#, kde-format
+msgid "The disc is not an Audio CD."
+msgstr "碟片不是音訊 CD。"
+
+#: stream/cd/cddisc.cpp:189
+#, kde-format
+msgid "Could not open the CD device. Check that a disc is present."
+msgstr "無法開啟 CD 裝置。請檢查是否有放入光碟。"
+
+#: stream/cd/cdstream.cpp:117
+#, kde-format
+msgid "The audiocd:/ URL does not name a track to play."
+msgstr "audiocd:/ 網址沒有指定要播放的音軌。"
+
+#: stream/cd/cdstream.cpp:155
+#, kde-format
+msgid "Track not found on the CD: %1"
+msgstr "CD 上找不到音軌：%1"
+
+#: stream/cd/cdstream.cpp:159
+#, kde-format
+msgid "CD track %1 is not an audio track."
+msgstr "CD 軌道 %1 不是音訊軌。"
+
+#: stream/cd/cdstream.cpp:166
+#, kde-format
+msgid "Could not determine the length of CD track %1."
+msgstr "無法判斷 CD 音軌 %1 的長度。"
+
+#: stream/cd/cdstream.cpp:284 stream/cd/cdstream.cpp:289
+#: stream/cd/cdstream.cpp:296
+#, kde-format
+msgid "Error reading the CD. The disc may have been ejected."
+msgstr "讀取 CD 時發生錯誤。光碟可能已被退出。"
+
+#: stream/cd/dragoncdtocreader.cpp:71
+#, kde-format
+msgid "This build of Dragon Media Backend was made without CD support."
+msgstr "目前使用的 Dragon 媒體後端建置版沒有包含 CD 支援。"
+
+#: stream/http/httpprotocol.cpp:227 stream/http/httpsocket.cpp:247
+#: stream/http/httpsocket.cpp:340
+#, kde-format
+msgid "Malformed response"
+msgstr "不正確的回應"
+
+#: stream/http/httpsocket.cpp:31
+#, kde-format
+msgid "Stream stopped sending data"
+msgstr "串流已停止傳送資料"
+
+#: stream/http/httpsocket.cpp:88
+#, kde-format
+msgid "Invalid stream URL: %1"
+msgstr "無效的串流網址：%1"
+
+#: stream/http/httpsocket.cpp:104 stream/http/httpsocket.cpp:457
+#, kde-format
+msgid "Connection closed"
+msgstr "連線已關閉"
+
+#: stream/http/httpsocket.cpp:366 stream/http/httpsocket.cpp:376
+#, kde-format
+msgid "Server responded with status %1"
+msgstr "伺服器回傳狀態 %1"
+
+#: stream/http/httpsocket.cpp:372
+#, kde-format
+msgid "Proxy requires authentication"
+msgstr "代理伺服器需要認證"
+
+#: stream/http/httpsocket.cpp:383 stream/http/httpsocket.cpp:388
+#, kde-format
+msgid "Server returned an invalid byte range"
+msgstr "伺服器回傳了無效的位元組範圍"
+
+#: stream/http/httpsocket.cpp:399 stream/http/httpsocket.cpp:409
+#: stream/http/httpsocket.cpp:413 stream/http/httpsocket.cpp:416
+#, kde-format
+msgid "Unusable redirect address"
+msgstr "重新導向的位址無法使用"
+
+#: stream/http/httpsocket.cpp:402
+#, kde-format
+msgid "Too many redirects"
+msgstr "重新導向過多"
+
+#: stream/http/radiostream.cpp:246
+#, kde-format
+msgid "Network error: %1"
+msgstr "網路錯誤：%1"
