@@ -29,8 +29,8 @@ class DragonCdTocReaderPrivate;
  *
  * DragonCdToc contains the 'table of contents' of the audio CD.
  * The table of contents is essential metadata necessary to play the CD. It's located at
- * the very start of the CD. Learn more at the {https://en.wikipedia.org/wiki/Compact_Disc_Digital_Audio#Technical_specifications}
- * {Wikipedia article on Audio CD spec}.
+ * the very start of the CD. Learn more at the
+ * \l {https://en.wikipedia.org/wiki/Compact_Disc_Digital_Audio#Technical_specifications}{Wikipedia article on Audio CD spec}.
  *
  * Using this metadata you can look up album, artist and track titles from the Internet, with a library like KCDDB.
  *
