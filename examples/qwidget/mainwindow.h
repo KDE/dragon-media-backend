@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "replaygaindialog.h"
+
 #include <DragonFftFrame>
 #include <DragonIcyMetadata>
 #include <QHash>
@@ -60,14 +62,24 @@ private Q_SLOTS:
     void updateFftFrame(const DragonFftFrame &frame);
     void updateIcyMetadata(const DragonIcyMetadata &metadata);
     void changeAudioSink(int index);
+    void toggleReplayGain(bool enabled);
+    void openReplayGainSettings();
 
 private:
     void setupUi();
     void connectPlayer();
+    void loadReplayGainSettings();
+    void saveReplayGainSettings(const ReplayGainSettings &settings) const;
+    [[nodiscard]] ReplayGainSettings currentReplayGainSettings() const;
+    void applyReplayGainSettings(const ReplayGainSettings &settings);
+    void updateReplayGainUi();
+    void updateReplayGainStatus();
+    void refreshPlaylistItems();
 
     void startCddbLookup(const DragonCdToc &toc);
 
     [[nodiscard]] QString entryLabel(int index) const;
+    [[nodiscard]] QString entryToolTip(int index) const;
 
     bool eventFilter(QObject *obj, QEvent *event) override;
 
@@ -94,12 +106,17 @@ private:
     QSlider *m_crossfadeSlider = nullptr;
     QLabel *m_crossfadeValueLabel = nullptr;
 
+    QCheckBox *m_replayGainCheckBox = nullptr;
+    QPushButton *m_replayGainSettingsButton = nullptr;
+    DragonReplayGain::Mode m_lastActiveReplayGainMode = DragonReplayGain::Mode::Track;
+
     QCheckBox *m_fftCheckBox = nullptr;
 
     QAction *m_gaplessAction = nullptr;
 
     QListWidget *m_playlistWidget = nullptr;
     QLabel *m_statusLabel = nullptr;
+    QLabel *m_replayGainStatusLabel = nullptr;
 
     QLCDNumber *m_sdlµsDiagLabel = nullptr;
     QLCDNumber *m_decodeDiagLabel = nullptr;

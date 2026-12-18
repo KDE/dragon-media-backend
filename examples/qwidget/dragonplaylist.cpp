@@ -4,6 +4,7 @@
  */
 
 #include "dragonplaylist.h"
+#include "taglibmetadata.h"
 
 #include <DragonPlayer>
 #include <DragonSourceOptions>
@@ -44,7 +45,7 @@ DragonPlaylist::DragonPlaylist(DragonPlayer *player, QObject *parent)
         const int next = m_currentIndex + 1;
         if (next >= 0 && next < m_tracks.size()) {
             qDebug() << "PLAYLIST: about to finish, queueing next track" << m_tracks[next].url.toString();
-            m_player->setNextSource(m_tracks[next].url);
+            m_player->setNextSource(m_tracks[next].url, sourceOptionsFor(m_tracks[next], false));
         } else {
             m_player->setNextSource(QUrl{});
         }
@@ -55,9 +56,42 @@ DragonPlaylist::DragonPlaylist(DragonPlayer *player, QObject *parent)
     });
 }
 
+DragonPlaylist::Entry DragonPlaylist::entryFromUrl(const QUrl &url)
+{
+    Entry entry;
+    entry.url = url;
+    entry.title = url.fileName();
+
+    if (url.isLocalFile()) {
+        const TagLibTrackMetadata meta = readTagLibMetadata(url.toLocalFile());
+        if (!meta.title.isEmpty()) {
+            entry.title = meta.title;
+        }
+        entry.artist = meta.artist;
+        entry.album = meta.album;
+        entry.duration = meta.duration;
+        entry.replayGain.setTrackGainDb(meta.trackGainDb);
+        entry.replayGain.setTrackPeak(meta.trackPeak);
+        entry.replayGain.setAlbumGainDb(meta.albumGainDb);
+        entry.replayGain.setAlbumPeak(meta.albumPeak);
+    }
+
+    return entry;
+}
+
+DragonSourceOptions DragonPlaylist::sourceOptionsFor(const Entry &entry, bool withCrossfade) const
+{
+    DragonSourceOptions options;
+    if (withCrossfade) {
+        options.setCrossfadeDuration(m_crossfadeDuration);
+    }
+    options.setReplayGain(entry.replayGain);
+    return options;
+}
+
 void DragonPlaylist::addTrack(const QUrl &url)
 {
-    addEntries({Entry{url, url.fileName(), {}, {}}});
+    addEntries({entryFromUrl(url)});
 }
 
 void DragonPlaylist::addTracks(const QList<QUrl> &urls)
@@ -65,7 +99,7 @@ void DragonPlaylist::addTracks(const QList<QUrl> &urls)
     QList<Entry> entries;
     entries.reserve(urls.size());
     for (const QUrl &url : urls) {
-        entries.append(Entry{url, url.fileName(), {}, {}});
+        entries.append(entryFromUrl(url));
     }
     addEntries(entries);
 }
@@ -81,7 +115,7 @@ void DragonPlaylist::addEntries(const QList<Entry> &entries)
 
     if (wasEmpty) {
         m_currentIndex = 0;
-        m_player->setSource(m_tracks.constFirst().url);
+        m_player->setSource(m_tracks.constFirst().url, sourceOptionsFor(m_tracks.constFirst(), false));
         m_player->play();
         Q_EMIT currentIndexChanged(0);
     }
@@ -114,7 +148,7 @@ void DragonPlaylist::removeTrack(int index)
         m_player->setNextSource(QUrl{});
     } else if (index == m_currentIndex) {
         m_currentIndex = qMin(index, m_tracks.size() - 1);
-        m_player->setSource(m_tracks[m_currentIndex].url);
+        m_player->setSource(m_tracks[m_currentIndex].url, sourceOptionsFor(m_tracks[m_currentIndex], false));
     } else if (index < m_currentIndex) {
         m_currentIndex--;
     }
@@ -143,6 +177,11 @@ QList<QUrl> DragonPlaylist::tracks() const
         urls.append(entry.url);
     }
     return urls;
+}
+
+QList<DragonPlaylist::Entry> DragonPlaylist::entries() const
+{
+    return m_tracks;
 }
 
 DragonPlaylist::Entry DragonPlaylist::entryAt(int index) const
@@ -177,9 +216,7 @@ void DragonPlaylist::playNext()
         return;
     }
     m_currentIndex++;
-    DragonSourceOptions options;
-    options.setCrossfadeDuration(m_crossfadeDuration);
-    m_player->setSource(m_tracks[m_currentIndex].url, options);
+    m_player->setSource(m_tracks[m_currentIndex].url, sourceOptionsFor(m_tracks[m_currentIndex], true));
     m_player->play();
     Q_EMIT currentIndexChanged(m_currentIndex);
     updatePlayerQueue();
@@ -191,9 +228,7 @@ void DragonPlaylist::playPrevious()
         return;
     }
     m_currentIndex--;
-    DragonSourceOptions options;
-    options.setCrossfadeDuration(m_crossfadeDuration);
-    m_player->setSource(m_tracks[m_currentIndex].url, options);
+    m_player->setSource(m_tracks[m_currentIndex].url, sourceOptionsFor(m_tracks[m_currentIndex], true));
     m_player->play();
     Q_EMIT currentIndexChanged(m_currentIndex);
     updatePlayerQueue();
@@ -205,9 +240,7 @@ void DragonPlaylist::setCurrentIndex(int index)
         return;
     }
     m_currentIndex = index;
-    DragonSourceOptions options;
-    options.setCrossfadeDuration(m_crossfadeDuration);
-    m_player->setSource(m_tracks[m_currentIndex].url, options);
+    m_player->setSource(m_tracks[m_currentIndex].url, sourceOptionsFor(m_tracks[m_currentIndex], true));
     m_player->play();
     Q_EMIT currentIndexChanged(m_currentIndex);
     updatePlayerQueue();

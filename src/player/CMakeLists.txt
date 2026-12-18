@@ -4,6 +4,8 @@
 
 add_library(dragon_player_objs OBJECT
     dragonplayer.cpp
+    dragonreplaygain.cpp
+    dragonreplaygaintags.cpp
     dragonsourceoptions.cpp
     dragonaudiooutput.cpp
     pipe.cpp

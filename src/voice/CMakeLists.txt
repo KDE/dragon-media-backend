@@ -4,6 +4,8 @@
 
 add_library(dragon_voice_objs OBJECT
     fadeenvelope.cpp
+    pcmprocessor.cpp
+    replaygain.cpp
     voicechannel.cpp
     voice.cpp
 )

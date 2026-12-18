@@ -391,6 +391,8 @@ ecm_generate_headers(DragonMediaBackend_CamelCase_HEADERS
         DragonFftFrame
         DragonIcyMetadata
         DragonPlayer
+        DragonReplayGain
+        DragonReplayGainTags
         DragonSpectrumAnalyzer
         DragonSourceOptions
     RELATIVE include/DragonMediaBackend

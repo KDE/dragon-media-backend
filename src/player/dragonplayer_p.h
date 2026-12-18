@@ -9,6 +9,7 @@
 #include "sink/playbackpipeline.h"
 #include <dragonaudiooutput.h>
 #include <dragonplayer.h>
+#include <dragonreplaygain.h>
 
 #include "pipe.h"
 
@@ -31,6 +32,7 @@ using namespace std::chrono_literals;
 
 class Diagnostics;
 class DragonAudioOutput;
+class DragonReplayGain;
 class PositionEstimator;
 
 struct AliveGuard {
@@ -51,12 +53,14 @@ private:
     friend class DragonSpectrumAnalyzerPrivate;
 
     void init();
+    void applyLiveReplayGain();
 
     PlaybackPipeline *playbackPipeline() const;
 
     DragonPlayer *q = nullptr;
 
     DragonAudioOutput *audioOutput = nullptr;
+    DragonReplayGain *replayGain = nullptr;
 
 private Q_SLOTS:
     void onDecodeFinished(const QUrl &source, bool hadFatalError);
@@ -149,6 +153,7 @@ private:
 
     struct PendingTrack {
         QUrl url;
+        DragonSourceOptions options;
         int sampleRate = 0;
         int channels = 0;
         std::optional<std::chrono::milliseconds> duration = std::nullopt;
@@ -159,7 +164,7 @@ private:
     std::atomic<std::uint32_t> m_trackSerial{0};
 
     // Applies a pending track switch to the player's reported state (source,
-    // duration, seekability, format). Used both at play time (the sink
+    // options, duration, seekability, format). Used both at play time (the sink
     // crossed a TrackStart boundary) and at seek time (the seek's flush
     // would drop the boundary, so the switch is resolved eagerly).
     void applyPendingTrack(const PendingTrack &pending);
@@ -169,8 +174,8 @@ private:
     // reports the old one, and the seek's flush drops the pending boundary.
     // Must run after requestSeek() (which waits out an in-flight promotion
     // and thereby guarantees the pending entry exists) and before the flush
-    // is armed.
-    void resolvePendingTrackForSeek();
+    // is armed. Returns the resolved track's options if a switch was resolved.
+    [[nodiscard]] std::optional<DragonSourceOptions> resolvePendingTrackForSeek();
 
     void invalidateQueuedContent();
 
@@ -189,7 +194,9 @@ private:
 
     QUrl currentSource;
     DragonSourceOptions currentSourceOptions;
+    DragonSourceOptions fadingSourceOptions;
     QUrl nextSource;
+    DragonSourceOptions nextSourceOptions;
     DragonPlayer::PlaybackState currentPlaybackState = DragonPlayer::PlaybackState::StoppedState;
     DragonPlayer::MediaStatus currentStatus = DragonPlayer::MediaStatus::NoMedia;
     DragonPlayer::Error currentError = DragonPlayer::Error::NoError;

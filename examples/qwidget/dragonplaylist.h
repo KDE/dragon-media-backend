@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include <DragonReplayGainTags>
+
 #include <QList>
 #include <QObject>
 #include <QString>
@@ -13,6 +15,7 @@
 #include <chrono>
 
 class DragonPlayer;
+class DragonSourceOptions;
 
 class DragonPlaylist : public QObject
 {
@@ -21,16 +24,18 @@ class DragonPlaylist : public QObject
 public:
     /*!
      * One playlist entry: the playable URL plus the metadata shown for
-     * it. Titles start as placeholders ("Track 3", the file name) and
-     * can be updated in place (for example when a CDDB lookup lands)
-     * without touching the URL, so a title update mid-playback cannot
-     * disturb the gapless queue.
+     * it. Titles start as placeholders ("Track 3", the file name) or
+     * TagLib metadata for local files, and can be updated in place (for
+     * example when a CDDB lookup lands) without touching the URL, so a
+     * title update mid-playback cannot disturb the gapless queue.
      */
     struct Entry {
         QUrl url;
         QString title;
         QString artist;
+        QString album;
         std::chrono::milliseconds duration{};
+        DragonReplayGainTags replayGain;
     };
 
     explicit DragonPlaylist(DragonPlayer *player, QObject *parent = nullptr);
@@ -44,6 +49,7 @@ public:
     void setEntryMetadata(int index, const QString &title, const QString &artist);
 
     [[nodiscard]] QList<QUrl> tracks() const;
+    [[nodiscard]] QList<Entry> entries() const;
     [[nodiscard]] Entry entryAt(int index) const;
     [[nodiscard]] int currentIndex() const;
     [[nodiscard]] int count() const;
@@ -67,6 +73,8 @@ Q_SIGNALS:
     void crossfadeDurationChanged(std::chrono::milliseconds duration);
 
 private:
+    [[nodiscard]] static Entry entryFromUrl(const QUrl &url);
+    [[nodiscard]] DragonSourceOptions sourceOptionsFor(const Entry &entry, bool withCrossfade) const;
     void updatePlayerQueue();
     void syncIndexFromPlayer();
 

@@ -20,6 +20,7 @@ struct StreamBoundary {
     int sampleRate = 0;
     int channels = 0;
     std::optional<std::chrono::milliseconds> duration = std::nullopt;
+    float replayGain = 1.0f;
 };
 
 /**

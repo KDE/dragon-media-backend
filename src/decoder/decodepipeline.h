@@ -7,6 +7,7 @@
 
 #include "completion.h"
 #include "dragonmediabackend_private_export.h"
+#include "dragonsourceoptions.h"
 #include "player/event.h"
 
 #include "decoder.h"
@@ -39,7 +40,7 @@ public:
     DecodePipeline &operator=(DecodePipeline &&) = delete;
 
     QCoro::Task<DragonMediaBackend::InitResult> initializeSession(QUrl source);
-    void setNextSource(const QUrl &next);
+    void setNextSource(const QUrl &next, const DragonSourceOptions &options = {});
 
     void clearNextSource();
 
@@ -67,6 +68,7 @@ public:
         };
         Kind kind = Kind::TrackStart;
         QUrl url; // TrackStart only
+        DragonSourceOptions options; // TrackStart only
         int sampleRate = 0; // TrackStart only
         int channels = 0; // TrackStart only
         std::optional<std::chrono::milliseconds> duration; // TrackStart only
@@ -115,6 +117,7 @@ private:
 
     struct NextTrack {
         QUrl url;
+        DragonSourceOptions options;
         std::unique_ptr<Session> session;
         [[nodiscard]] bool ready() const
         {

@@ -31,9 +31,21 @@ Voice::Voice(Pipe<float> *pipe, std::uint64_t generation, Notifiers notifiers)
     m_crossfadeLink->outgoingActive.store(false, std::memory_order_relaxed);
 
     StreamClock::EventHandlers handlers;
-    handlers.trackStarted = [this](std::uint32_t trackId, std::optional<std::chrono::milliseconds> duration, std::uint64_t epoch) {
+    handlers.trackStarted = [this](const StreamBoundary &boundary, qint64 initialTrackSamples) {
+        if (m_collectingCrossedGains) {
+            if (m_crossedGainCount < m_crossedGains.size()) {
+                m_crossedGains[m_crossedGainCount++] = GainChange{
+                    .overshoot = initialTrackSamples > 0 ? static_cast<std::size_t>(initialTrackSamples) : 0,
+                    .replayGain = boundary.replayGain,
+                };
+            } else {
+                m_pcmProcessor.setReplayGain(boundary.replayGain);
+            }
+        } else {
+            m_pcmProcessor.setReplayGain(boundary.replayGain);
+        }
         if (m_notifiers.trackStarted && m_role.load(std::memory_order_relaxed) == Role::Primary) {
-            m_notifiers.trackStarted(m_generation.load(std::memory_order_acquire), trackId, duration, epoch);
+            m_notifiers.trackStarted(m_generation.load(std::memory_order_acquire), boundary.trackId, boundary.duration, boundary.epoch);
         }
     };
     handlers.formatChangeRequired = [this](int sampleRate, int channels, std::uint64_t epoch) {
@@ -84,6 +96,22 @@ std::chrono::milliseconds Voice::pendingFadeIn() const noexcept
     return m_pendingFadeIn;
 }
 
+void Voice::setInitialReplayGain(float linearGain) noexcept
+{
+    m_pcmProcessor.setReplayGain(linearGain);
+}
+
+void Voice::setReplayGain(float linearGain) noexcept
+{
+    m_stagedFlush.updateReplayGainIfPending(linearGain);
+    m_pcmProcessor.setReplayGain(linearGain);
+}
+
+float Voice::replayGain() const noexcept
+{
+    return m_pcmProcessor.replayGain();
+}
+
 void Voice::setFormat(int sampleRate, int channels)
 {
     m_clock.setFormat(sampleRate, channels);
@@ -124,17 +152,17 @@ bool Voice::closeStream()
     return !m_poisoned;
 }
 
-std::uint64_t Voice::stageFlush(std::chrono::milliseconds fadeIn)
+std::uint64_t Voice::stageFlush(std::chrono::milliseconds fadeIn, std::optional<float> replayGain)
 {
     const auto epoch = m_clock.reserveEpoch();
     m_clock.armSwitch();
-    m_stagedFlush.store(epoch, fadeIn);
+    m_stagedFlush.store(epoch, fadeIn, replayGain);
     return epoch;
 }
 
-std::uint64_t Voice::runFlushQuiesced(std::chrono::milliseconds fadeIn)
+std::uint64_t Voice::runFlushQuiesced(std::chrono::milliseconds fadeIn, std::optional<float> replayGain)
 {
-    const auto epoch = stageFlush(fadeIn);
+    const auto epoch = stageFlush(fadeIn, replayGain);
     consumePendingFlush();
     return epoch;
 }
@@ -151,6 +179,7 @@ void Voice::resetForTeardown()
     m_stagedFlush.clear();
     m_pendingFadeIn = std::chrono::milliseconds{0};
     m_channel.resetFadeIn();
+    m_pcmProcessor.reset();
     m_clock.resetTrackSamplesRendered();
     m_clock.reset();
 }
@@ -219,16 +248,42 @@ std::span<const float> Voice::render(std::size_t maxSamples, std::chrono::micros
     const std::size_t read = m_channel.pull(renderSpan(budget), budget);
     if (read > 0) {
         m_clock.noteSamplesRead(read);
-        if (!m_clock.advanceBoundariesAfterRead()) {
+        m_crossedGainCount = 0;
+        m_collectingCrossedGains = true;
+        const bool crossed = m_clock.advanceBoundariesAfterRead();
+        m_collectingCrossedGains = false;
+        if (!crossed) {
             m_clock.noteSamplesRendered(read);
         }
+
+        const int sampleRate = m_clock.currentSampleRate();
+        const auto pcm = renderSpan(read);
+        if (m_crossedGainCount == 0) {
+            m_pcmProcessor.render(pcm, sampleRate, channels);
+        } else {
+            std::size_t pos = 0;
+            for (std::size_t i = 0; i < m_crossedGainCount; ++i) {
+                const auto &change = m_crossedGains[i];
+                const std::size_t offset = (change.overshoot <= read) ? (read - change.overshoot) : 0;
+                const std::size_t split = std::clamp(offset, pos, read);
+                if (split > pos) {
+                    m_pcmProcessor.render(pcm.subspan(pos, split - pos), sampleRate, channels);
+                    pos = split;
+                }
+                m_pcmProcessor.setReplayGain(change.replayGain);
+            }
+            if (pos < read) {
+                m_pcmProcessor.render(pcm.subspan(pos, read - pos), sampleRate, channels);
+            }
+        }
+
         if (role == Role::Primary) {
-            m_channel.applyFadeIn(renderSpan(read), read, channels);
+            m_channel.applyFadeIn(pcm, read, channels);
             // First non-empty render: the outgoing slow-load hold may end.
             m_crossfadeLink->incomingStarted.store(true, std::memory_order_release);
-            forwardToFft(renderSpan(read).first(read), estimatedPts);
+            forwardToFft(pcm, estimatedPts);
         } else {
-            m_channel.applyFadeOut(renderSpan(read), read, channels, holdForSlowLoad);
+            m_channel.applyFadeOut(pcm, read, channels, holdForSlowLoad);
         }
     } else if (role == Role::Fading) {
         if (!m_channel.producerDone()) {
@@ -287,14 +342,17 @@ void Voice::preAllocate(std::size_t maxSamples)
 void Voice::consumePendingFlush(bool applyFadeIn)
 {
     if (const auto cmd = m_stagedFlush.take()) {
-        consumeFlushBody(cmd->epoch, cmd->fadeIn, applyFadeIn);
+        consumeFlushBody(cmd->epoch, cmd->fadeIn, cmd->replayGain, applyFadeIn);
     }
 }
 
-void Voice::consumeFlushBody(std::uint64_t epoch, std::chrono::milliseconds fadeIn, bool applyFadeIn)
+void Voice::consumeFlushBody(std::uint64_t epoch, std::chrono::milliseconds fadeIn, std::optional<float> replayGain, bool applyFadeIn)
 {
     m_channel.drainPipe();
     m_channel.resetFadeIn();
+    if (replayGain.has_value()) {
+        m_pcmProcessor.setReplayGain(*replayGain);
+    }
     if (applyFadeIn && fadeIn > 0ms) {
         m_channel.configureFadeIn(fadeIn, m_clock.currentSampleRate());
     }

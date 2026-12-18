@@ -33,6 +33,12 @@ if(NOT KCddb6_FOUND)
     endif()
 endif()
 
+find_package(Taglib REQUIRED)
+set_package_properties(Taglib PROPERTIES
+    TYPE REQUIRED
+    PURPOSE "Reading audio metadata and ReplayGain tags for the qwidget example"
+)
+
 add_executable(DragonMediaBackend-qwidget-example
     main.cpp
     mainwindow.cpp
@@ -43,6 +49,10 @@ add_executable(DragonMediaBackend-qwidget-example
     dragonvisualizer.h
     dragonspectrogram.cpp
     dragonspectrogram.h
+    replaygaindialog.cpp
+    replaygaindialog.h
+    taglibmetadata.cpp
+    taglibmetadata.h
 )
 
 target_include_directories(DragonMediaBackend-qwidget-example PRIVATE
@@ -58,4 +68,5 @@ target_link_libraries(DragonMediaBackend-qwidget-example PRIVATE
     KF6::I18n
     QCoro6::Core
     KCddb6
+    Taglib::Taglib
 )
