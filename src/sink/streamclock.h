@@ -53,7 +53,7 @@ public:
 
     // Invoked on the audio thread
     struct EventHandlers {
-        std::function<void(std::uint32_t trackId, std::optional<std::chrono::milliseconds> duration, std::uint64_t epoch)> trackStarted;
+        std::function<void(const StreamBoundary &boundary, qint64 initialTrackSamples)> trackStarted;
         std::function<void(int sampleRate, int channels, std::uint64_t epoch)> formatChangeRequired;
     };
 
@@ -73,7 +73,12 @@ public:
     // when the boundary ring is full (logged; boundaries are rare and always
     // drained by the callback). epochTag must be the epoch the producer
     // observed before the write/promotion this boundary belongs to.
-    bool boundaryTrackStart(std::uint32_t trackId, int sampleRate, int channels, std::optional<std::chrono::milliseconds> duration, std::uint64_t epochTag);
+    bool boundaryTrackStart(std::uint32_t trackId,
+                            int sampleRate,
+                            int channels,
+                            std::optional<std::chrono::milliseconds> duration,
+                            std::uint64_t epochTag,
+                            float replayGain = 1.0f);
 
     // Arm the end-of-stream marker for the stream identified by epochTag.
     bool boundaryEndOfStream(std::uint64_t epochTag);

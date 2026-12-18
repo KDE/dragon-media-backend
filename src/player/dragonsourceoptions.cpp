@@ -15,9 +15,14 @@ class DragonSourceOptionsPrivate : public QSharedData
 {
 public:
     std::chrono::milliseconds crossfadeDuration{0ms};
+    DragonReplayGainTags replayGain;
 };
 
-DragonSourceOptions::DragonSourceOptions() = default;
+DragonSourceOptions::DragonSourceOptions()
+    : d(new DragonSourceOptionsPrivate)
+{
+}
+
 DragonSourceOptions::DragonSourceOptions(const DragonSourceOptions &other) = default;
 DragonSourceOptions::DragonSourceOptions(DragonSourceOptions &&other) noexcept = default;
 DragonSourceOptions::~DragonSourceOptions() = default;
@@ -30,23 +35,25 @@ bool DragonSourceOptions::operator==(const DragonSourceOptions &other) const
     if (d == other.d) {
         return true;
     }
-    return crossfadeDuration() == other.crossfadeDuration();
-}
-
-bool DragonSourceOptions::operator!=(const DragonSourceOptions &other) const
-{
-    return !(*this == other);
+    return d->crossfadeDuration == other.d->crossfadeDuration && d->replayGain == other.d->replayGain;
 }
 
 std::chrono::milliseconds DragonSourceOptions::crossfadeDuration() const
 {
-    return d ? d->crossfadeDuration : 0ms;
+    return d->crossfadeDuration;
 }
 
 void DragonSourceOptions::setCrossfadeDuration(std::chrono::milliseconds duration)
 {
-    if (!d) {
-        d = new DragonSourceOptionsPrivate;
-    }
-    d->crossfadeDuration = std::max(0ms, duration);
+    d->crossfadeDuration = std::clamp(duration, 0ms, MAX_CROSSFADE_DURATION);
+}
+
+DragonReplayGainTags DragonSourceOptions::replayGain() const
+{
+    return d->replayGain;
+}
+
+void DragonSourceOptions::setReplayGain(const DragonReplayGainTags &tags)
+{
+    d->replayGain = tags;
 }

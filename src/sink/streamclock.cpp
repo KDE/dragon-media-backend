@@ -24,7 +24,8 @@ bool StreamClock::boundaryTrackStart(std::uint32_t trackId,
                                      int sampleRate,
                                      int channels,
                                      std::optional<std::chrono::milliseconds> duration,
-                                     std::uint64_t epochTag)
+                                     std::uint64_t epochTag,
+                                     float replayGain)
 {
     StreamBoundary boundary;
     // Stamped with the epoch the producer observed before the write/promotion
@@ -37,6 +38,7 @@ bool StreamClock::boundaryTrackStart(std::uint32_t trackId,
     boundary.sampleRate = sampleRate;
     boundary.channels = channels;
     boundary.duration = duration;
+    boundary.replayGain = replayGain;
 
     if (!m_boundaries.push(boundary)) {
         qCWarning(dragonMediaBackendAudio) << "boundary ring full; dropping track boundary (seek/flush the stream first)";
@@ -319,6 +321,6 @@ void StreamClock::fireTrackBoundary(const StreamBoundary &boundary, qint64 initi
     m_positionOffset.store(0, std::memory_order_release);
     m_trackSamplesRendered.store(initialTrackSamples, std::memory_order_release);
     if (m_handlers.trackStarted) {
-        m_handlers.trackStarted(boundary.trackId, boundary.duration, boundary.epoch);
+        m_handlers.trackStarted(boundary, initialTrackSamples);
     }
 }

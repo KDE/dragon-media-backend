@@ -90,6 +90,13 @@ private Q_SLOTS:
     void testFadingVoiceFormatStallTerminatesCleanly();
     void testDemotedVoiceDrainsStagedFlushBeforeFadeOut();
     void testPackedFlushStagingAndOverwrite();
+    void testReplayGainPrimaryAndFadeIn();
+    void testReplayGainPreservedOnDemoteToFading();
+    void testReplayGainGaplessSameFormatMidQuantum();
+    void testReplayGainGaplessFormatChangeBoundary();
+    void testStagedFlushReplayGainPackingAndPreservation();
+    void testResetForTeardownResetsReplayGain();
+    void testLiveReplayGainUpdateAndPendingFlush();
 };
 
 void TestVoice::testLatchHasZeroSwapWindowDropout()
@@ -475,6 +482,250 @@ void TestVoice::testPackedFlushStagingAndOverwrite()
     const float expectedFrameEndGain = std::sin((1023.0f / 22050.0f) * (std::numbers::pi_v<float> * 0.5f));
     const float expectedLastSample = 0.5f * expectedFrameEndGain;
     QVERIFY2(qAbs(out.back() - expectedLastSample) < 1e-3f, "Overwritten fade-in duration must match 500ms, not 1500ms");
+}
+
+void TestVoice::testReplayGainPrimaryAndFadeIn()
+{
+    Pipe<float> pipe;
+    writeAll(pipe, makeConstant(0.8f, kTestFrames, kTestChannels));
+
+    auto primary = makeVoice(&pipe, 1);
+    primary->setFormat(44100, kTestChannels);
+    primary->setInitialReplayGain(0.5f);
+    std::ignore = primary->publishInitialStream(0ms);
+
+    const auto out = drainSpan(primary->render(1024));
+    QCOMPARE(out.size(), size_t{1024});
+    for (float s : out) {
+        QVERIFY(std::abs(s - 0.4f) < 1e-6f);
+    }
+
+    // Now test ReplayGain + fade-in: sample * replayGain * fadeInGain
+    Pipe<float> pipe2;
+    writeAll(pipe2, makeConstant(0.8f, kTestFrames, kTestChannels));
+
+    auto primary2 = makeVoice(&pipe2, 2);
+    primary2->setFormat(44100, kTestChannels);
+    primary2->setInitialReplayGain(0.5f);
+    std::ignore = primary2->publishInitialStream(0ms);
+    primary2->installStream(nullptr, 1000ms);
+
+    const auto out2 = drainSpan(primary2->render(2048));
+    QCOMPARE(out2.size(), size_t{2048});
+    QVERIFY(std::abs(out2[0]) < 1e-6f);
+    const float expectedEndFadeGain = std::sin((1023.0f / 44100.0f) * (std::numbers::pi_v<float> * 0.5f));
+    const float expectedLast = 0.8f * 0.5f * expectedEndFadeGain;
+    QVERIFY(std::abs(out2.back() - expectedLast) < 1e-4f);
+}
+
+void TestVoice::testReplayGainPreservedOnDemoteToFading()
+{
+    Pipe<float> pipeA;
+    Pipe<float> pipeB;
+    writeAll(pipeA, makeConstant(0.8f, kTestFrames, kTestChannels));
+
+    auto incoming = makeVoice(&pipeB, 2);
+    incoming->setInitialReplayGain(1.25f);
+    std::ignore = incoming->publishInitialStream(0ms);
+
+    auto outgoing = makeVoice(&pipeA, 1);
+    outgoing->setFormat(44100, kTestChannels);
+    outgoing->setInitialReplayGain(0.5f);
+    std::ignore = outgoing->publishInitialStream(0ms);
+    outgoing->installStream(nullptr, 1000ms);
+
+    // Advance fade-in partially (1024 frames)
+    const auto midFadeIn = drainSpan(outgoing->render(2048));
+    QCOMPARE(midFadeIn.size(), size_t{2048});
+    const float endOfFadeInSample = midFadeIn.back();
+
+    // Demote to fading: must preserve Track A's 0.5f ReplayGain and fade out
+    // from currentGainForCrossfade() (pure fade gain) without a jump.
+    outgoing->demoteToFading(incoming->crossfadeLink(), 1000ms, false);
+    const auto fadingOut = drainSpan(outgoing->render(2048));
+    QCOMPARE(fadingOut.size(), size_t{2048});
+    QCOMPARE(outgoing->replayGain(), 0.5f);
+    QVERIFY(std::abs(fadingOut[0] - endOfFadeInSample) < 1e-3f);
+    QVERIFY(fadingOut.back() < fadingOut[0]);
+}
+
+void TestVoice::testReplayGainGaplessSameFormatMidQuantum()
+{
+    Pipe<float> pipe;
+    auto primary = makeVoice(&pipe, 1);
+    primary->setFormat(44100, kTestChannels);
+    primary->setInitialReplayGain(0.5f);
+    const auto epoch = primary->publishInitialStream(0ms);
+
+    // Track A: 300 stereo frames = 600 samples at amplitude 1.0, ReplayGain 0.5f -> 0.5f
+    writeAll(pipe, makeConstant(1.0f, 300, kTestChannels));
+    primary->clock().samplesProduced(epoch, 600);
+
+    // Same-format boundary at sample 600: Track B has ReplayGain 0.25f
+    QVERIFY(primary->clock().boundaryTrackStart(2, 44100, kTestChannels, 5000ms, epoch, 0.25f));
+
+    // Track B: 724 stereo frames = 1448 samples at amplitude 1.0, ReplayGain 0.25f -> 0.25f
+    writeAll(pipe, makeConstant(1.0f, 724, kTestChannels));
+    primary->clock().samplesProduced(epoch, 1448);
+
+    // Render a single 2048-sample quantum spanning the boundary at sample 600
+    const auto out = drainSpan(primary->render(2048));
+    QCOMPARE(out.size(), size_t{2048});
+    for (std::size_t i = 0; i < 600; ++i) {
+        QVERIFY2(std::abs(out[i] - 0.5f) < 1e-6f, qPrintable(QStringLiteral("sample %1 expected 0.5 got %2").arg(i).arg(out[i])));
+    }
+    for (std::size_t i = 600; i < 2048; ++i) {
+        QVERIFY2(std::abs(out[i] - 0.25f) < 1e-6f, qPrintable(QStringLiteral("sample %1 expected 0.25 got %2").arg(i).arg(out[i])));
+    }
+    QCOMPARE(primary->replayGain(), 0.25f);
+}
+
+void TestVoice::testReplayGainGaplessFormatChangeBoundary()
+{
+    Pipe<float> pipe;
+    auto primary = makeVoice(&pipe, 1);
+    primary->setFormat(44100, kTestChannels);
+    primary->setInitialReplayGain(0.5f);
+    const auto epoch = primary->publishInitialStream(0ms);
+
+    // Track A: 200 frames = 400 samples at 44.1 kHz
+    writeAll(pipe, makeConstant(1.0f, 200, kTestChannels));
+    primary->clock().samplesProduced(epoch, 400);
+
+    // Format-change boundary at sample 400: Track B is 48 kHz with ReplayGain 1.5f
+    QVERIFY(primary->clock().boundaryTrackStart(2, 48000, kTestChannels, 5000ms, epoch, 1.5f));
+
+    // Track B: 500 frames = 1000 samples at 48 kHz
+    writeAll(pipe, makeConstant(1.0f, 500, kTestChannels));
+    primary->clock().samplesProduced(epoch, 1000);
+
+    // First render clamps to Track A's 400 samples
+    const auto outA = drainSpan(primary->render(2048));
+    QCOMPARE(outA.size(), size_t{400});
+    for (float s : outA) {
+        QVERIFY(std::abs(s - 0.5f) < 1e-6f);
+    }
+
+    // Next render stalls for format change
+    QVERIFY(primary->render(2048).empty());
+
+    // Main thread reopens at 48 kHz
+    primary->setFormat(48000, kTestChannels);
+
+    // First render of Track B pops the boundary in prepareReadBudget() and
+    // applies Track B's 1.5f ReplayGain from its very first sample
+    const auto outB = drainSpan(primary->render(1000));
+    QCOMPARE(outB.size(), size_t{1000});
+    for (float s : outB) {
+        QVERIFY(std::abs(s - 1.5f) < 1e-6f);
+    }
+    QCOMPARE(primary->replayGain(), 1.5f);
+}
+
+void TestVoice::testStagedFlushReplayGainPackingAndPreservation()
+{
+    StagedFlush slot;
+
+    // Bit-exact round-trip for powers of two and zero, plus max fade-in bound (65535 ms)
+    for (const float exact : {0.0f, 0.5f, 1.0f, 2.0f}) {
+        slot.store(42, DragonSourceOptions::MAX_CROSSFADE_DURATION, exact);
+        const auto cmd = slot.take();
+        QVERIFY(cmd.has_value());
+        QCOMPARE(cmd->epoch, std::uint64_t{42});
+        QCOMPARE(cmd->fadeIn, DragonSourceOptions::MAX_CROSSFADE_DURATION);
+        QVERIFY(cmd->replayGain.has_value());
+        QCOMPARE(*cmd->replayGain, exact);
+    }
+
+    // High-precision round-trip for arbitrary dB gains
+    for (const double db : {-18.5, -7.42, -0.35, 3.14, 12.75}) {
+        const float expected = static_cast<float>(std::pow(10.0, db / 20.0));
+        slot.store(100, 1234ms, expected);
+        const auto cmd = slot.take();
+        QVERIFY(cmd.has_value());
+        QCOMPARE(cmd->fadeIn, 1234ms);
+        QVERIFY(cmd->replayGain.has_value());
+        const double relErr = std::abs(*cmd->replayGain - expected) / expected;
+        QVERIFY2(relErr < 1e-5, qPrintable(QStringLiteral("db=%1 relErr=%2").arg(db).arg(relErr)));
+    }
+
+    // Preservation of unconsumed ReplayGain across a subsequent std::nullopt overwrite
+    slot.store(10, 500ms, 0.5f);
+    slot.store(11, 250ms, std::nullopt);
+    const auto preserved = slot.take();
+    QVERIFY(preserved.has_value());
+    QCOMPARE(preserved->epoch, std::uint64_t{11});
+    QCOMPARE(preserved->fadeIn, 250ms);
+    QVERIFY(preserved->replayGain.has_value());
+    QCOMPARE(*preserved->replayGain, 0.5f);
+
+    // Atomic gain switch at flush in Voice
+    Pipe<float> pipe;
+    auto primary = makeVoice(&pipe, 1);
+    primary->setFormat(44100, kTestChannels);
+    primary->setInitialReplayGain(0.5f);
+    std::ignore = primary->publishInitialStream(0ms);
+
+    const auto ep = primary->stageFlush(0ms, 0.25f);
+    // Subsequent same-track seek (std::nullopt) before audio callback consumes it
+    const auto ep2 = primary->stageFlush(0ms, std::nullopt);
+    QVERIFY(ep2 > ep);
+
+    QVERIFY(primary->render(1024).empty());
+    QCOMPARE(primary->clock().streamEpoch(), ep2);
+    QCOMPARE(primary->replayGain(), 0.25f);
+
+    writeAll(pipe, makeConstant(1.0f, 128, kTestChannels));
+    primary->clock().samplesProduced(ep2, 256);
+    const auto out = drainSpan(primary->render(256));
+    QCOMPARE(out.size(), size_t{256});
+    for (float s : out) {
+        QVERIFY(std::abs(s - 0.25f) < 1e-6f);
+    }
+}
+
+void TestVoice::testResetForTeardownResetsReplayGain()
+{
+    Pipe<float> pipe;
+    auto primary = makeVoice(&pipe, 1);
+    primary->setInitialReplayGain(0.35f);
+    QCOMPARE(primary->replayGain(), 0.35f);
+
+    primary->resetForTeardown();
+    QCOMPARE(primary->replayGain(), 1.0f);
+}
+
+void TestVoice::testLiveReplayGainUpdateAndPendingFlush()
+{
+    Pipe<float> pipe;
+    auto primary = makeVoice(&pipe, 1);
+    primary->setFormat(44100, kTestChannels);
+    primary->setInitialReplayGain(0.5f);
+    std::ignore = primary->publishInitialStream(0ms);
+
+    // Live update while rendering without flush
+    writeAll(pipe, makeConstant(1.0f, 512, kTestChannels));
+    const auto out1 = drainSpan(primary->render(256));
+    QCOMPARE(out1.size(), size_t{256});
+    for (float s : out1) {
+        QVERIFY(std::abs(s - 0.5f) < 1e-6f);
+    }
+
+    primary->setReplayGain(0.25f);
+    QCOMPARE(primary->replayGain(), 0.25f);
+    const auto out2 = drainSpan(primary->render(256));
+    QCOMPARE(out2.size(), size_t{256});
+    for (float s : out2) {
+        QVERIFY(std::abs(s - 0.25f) < 1e-6f);
+    }
+
+    // Live update while a staged flush is pending must update the staged flush too
+    std::ignore = primary->stageFlush(0ms, 0.5f);
+    primary->setReplayGain(0.75f);
+    QCOMPARE(primary->replayGain(), 0.75f);
+    // Consuming the staged flush must NOT revert the gain back to 0.5f
+    std::ignore = primary->render(256);
+    QVERIFY(std::abs(primary->replayGain() - 0.75f) < 1e-5f);
 }
 
 QTEST_GUILESS_MAIN(TestVoice)

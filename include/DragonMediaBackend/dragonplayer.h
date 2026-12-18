@@ -9,6 +9,7 @@
 
 #include "dragonaudiooutput.h"
 #include "dragonicymetadata.h"
+#include "dragonreplaygain.h"
 
 #include <QObject>
 #include <QString>
@@ -23,6 +24,7 @@
 
 class DragonAudioOutput;
 class DragonPlayerPrivate;
+class DragonReplayGain;
 
 /*!
  * \class DragonPlayer
@@ -365,6 +367,22 @@ public:
     Q_PROPERTY(DragonAudioOutput *audioOutput READ audioOutput CONSTANT FINAL)
 
     /*!
+     * \qmlproperty DragonReplayGain org.kde.dragonmediabackend::DragonPlayer::replayGain
+     *
+     * The \l DragonReplayGain controlling ReplayGain 2.0 loudness normalization
+     * for this player. Created and owned by the player.
+     */
+
+    /*!
+     * \property DragonPlayer::replayGain
+     *
+     * The \l DragonReplayGain instance controlling ReplayGain 2.0 loudness
+     * normalization for this player. The instance is owned by the player and
+     * constant for its lifetime.
+     */
+    Q_PROPERTY(DragonReplayGain *replayGain READ replayGain CONSTANT FINAL)
+
+    /*!
      * \qmlproperty string org.kde.dragonmediabackend::DragonPlayer::streamName
      *
      * The display name of the audio stream as shown by the audio server
@@ -386,6 +404,12 @@ public:
     [[nodiscard]] DragonAudioOutput *audioOutput() const;
 
     /*!
+     * Returns the \l DragonReplayGain instance controlling ReplayGain 2.0
+     * loudness normalization for this player. The instance is owned by the player.
+     */
+    [[nodiscard]] DragonReplayGain *replayGain() const;
+
+    /*!
      * Returns the display name of the audio stream as shown by the audio
      * server, or an empty string if no custom name has been set.
      */
@@ -397,7 +421,7 @@ public:
     [[nodiscard]] QUrl source() const;
 
     /*!
-     * Returns the fade options that were passed to setSource(const QUrl &, const DragonSourceOptions &)
+     * Returns the playback options that were passed to setSource(const QUrl &, const DragonSourceOptions &)
      * for the current source, or default-constructed options if none were specified.
      */
     [[nodiscard]] DragonSourceOptions sourceOptions() const;
@@ -407,6 +431,13 @@ public:
      * of the current track, or an empty URL if none is set.
      */
     [[nodiscard]] QUrl nextSource() const;
+
+    /*!
+     * Returns the playback options queued for nextSource() via
+     * setNextSource(const QUrl &, const DragonSourceOptions &), or
+     * default-constructed options if none were specified.
+     */
+    [[nodiscard]] DragonSourceOptions nextSourceOptions() const;
 
     /*!
      * Returns the current playback state.
@@ -611,6 +642,13 @@ public Q_SLOTS:
      * finishes, providing a gapless transition.
      */
     void setNextSource(const QUrl &nextSource);
+
+    /*!
+     * Queues \a nextSource to be played when the current source finishes,
+     * applying \a options (such as ReplayGain 2.0 normalization) when the
+     * gapless transition occurs.
+     */
+    void setNextSource(const QUrl &nextSource, const DragonSourceOptions &options);
 
     /*!
      * Sets the display name of the audio stream to \a name, as shown by the

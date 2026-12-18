@@ -8,6 +8,7 @@
 #include "positionestimator.h"
 #include "sink/playbackpipelinefactory.h"
 #include "stream/streamfactory.h"
+#include "voice/replaygain.h"
 #include <dragonaudiooutput.h>
 #include <dragonfftframe.h>
 #include <dragonplayer.h>
@@ -147,7 +148,8 @@ void DragonPlayerPrivate::onPlaybackTrackStarted(std::uint32_t trackId, std::opt
 void DragonPlayerPrivate::applyPendingTrack(const PendingTrack &pending)
 {
     currentSource = pending.url;
-    currentSourceOptions = DragonSourceOptions{};
+    currentSourceOptions = pending.options;
+    applyLiveReplayGain();
     aboutToFinishEmitted = false;
     qCDebug(dragonMediaBackendPlayer) << "applyPendingTrack: reset aboutToFinishEmitted for" << currentSource.toString();
     currentIsLocal = StreamFactory::isLocalSource(currentSource);
@@ -166,6 +168,7 @@ void DragonPlayerPrivate::applyPendingTrack(const PendingTrack &pending)
 
     if (nextSource == currentSource) {
         nextSource.clear();
+        nextSourceOptions = DragonSourceOptions{};
         Q_EMIT q->nextSourceChanged();
     }
 
@@ -229,9 +232,10 @@ bool DragonPlayerPrivate::onPipelineBoundary(PipelineSlot &slot, const DecodePip
         const auto trackId = m_trackSerial.fetch_add(1, std::memory_order_relaxed) + 1;
         {
             std::scoped_lock lock(m_pendingTracksMutex);
-            m_pendingTracks.insert(trackId, PendingTrack{event.url, event.sampleRate, event.channels, event.duration, event.seekable});
+            m_pendingTracks.insert(trackId, PendingTrack{event.url, event.options, event.sampleRate, event.channels, event.duration, event.seekable});
         }
-        if (!sink->boundaryTrackStartForPipe(&slot.audioPipe, trackId, event.sampleRate, event.channels, event.duration, producerEpoch)) {
+        const float replayGainLinear = ReplayGain::computeLinearGain(event.options.replayGain(), replayGain->snapshot());
+        if (!sink->boundaryTrackStartForPipe(&slot.audioPipe, trackId, event.sampleRate, event.channels, event.duration, producerEpoch, replayGainLinear)) {
             std::scoped_lock lock(m_pendingTracksMutex);
             m_pendingTracks.remove(trackId);
             qCWarning(dragonMediaBackendPlayer) << "boundary ring full; the track switch of" << event.url.toString() << "will not be reported at play time";
@@ -506,9 +510,37 @@ PlaybackPipeline *DragonPlayerPrivate::playbackPipeline() const
     return audioOutput ? audioOutput->playbackPipeline() : nullptr;
 }
 
+void DragonPlayerPrivate::applyLiveReplayGain()
+{
+    if (!replayGain) {
+        return;
+    }
+    auto *sink = playbackPipeline();
+    if (!sink) {
+        return;
+    }
+    const auto settings = replayGain->snapshot();
+    sink->setPrimaryReplayGain(ReplayGain::computeLinearGain(currentSourceOptions.replayGain(), settings));
+    sink->setFadingReplayGain(ReplayGain::computeLinearGain(fadingSourceOptions.replayGain(), settings));
+}
+
 void DragonPlayerPrivate::init()
 {
     audioOutput = new DragonAudioOutput(requestedBackend, q);
+    replayGain = new DragonReplayGain(q);
+    connect(replayGain, &DragonReplayGain::modeChanged, this, [this]() {
+        applyLiveReplayGain();
+    });
+    connect(replayGain, &DragonReplayGain::preampDbChanged, this, [this]() {
+        applyLiveReplayGain();
+    });
+    connect(replayGain, &DragonReplayGain::fallbackGainDbChanged, this, [this]() {
+        applyLiveReplayGain();
+    });
+    connect(replayGain, &DragonReplayGain::preventClippingChanged, this, [this]() {
+        applyLiveReplayGain();
+    });
+
     audioOutput->playbackPipeline()->setAudioPipe(&primarySlot().audioPipe);
     const auto initialEpoch = audioOutput->playbackPipeline()->streamEpoch();
     primarySlot().streamEpoch.store(initialEpoch, std::memory_order_release);
@@ -573,12 +605,13 @@ void DragonPlayerPrivate::init()
 
         if (!nextSource.isEmpty()) {
             const QUrl next = nextSource;
+            const DragonSourceOptions nextOpts = nextSourceOptions;
             QMetaObject::invokeMethod(
                 this,
-                [this, next]() {
+                [this, next, nextOpts]() {
                     if (nextSource == next) {
                         qCDebug(dragonMediaBackendPlayer) << "drained with pending nextSource, starting" << next.toString() << "as a regular track";
-                        q->setSource(next);
+                        q->setSource(next, nextOpts);
                         q->play();
                     }
                 },
@@ -734,11 +767,18 @@ DragonPlayer::~DragonPlayer()
     d->stopPipeline();
     delete d->audioOutput;
     d->audioOutput = nullptr;
+    delete d->replayGain;
+    d->replayGain = nullptr;
 }
 
 DragonAudioOutput *DragonPlayer::audioOutput() const
 {
     return d->audioOutput;
+}
+
+DragonReplayGain *DragonPlayer::replayGain() const
+{
+    return d->replayGain;
 }
 
 QString DragonPlayer::streamName() const
@@ -762,6 +802,10 @@ DragonSourceOptions DragonPlayer::sourceOptions() const
 QUrl DragonPlayer::nextSource() const
 {
     return d->nextSource;
+}
+DragonSourceOptions DragonPlayer::nextSourceOptions() const
+{
+    return d->nextSourceOptions;
 }
 DragonPlayer::PlaybackState DragonPlayer::playbackState() const
 {
@@ -907,6 +951,7 @@ void DragonPlayer::setSource(const QUrl &source, const DragonSourceOptions &opti
     const bool wasPlayingOrPaused = wasPlaying || wasPaused;
 
     const auto crossfadeDuration = options.crossfadeDuration();
+    const float replayGain = ReplayGain::computeLinearGain(options.replayGain(), d->replayGain->snapshot());
     const bool isCrossfadeRunning = sink && sink->isCrossfading();
     const bool shouldCrossfade = !isCrossfadeRunning && wasPlaying && sink && sink->isDeviceOpen() && !source.isEmpty() && (crossfadeDuration > 0ms);
 
@@ -916,6 +961,7 @@ void DragonPlayer::setSource(const QUrl &source, const DragonSourceOptions &opti
     }
 
     if (shouldCrossfade) {
+        d->fadingSourceOptions = d->currentSourceOptions;
         // Rotate the 2 slots so the outgoing primary becomes the fading slot and the idle slot becomes the new primary slot.
         auto &outgoing = d->primarySlot();
         auto &incoming = d->fadingSlot();
@@ -929,7 +975,7 @@ void DragonPlayer::setSource(const QUrl &source, const DragonSourceOptions &opti
 
         std::ignore = d->rotateSlots();
 
-        const auto epoch = sink->armCrossfade(&outgoing.audioPipe, &incoming.audioPipe, crossfadeDuration, crossfadeDuration);
+        const auto epoch = sink->armCrossfade(&outgoing.audioPipe, &incoming.audioPipe, crossfadeDuration, crossfadeDuration, replayGain);
         incoming.streamEpoch.store(epoch, std::memory_order_release);
         incoming.producerStreamEpoch.store(epoch, std::memory_order_release);
 
@@ -937,6 +983,7 @@ void DragonPlayer::setSource(const QUrl &source, const DragonSourceOptions &opti
         // it keeps decoding until natural EOF or fadingVoiceEndedCallback stops it.
         outgoing.decodePipeline.clearNextSource();
     } else {
+        d->fadingSourceOptions = DragonSourceOptions{};
         for (auto &slot : d->m_slots) {
             d->invalidateSlotContent(slot);
             slot.decodePipeline.stopSession();
@@ -953,7 +1000,7 @@ void DragonPlayer::setSource(const QUrl &source, const DragonSourceOptions &opti
         if (sink && !source.isEmpty()) {
             const auto fadeIn = isCrossfadeRunning ? 0ms : crossfadeDuration;
             auto *newPrimaryPipe = &d->primarySlot().audioPipe;
-            const auto epoch = sink->setPositionOffset(0ms, newPrimaryPipe, fadeIn);
+            const auto epoch = sink->setPositionOffset(0ms, newPrimaryPipe, fadeIn, replayGain);
             d->primarySlot().streamEpoch.store(epoch, std::memory_order_release);
             d->primarySlot().producerStreamEpoch.store(epoch, std::memory_order_release);
             for (auto &slot : d->m_slots) {
@@ -990,6 +1037,7 @@ void DragonPlayer::setSource(const QUrl &source, const DragonSourceOptions &opti
     d->aboutToFinishEmitted = false;
     d->primarySlot().decodePipeline.clearNextSource();
     d->nextSource.clear();
+    d->nextSourceOptions = DragonSourceOptions{};
     d->currentSampleRate = 0;
     d->currentChannels = 0;
     d->currentBufferProgress = 0.0;
@@ -1059,11 +1107,17 @@ void DragonPlayer::setSource(const QUrl &source, const DragonSourceOptions &opti
 
 void DragonPlayer::setNextSource(const QUrl &nextSource)
 {
+    setNextSource(nextSource, DragonSourceOptions{});
+}
+
+void DragonPlayer::setNextSource(const QUrl &nextSource, const DragonSourceOptions &options)
+{
     qCDebug(dragonMediaBackendPlayer) << "setNextSource(" << nextSource.toString() << ")";
     d->nextSource = nextSource;
+    d->nextSourceOptions = options;
     Q_EMIT nextSourceChanged();
 
-    d->decodePipeline().setNextSource(nextSource);
+    d->decodePipeline().setNextSource(nextSource, options);
 }
 
 void DragonPlayer::setStreamName(const QString &name)
@@ -1079,7 +1133,7 @@ void DragonPlayer::setStreamName(const QString &name)
     }
 }
 
-void DragonPlayerPrivate::resolvePendingTrackForSeek()
+std::optional<DragonSourceOptions> DragonPlayerPrivate::resolvePendingTrackForSeek()
 {
     // A promoted track is queued but not yet audible: the decoder is already
     // on it while the player still reports the old track. The seek's flush
@@ -1090,7 +1144,7 @@ void DragonPlayerPrivate::resolvePendingTrackForSeek()
     {
         std::scoped_lock lock(m_pendingTracksMutex);
         if (m_pendingTracks.isEmpty()) {
-            return;
+            return std::nullopt;
         }
         // Entries are inserted in promotion order (increasing trackId); the
         // highest one is the track the decoder is on. The audible tail is
@@ -1104,6 +1158,7 @@ void DragonPlayerPrivate::resolvePendingTrackForSeek()
     }
     qCDebug(dragonMediaBackendPlayer) << "resolving pending track switch at seek time:" << resolved->url.toString();
     applyPendingTrack(*resolved);
+    return resolved->options;
 }
 
 void DragonPlayer::setPosition(std::chrono::milliseconds position)
@@ -1132,7 +1187,9 @@ void DragonPlayer::setPosition(std::chrono::milliseconds position)
     d->decodePipeline().requestSeek(position);
     d->primarySlot().audioPipe.setProducerDone(false);
 
-    d->resolvePendingTrackForSeek();
+    const std::optional<DragonSourceOptions> resolvedOptions = d->resolvePendingTrackForSeek();
+    const std::optional<float> resolvedReplayGain =
+        resolvedOptions ? std::optional<float>{ReplayGain::computeLinearGain(resolvedOptions->replayGain(), d->replayGain->snapshot())} : std::nullopt;
 
     // The pending switch may have changed the reported track (and with it
     // the duration the position must be clamped against).
@@ -1162,7 +1219,7 @@ void DragonPlayer::setPosition(std::chrono::milliseconds position)
         // sink) or run synchronously (paused/closed sink). It abandons any
         // active fade, drains the old samples, publishes the new stream under
         // the returned epoch, and reopens the gate.
-        const auto epoch = d->audioOutput->playbackPipeline()->setPositionOffset(position);
+        const auto epoch = d->audioOutput->playbackPipeline()->setPositionOffset(position, nullptr, 0ms, resolvedReplayGain);
         d->primarySlot().streamEpoch.store(epoch, std::memory_order_release);
         d->audioOutput->playbackPipeline()->clearStream();
     }
@@ -1239,7 +1296,9 @@ void DragonPlayer::play()
         qCDebug(dragonMediaBackendPlayer) << "play() status is EndOfMedia, reloading source";
         d->playRequestedReload = true;
         d->requestedPlaybackState = PlaybackState::PlayingState;
-        setSource(d->currentSource);
+        DragonSourceOptions reloadOptions = d->currentSourceOptions;
+        reloadOptions.setCrossfadeDuration(0ms);
+        setSource(d->currentSource, reloadOptions);
         return;
     }
 
@@ -1247,7 +1306,9 @@ void DragonPlayer::play()
         qCDebug(dragonMediaBackendPlayer) << "play() decoder not active, restarting decode pipeline";
         d->playRequestedReload = true;
         d->requestedPlaybackState = PlaybackState::PlayingState;
-        setSource(d->currentSource);
+        DragonSourceOptions reloadOptions = d->currentSourceOptions;
+        reloadOptions.setCrossfadeDuration(0ms);
+        setSource(d->currentSource, reloadOptions);
         return;
     }
 
@@ -1314,6 +1375,7 @@ void DragonPlayer::stop()
 
     if (!d->nextSource.isEmpty()) {
         d->nextSource.clear();
+        d->nextSourceOptions = DragonSourceOptions{};
         qCDebug(dragonMediaBackendPlayer) << "stop(): disarming next source";
         Q_EMIT nextSourceChanged();
         d->decodePipeline().setNextSource(QUrl());

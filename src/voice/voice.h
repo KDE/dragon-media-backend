@@ -6,11 +6,13 @@
 #pragma once
 
 #include "dragonmediabackend_private_export.h"
+#include "pcmprocessor.h"
 #include "sink/audiosink.h"
 #include "sink/streamclock.h"
 #include "stagedflush.h"
 #include "voicechannel.h"
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -113,6 +115,13 @@ public:
     void setPendingFadeIn(std::chrono::milliseconds duration) noexcept;
     [[nodiscard]] std::chrono::milliseconds pendingFadeIn() const noexcept;
 
+    // Quiesced ReplayGain initialization (before the backend stream opens).
+    void setInitialReplayGain(float linearGain) noexcept;
+    // Live ReplayGain update from the Qt main thread (lock-free, updates any
+    // pending staged flush as well as the active PcmProcessor).
+    void setReplayGain(float linearGain) noexcept;
+    [[nodiscard]] float replayGain() const noexcept;
+
     // --- Format and backend stream (Qt main thread) ---
 
     // Set the native format and prepare for (re)opening the stream: clock
@@ -142,18 +151,18 @@ public:
 
     // --- Flush (seek) on the primary voice ---
 
-    [[nodiscard]] std::uint64_t stageFlush(std::chrono::milliseconds fadeIn);
+    [[nodiscard]] std::uint64_t stageFlush(std::chrono::milliseconds fadeIn, std::optional<float> replayGain = std::nullopt);
     // Execute the same flush synchronously with the callback quiesced
     // (paused or closed stream). Returns the reserved epoch.
-    [[nodiscard]] std::uint64_t runFlushQuiesced(std::chrono::milliseconds fadeIn);
+    [[nodiscard]] std::uint64_t runFlushQuiesced(std::chrono::milliseconds fadeIn, std::optional<float> replayGain = std::nullopt);
     // True while a staged flush has not been consumed by the render callback.
     [[nodiscard]] bool isFlushPending() const noexcept;
 
     // Quiesced teardown reset (after closeStream()): discard any staged
-    // flush, clear the fade-in, and fully reset the stream clock (which
-    // un-sticks a stale Claimed/Emitted EOS while preserving the producer
-    // epoch and sample counters for diagnostics). The voice keeps its pipe,
-    // format and generation for the next stream.
+    // flush, clear the fade-in, reset PCM processing, and fully reset the
+    // stream clock (which un-sticks a stale Claimed/Emitted EOS while
+    // preserving the producer epoch and sample counters for diagnostics). The
+    // voice keeps its pipe, format and generation for the next stream.
     void resetForTeardown();
 
     // --- Crossfade (Qt main thread) ---
@@ -205,9 +214,14 @@ private:
         bool incomingHasFadeIn = false;
     };
 
+    struct GainChange {
+        std::size_t overshoot = 0;
+        float replayGain = 1.0f;
+    };
+
     void consumePendingFlush(bool applyFadeIn = true);
     void consumeFadeOutRequest();
-    void consumeFlushBody(std::uint64_t epoch, std::chrono::milliseconds fadeIn, bool applyFadeIn);
+    void consumeFlushBody(std::uint64_t epoch, std::chrono::milliseconds fadeIn, std::optional<float> replayGain, bool applyFadeIn);
     [[nodiscard]] bool crossfadeHoldForSlowLoad() const noexcept;
     void noteUnderrunIfUnexpected();
     void checkFadingFinished();
@@ -222,6 +236,7 @@ private:
     // quiesced) before the channel and the clock it renders against.
     StreamClock m_clock;
     VoiceChannel m_channel;
+    PcmProcessor m_pcmProcessor;
     std::unique_ptr<AudioSinkStream> m_stream;
 
     std::atomic<std::uint64_t> m_generation;
@@ -247,6 +262,12 @@ private:
 
     std::atomic<Pipe<PcmBlock> *> m_fftPipe{nullptr};
     std::atomic<int> m_fftWriters{0};
+
+    // Audio-thread-confined scratch buffer for sample-accurate ReplayGain
+    // changes crossed mid-quantum during advanceBoundariesAfterRead().
+    std::array<GainChange, BoundaryRing::kCapacity> m_crossedGains{};
+    std::size_t m_crossedGainCount = 0;
+    bool m_collectingCrossedGains = false;
 
     std::vector<float> m_renderBuffer;
 };

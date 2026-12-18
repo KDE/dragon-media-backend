@@ -17,7 +17,9 @@
 #include <DragonPlayer>
 #include <DragonSpectrumAnalyzer>
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <utility>
 
 #include <QApplication>
@@ -37,6 +39,7 @@
 #include <QMouseEvent>
 #include <QPushButton>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QSlider>
 #include <QStatusBar>
 #include <QStyle>
@@ -66,6 +69,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_spectrumAnalyzer = new DragonSpectrumAnalyzer(m_player, this);
     m_spectrumAnalyzer->setChannelMode(DragonSpectrumAnalyzer::ChannelMode::Stereo);
     setupUi();
+    loadReplayGainSettings();
     connectPlayer();
 }
 
@@ -184,6 +188,18 @@ void MainWindow::setupUi()
     hCrossfadeLayout->addStretch();
     vLayout->addLayout(hCrossfadeLayout);
 
+    auto *hReplayGainLayout = new QHBoxLayout();
+    m_replayGainCheckBox = new QCheckBox(i18n("ReplayGain"), this);
+    m_replayGainCheckBox->setToolTip(i18n("Enable ReplayGain loudness normalization"));
+    m_replayGainSettingsButton = new QPushButton(i18n("ReplayGain Settings…"), this);
+    m_replayGainSettingsButton->setToolTip(i18n("Configure ReplayGain mode, pre-amp, fallback gain, and clipping prevention"));
+    connect(m_replayGainCheckBox, &QCheckBox::toggled, this, &MainWindow::toggleReplayGain);
+    connect(m_replayGainSettingsButton, &QPushButton::clicked, this, &MainWindow::openReplayGainSettings);
+    hReplayGainLayout->addWidget(m_replayGainCheckBox);
+    hReplayGainLayout->addWidget(m_replayGainSettingsButton);
+    hReplayGainLayout->addStretch();
+    vLayout->addLayout(hReplayGainLayout);
+
     auto *visualizerLabel = new QLabel(i18n("Visualizer"), this);
     visualizerLabel->setStyleSheet(u"font-weight: bold;"_s);
     vLayout->addWidget(visualizerLabel);
@@ -234,6 +250,10 @@ void MainWindow::setupUi()
 
     m_statusLabel = new QLabel(i18n("Ready"), this);
     statusBar()->addWidget(m_statusLabel, 1);
+
+    m_replayGainStatusLabel = new QLabel(this);
+    m_replayGainStatusLabel->setVisible(false);
+    statusBar()->addPermanentWidget(m_replayGainStatusLabel);
 
     m_sdlµsDiagLabel = new QLCDNumber(5, this);
     m_sdlµsDiagLabel->setSegmentStyle(QLCDNumber::Flat);
@@ -312,13 +332,25 @@ void MainWindow::connectPlayer()
     m_playerConnections << connect(m_playlist, &DragonPlaylist::tracksChanged, this, [this]() {
         m_playlistWidget->clear();
         for (int i = 0; i < m_playlist->count(); ++i) {
-            m_playlistWidget->addItem(entryLabel(i));
+            auto *item = new QListWidgetItem(entryLabel(i), m_playlistWidget);
+            item->setToolTip(entryToolTip(i));
         }
+        updatePlaylistCurrentIndex(m_playlist->currentIndex());
     });
 
     m_playerConnections << connect(m_playlist, &DragonPlaylist::entryMetadataChanged, this, &MainWindow::updateEntryMetadata);
 
     m_playerConnections << connect(m_playlist, &DragonPlaylist::currentIndexChanged, this, &MainWindow::updatePlaylistCurrentIndex);
+
+    auto onReplayGainChanged = [this]() {
+        updateReplayGainUi();
+        updateReplayGainStatus();
+        refreshPlaylistItems();
+    };
+    m_playerConnections << connect(m_player->replayGain(), &DragonReplayGain::modeChanged, this, onReplayGainChanged);
+    m_playerConnections << connect(m_player->replayGain(), &DragonReplayGain::preampDbChanged, this, onReplayGainChanged);
+    m_playerConnections << connect(m_player->replayGain(), &DragonReplayGain::fallbackGainDbChanged, this, onReplayGainChanged);
+    m_playerConnections << connect(m_player->replayGain(), &DragonReplayGain::preventClippingChanged, this, onReplayGainChanged);
 
     m_playerConnections << connect(m_gaplessAction, &QAction::toggled, m_playlist, &DragonPlaylist::setGaplessEnabled);
 
@@ -370,8 +402,10 @@ void MainWindow::connectPlayer()
             m_statusLabel->setText(i18n("Error: %1").arg(static_cast<int>(error)));
     });
 
+    m_playerConnections << connect(m_player, &DragonPlayer::sourceChanged, this, &MainWindow::updateReplayGainStatus);
     m_playerConnections << connect(m_player, &DragonPlayer::trackChanged, this, [this]() {
         m_statusLabel->setText(i18n("Playing (seamless transition)"));
+        updateReplayGainStatus();
     });
 
     m_playerConnections << connect(m_spectrumAnalyzer, &DragonSpectrumAnalyzer::frameReady, this, &MainWindow::updateFftFrame);
@@ -386,7 +420,7 @@ void MainWindow::changeAudioSink(int index)
 {
     auto sink = static_cast<DragonAudioOutput::Backend>(m_sinkComboBox->itemData(index).toInt());
 
-    QList<QUrl> currentTracks = m_playlist->tracks();
+    const QList<DragonPlaylist::Entry> currentEntries = m_playlist->entries();
     int currentIndex = m_playlist->currentIndex();
     qint64 currentPosition = 0;
     if (const auto pos = m_player->position(); pos >= std::chrono::milliseconds{0}) {
@@ -396,6 +430,7 @@ void MainWindow::changeAudioSink(int index)
     qreal currentVolume = m_player->audioOutput()->volume();
     bool gaplessEnabled = m_playlist->gaplessEnabled();
     const auto crossfadeDuration = m_playlist->crossfadeDuration();
+    const ReplayGainSettings replayGainSettings = currentReplayGainSettings();
     auto fftMode = m_spectrumAnalyzer->mode();
     auto fftChannelMode = m_spectrumAnalyzer->channelMode();
     auto fftRate = m_spectrumAnalyzer->frameRate();
@@ -418,6 +453,7 @@ void MainWindow::changeAudioSink(int index)
 
     m_playlist->setGaplessEnabled(gaplessEnabled);
     m_playlist->setCrossfadeDuration(crossfadeDuration);
+    applyReplayGainSettings(replayGainSettings);
     m_player->audioOutput()->setVolume(currentVolume);
     m_spectrumAnalyzer->setMode(fftMode);
     m_spectrumAnalyzer->setChannelMode(fftChannelMode);
@@ -425,14 +461,15 @@ void MainWindow::changeAudioSink(int index)
 
     connectPlayer();
 
-    if (!currentTracks.isEmpty()) {
-        m_playlist->addTracks(currentTracks);
+    if (!currentEntries.isEmpty()) {
+        m_playlist->addEntries(currentEntries);
         m_playlist->setCurrentIndex(currentIndex);
         m_player->setPosition(std::chrono::milliseconds{currentPosition});
         if (isPlaying) {
             m_player->play();
         }
     }
+    updateReplayGainStatus();
 }
 
 void MainWindow::openFile()
@@ -441,7 +478,7 @@ void MainWindow::openFile()
     const QUrl lastDir = settings.value("lastOpenDirUrl"_L1, QUrl::fromLocalFile(QDir::homePath())).toUrl();
 
     const QUrl url =
-        QFileDialog::getOpenFileUrl(this, i18n("Open Audio File"), lastDir, i18n("Audio Files (*.mp3 *.wav *.ogg *.flac *.aac *.m4a);;All Files (*)"));
+        QFileDialog::getOpenFileUrl(this, i18n("Open Audio File"), lastDir, i18n("Audio Files (*.mp3 *.wav *.ogg *.opus *.flac *.aac *.m4a);;All Files (*)"));
 
     if (url.isValid() && !url.isEmpty()) {
         m_playlist->clear();
@@ -455,8 +492,10 @@ void MainWindow::openMultipleFiles()
     QSettings settings;
     const QString lastDir = settings.value("lastOpenDir"_L1, QDir::homePath()).toString();
 
-    const QStringList files =
-        QFileDialog::getOpenFileNames(this, i18n("Open Audio Files"), lastDir, i18n("Audio Files (*.mp3 *.wav *.ogg *.flac *.aac *.m4a);;All Files (*)"));
+    const QStringList files = QFileDialog::getOpenFileNames(this,
+                                                            i18n("Open Audio Files"),
+                                                            lastDir,
+                                                            i18n("Audio Files (*.mp3 *.wav *.ogg *.opus *.flac *.aac *.m4a);;All Files (*)"));
 
     if (!files.isEmpty()) {
         QList<QUrl> urls;
@@ -796,7 +835,238 @@ void MainWindow::updateEntryMetadata(int index)
 {
     if (auto *item = m_playlistWidget->item(index)) {
         item->setText(entryLabel(index));
+        item->setToolTip(entryToolTip(index));
     }
+}
+
+void MainWindow::refreshPlaylistItems()
+{
+    for (int i = 0; i < m_playlistWidget->count(); ++i) {
+        updateEntryMetadata(i);
+    }
+}
+
+ReplayGainSettings MainWindow::currentReplayGainSettings() const
+{
+    ReplayGainSettings settings;
+    if (m_player && m_player->replayGain()) {
+        const auto *rg = m_player->replayGain();
+        settings.mode = rg->mode();
+        settings.preampDb = rg->preampDb();
+        settings.fallbackGainDb = rg->fallbackGainDb();
+        settings.preventClipping = rg->preventClipping();
+    }
+    return settings;
+}
+
+void MainWindow::applyReplayGainSettings(const ReplayGainSettings &settings)
+{
+    if (!m_player || !m_player->replayGain()) {
+        return;
+    }
+    auto *rg = m_player->replayGain();
+    rg->setMode(settings.mode);
+    rg->setPreampDb(settings.preampDb);
+    rg->setFallbackGainDb(settings.fallbackGainDb);
+    rg->setPreventClipping(settings.preventClipping);
+}
+
+void MainWindow::toggleReplayGain(bool enabled)
+{
+    ReplayGainSettings settings = currentReplayGainSettings();
+    if (enabled) {
+        settings.mode = m_lastActiveReplayGainMode;
+    } else {
+        if (settings.mode != DragonReplayGain::Mode::Off) {
+            m_lastActiveReplayGainMode = settings.mode;
+        }
+        settings.mode = DragonReplayGain::Mode::Off;
+    }
+    applyReplayGainSettings(settings);
+    saveReplayGainSettings(settings);
+}
+
+void MainWindow::openReplayGainSettings()
+{
+    const ReplayGainSettings previousSettings = currentReplayGainSettings();
+    ReplayGainDialog dialog(previousSettings, this);
+    connect(&dialog, &ReplayGainDialog::settingsChanged, this, [this](const ReplayGainSettings &liveSettings) {
+        applyReplayGainSettings(liveSettings);
+    });
+    if (dialog.exec() != QDialog::Accepted) {
+        applyReplayGainSettings(previousSettings);
+        return;
+    }
+
+    const ReplayGainSettings newSettings = dialog.settings();
+    if (newSettings.mode != DragonReplayGain::Mode::Off) {
+        m_lastActiveReplayGainMode = newSettings.mode;
+    }
+    applyReplayGainSettings(newSettings);
+    saveReplayGainSettings(newSettings);
+    updateReplayGainUi();
+}
+
+void MainWindow::loadReplayGainSettings()
+{
+    QSettings settings;
+    const int savedMode = settings.value("replayGain/mode"_L1, static_cast<int>(DragonReplayGain::Mode::Off)).toInt();
+    const int savedLastActive = settings.value("replayGain/lastActiveMode"_L1, static_cast<int>(DragonReplayGain::Mode::Track)).toInt();
+
+    auto toMode = [](int v, DragonReplayGain::Mode fallback) {
+        switch (static_cast<DragonReplayGain::Mode>(v)) {
+        case DragonReplayGain::Mode::Off:
+        case DragonReplayGain::Mode::Track:
+        case DragonReplayGain::Mode::Album:
+            return static_cast<DragonReplayGain::Mode>(v);
+        }
+        return fallback;
+    };
+
+    const auto lastActive = toMode(savedLastActive, DragonReplayGain::Mode::Track);
+    m_lastActiveReplayGainMode = (lastActive == DragonReplayGain::Mode::Off) ? DragonReplayGain::Mode::Track : lastActive;
+
+    ReplayGainSettings rg;
+    rg.mode = toMode(savedMode, DragonReplayGain::Mode::Off);
+    if (rg.mode != DragonReplayGain::Mode::Off) {
+        m_lastActiveReplayGainMode = rg.mode;
+    }
+    rg.preampDb = settings.value("replayGain/preampDb"_L1, 0.0).toDouble();
+    rg.fallbackGainDb = settings.value("replayGain/fallbackGainDb"_L1, 0.0).toDouble();
+    rg.preventClipping = settings.value("replayGain/preventClipping"_L1, true).toBool();
+
+    applyReplayGainSettings(rg);
+    updateReplayGainUi();
+    updateReplayGainStatus();
+}
+
+void MainWindow::saveReplayGainSettings(const ReplayGainSettings &rg) const
+{
+    QSettings settings;
+    settings.setValue("replayGain/mode"_L1, static_cast<int>(rg.mode));
+    settings.setValue("replayGain/lastActiveMode"_L1, static_cast<int>(m_lastActiveReplayGainMode));
+    settings.setValue("replayGain/preampDb"_L1, rg.preampDb);
+    settings.setValue("replayGain/fallbackGainDb"_L1, rg.fallbackGainDb);
+    settings.setValue("replayGain/preventClipping"_L1, rg.preventClipping);
+}
+
+void MainWindow::updateReplayGainUi()
+{
+    const ReplayGainSettings rg = currentReplayGainSettings();
+    const bool enabled = rg.mode != DragonReplayGain::Mode::Off;
+
+    const QSignalBlocker blocker(m_replayGainCheckBox);
+    m_replayGainCheckBox->setChecked(enabled);
+    switch (rg.mode) {
+    case DragonReplayGain::Mode::Off:
+        m_replayGainCheckBox->setText(i18n("ReplayGain"));
+        break;
+    case DragonReplayGain::Mode::Track:
+        m_replayGainCheckBox->setText(i18n("ReplayGain (Track)"));
+        break;
+    case DragonReplayGain::Mode::Album:
+        m_replayGainCheckBox->setText(i18n("ReplayGain (Album)"));
+        break;
+    }
+}
+
+void MainWindow::updateReplayGainStatus()
+{
+    if (!m_player || !m_player->source().isValid()) {
+        m_replayGainStatusLabel->setVisible(false);
+        return;
+    }
+
+    const ReplayGainSettings rg = currentReplayGainSettings();
+    if (rg.mode == DragonReplayGain::Mode::Off) {
+        m_replayGainStatusLabel->setVisible(false);
+        return;
+    }
+
+    const DragonReplayGainTags tags = m_player->sourceOptions().replayGain();
+    const auto trackGain = tags.trackGainDb();
+    const auto trackPeak = tags.trackPeak();
+    const auto albumGain = tags.albumGainDb();
+    const auto albumPeak = tags.albumPeak();
+
+    std::optional<double> selectedGainDb;
+    std::optional<double> selectedPeak;
+    QString sourceKind;
+
+    if (rg.mode == DragonReplayGain::Mode::Track) {
+        if (trackGain) {
+            selectedGainDb = trackGain;
+            selectedPeak = trackPeak;
+            sourceKind = i18n("Track");
+        } else if (albumGain) {
+            selectedGainDb = albumGain;
+            selectedPeak = albumPeak ? albumPeak : trackPeak;
+            sourceKind = i18n("Album");
+        } else {
+            selectedPeak = trackPeak;
+            sourceKind = i18n("Fallback");
+        }
+    } else {
+        if (albumGain) {
+            selectedGainDb = albumGain;
+            selectedPeak = albumPeak ? albumPeak : trackPeak;
+            sourceKind = i18n("Album");
+        } else if (trackGain) {
+            selectedGainDb = trackGain;
+            selectedPeak = trackPeak;
+            sourceKind = i18n("Track");
+        } else {
+            selectedPeak = trackPeak;
+            sourceKind = i18n("Fallback");
+        }
+    }
+
+    double totalGainDb = 0.0;
+    if (selectedGainDb) {
+        const double preampDb = std::isfinite(rg.preampDb) ? rg.preampDb : 0.0;
+        totalGainDb = *selectedGainDb + preampDb;
+    } else {
+        totalGainDb = std::isfinite(rg.fallbackGainDb) ? rg.fallbackGainDb : 0.0;
+    }
+
+    totalGainDb = std::clamp(totalGainDb, -60.0, 60.0);
+    double linearGain = std::pow(10.0, totalGainDb / 20.0);
+    bool clipped = false;
+
+    if (rg.preventClipping && selectedPeak && std::isfinite(*selectedPeak) && *selectedPeak > 0.0) {
+        if (linearGain * (*selectedPeak) > 1.0) {
+            linearGain = 1.0 / (*selectedPeak);
+            totalGainDb = 20.0 * std::log10(linearGain);
+            clipped = true;
+        }
+    }
+
+    auto formatDb = [](double db) {
+        const QString sign = db > 0.0 ? u"+"_s : QString{};
+        return u"%1%2 dB"_s.arg(sign, QString::number(db, 'f', 1));
+    };
+
+    if (clipped) {
+        m_replayGainStatusLabel->setText(i18n("RG: %1 (%2, clipped)", formatDb(totalGainDb), sourceKind));
+    } else {
+        m_replayGainStatusLabel->setText(i18n("RG: %1 (%2)", formatDb(totalGainDb), sourceKind));
+    }
+
+    QStringList tipLines;
+    if (selectedGainDb) {
+        tipLines << i18n("Tag gain (%1): %2", sourceKind, formatDb(*selectedGainDb));
+        tipLines << i18n("Pre-amp: %1", formatDb(rg.preampDb));
+    } else {
+        tipLines << i18n("No ReplayGain tag; fallback gain: %1", formatDb(rg.fallbackGainDb));
+    }
+    if (selectedPeak) {
+        tipLines << i18n("Peak: %1", QString::number(*selectedPeak, 'f', 6));
+    }
+    if (clipped) {
+        tipLines << i18n("Capped by clipping prevention to %1", formatDb(totalGainDb));
+    }
+    m_replayGainStatusLabel->setToolTip(tipLines.join(QLatin1Char('\n')));
+    m_replayGainStatusLabel->setVisible(true);
 }
 
 QString MainWindow::entryLabel(int index) const
@@ -808,10 +1078,72 @@ QString MainWindow::entryLabel(int index) const
         label += entry.artist + u" - "_s;
     }
     label += entry.title.isEmpty() ? entry.url.toString() : entry.title;
+    if (!entry.album.isEmpty()) {
+        label += u" [%1]"_s.arg(entry.album);
+    }
     if (entry.duration > std::chrono::milliseconds{0}) {
         label += u" ("_s + formatTime(entry.duration) + u')';
     }
+
+    const auto mode = currentReplayGainSettings().mode;
+    const auto trackGain = entry.replayGain.trackGainDb();
+    const auto albumGain = entry.replayGain.albumGainDb();
+    const std::optional<double> shownGain = (mode == DragonReplayGain::Mode::Album) ? (albumGain ? albumGain : trackGain) : (trackGain ? trackGain : albumGain);
+    if (shownGain) {
+        const QString sign = *shownGain > 0.0 ? u"+"_s : QString{};
+        label += u" [RG %1%2 dB]"_s.arg(sign, QString::number(*shownGain, 'f', 1));
+    }
     return label;
+}
+
+QString MainWindow::entryToolTip(int index) const
+{
+    const DragonPlaylist::Entry entry = m_playlist->entryAt(index);
+    QStringList lines;
+    if (!entry.title.isEmpty()) {
+        lines << i18n("Title: %1", entry.title);
+    }
+    if (!entry.artist.isEmpty()) {
+        lines << i18n("Artist: %1", entry.artist);
+    }
+    if (!entry.album.isEmpty()) {
+        lines << i18n("Album: %1", entry.album);
+    }
+    if (entry.duration > std::chrono::milliseconds{0}) {
+        lines << i18n("Duration: %1", formatTime(entry.duration));
+    }
+    auto formatGain = [](double db) {
+        const QString sign = db > 0.0 ? u"+"_s : QString{};
+        return i18n("%1%2 dB", sign, QString::number(db, 'f', 2));
+    };
+    const auto trackGain = entry.replayGain.trackGainDb();
+    const auto trackPeak = entry.replayGain.trackPeak();
+    const auto albumGain = entry.replayGain.albumGainDb();
+    const auto albumPeak = entry.replayGain.albumPeak();
+    if (trackGain || trackPeak) {
+        QStringList parts;
+        if (trackGain) {
+            parts << i18n("gain %1", formatGain(*trackGain));
+        }
+        if (trackPeak) {
+            parts << i18n("peak %1", QString::number(*trackPeak, 'f', 6));
+        }
+        lines << i18n("Track ReplayGain: %1", parts.join(u", "_s));
+    }
+    if (albumGain || albumPeak) {
+        QStringList parts;
+        if (albumGain) {
+            parts << i18n("gain %1", formatGain(*albumGain));
+        }
+        if (albumPeak) {
+            parts << i18n("peak %1", QString::number(*albumPeak, 'f', 6));
+        }
+        lines << i18n("Album ReplayGain: %1", parts.join(u", "_s));
+    }
+    if (!trackGain && !albumGain) {
+        lines << i18n("ReplayGain: none");
+    }
+    return lines.join(QLatin1Char('\n'));
 }
 
 QString MainWindow::formatTime(std::chrono::milliseconds position)

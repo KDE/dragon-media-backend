@@ -280,7 +280,10 @@ void PlaybackPipeline::clearFftPipe(const Pipe<PcmBlock> *pipe)
     }
 }
 
-std::uint64_t PlaybackPipeline::setPositionOffset(std::chrono::milliseconds offset, Pipe<float> *primaryPipe, std::chrono::milliseconds fadeInDuration)
+std::uint64_t PlaybackPipeline::setPositionOffset(std::chrono::milliseconds offset,
+                                                  Pipe<float> *primaryPipe,
+                                                  std::chrono::milliseconds fadeInDuration,
+                                                  std::optional<float> replayGain)
 {
     if (!m_primary) {
         return 0;
@@ -295,7 +298,7 @@ std::uint64_t PlaybackPipeline::setPositionOffset(std::chrono::milliseconds offs
     // replacement pending voice around the new pipe. Its stream is opened
     // once the current format is known.
     if (primaryPipe != nullptr && primaryPipe != m_primary->pipe()) {
-        return replacePrimaryVoice(primaryPipe, offset, fadeInDuration);
+        return replacePrimaryVoice(primaryPipe, offset, fadeInDuration, replayGain);
     }
 
     Voice &primary = *m_primary;
@@ -306,11 +309,11 @@ std::uint64_t PlaybackPipeline::setPositionOffset(std::chrono::milliseconds offs
         // (or the voice is already poisoned), treat it as a hard switch so
         // runFlushQuiesced() never mutates state under a stuck callback.
         if (!primary.closeStream()) {
-            return replacePrimaryVoice(primary.pipe(), offset, fadeInDuration);
+            return replacePrimaryVoice(primary.pipe(), offset, fadeInDuration, replayGain);
         }
         primary.clock().setPositionOffset(offset);
         primary.setPendingFadeIn(fadeInDuration);
-        return primary.runFlushQuiesced(fadeInDuration);
+        return primary.runFlushQuiesced(fadeInDuration, replayGain);
     }
 
     primary.clock().setPositionOffset(offset);
@@ -319,17 +322,32 @@ std::uint64_t PlaybackPipeline::setPositionOffset(std::chrono::milliseconds offs
     // Deferred flush: consumed by the next render callback. The epoch is
     // minted at staging, and the producers stay gated until the flush
     // publishes the new stream under it.
-    return primary.stageFlush(fadeInDuration);
+    return primary.stageFlush(fadeInDuration, replayGain);
+}
+
+void PlaybackPipeline::setPrimaryReplayGain(float linearGain) noexcept
+{
+    if (m_primary) {
+        m_primary->setReplayGain(linearGain);
+    }
+}
+
+void PlaybackPipeline::setFadingReplayGain(float linearGain) noexcept
+{
+    if (m_fading) {
+        m_fading->setReplayGain(linearGain);
+    }
 }
 
 std::uint64_t PlaybackPipeline::armCrossfade(Pipe<float> *fadingPipe,
                                              Pipe<float> *newPrimaryPipe,
                                              std::chrono::milliseconds fadeOutDuration,
-                                             std::chrono::milliseconds fadeInDuration)
+                                             std::chrono::milliseconds fadeInDuration,
+                                             float incomingReplayGain)
 {
     if (m_primary == nullptr || m_primary->isPoisoned() || newPrimaryPipe == nullptr || m_primary->pipe() == newPrimaryPipe
         || (fadingPipe != nullptr && fadingPipe != m_primary->pipe())) {
-        return setPositionOffset(std::chrono::milliseconds{0}, newPrimaryPipe, fadeInDuration);
+        return setPositionOffset(std::chrono::milliseconds{0}, newPrimaryPipe, fadeInDuration, incomingReplayGain);
     }
     if (m_fading) {
         // Production never reaches this: the player hard-switches when a
@@ -339,6 +357,7 @@ std::uint64_t PlaybackPipeline::armCrossfade(Pipe<float> *fadingPipe,
 
     auto incoming = makeVoice(newPrimaryPipe);
     incoming->setPendingFadeIn(fadeInDuration);
+    incoming->setInitialReplayGain(incomingReplayGain);
     // Publish the initial clock state synchronously (quiesced initialization,
     // not an audio-thread latch): the gate is open afterwards, so the decoder
     // may fill the incoming pipe while loading completes. No backend stream
@@ -522,7 +541,10 @@ void PlaybackPipeline::dropVoice(std::unique_ptr<Voice> voice)
     voice.reset();
 }
 
-std::uint64_t PlaybackPipeline::replacePrimaryVoice(Pipe<float> *pipe, std::chrono::milliseconds offset, std::chrono::milliseconds fadeInDuration)
+std::uint64_t PlaybackPipeline::replacePrimaryVoice(Pipe<float> *pipe,
+                                                    std::chrono::milliseconds offset,
+                                                    std::chrono::milliseconds fadeInDuration,
+                                                    std::optional<float> replayGain)
 {
     Pipe<PcmBlock> *const fftPipe = m_fftPipe;
     m_fftPipe = nullptr;
@@ -532,6 +554,9 @@ std::uint64_t PlaybackPipeline::replacePrimaryVoice(Pipe<float> *pipe, std::chro
 
     auto voice = makeVoice(pipe);
     voice->setPendingFadeIn(fadeInDuration);
+    if (replayGain.has_value()) {
+        voice->setInitialReplayGain(*replayGain);
+    }
     const auto epoch = voice->publishInitialStream(offset);
     if (fftPipe) {
         voice->setFftPipe(fftPipe);

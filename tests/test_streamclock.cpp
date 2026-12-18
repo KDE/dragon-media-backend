@@ -27,14 +27,28 @@ namespace
 // observable. The clock runs on the test thread here; the handlers only
 // record.
 struct RecordedEvents {
+    struct TrackEvent {
+        std::uint32_t trackId = 0;
+        std::optional<std::chrono::milliseconds> duration;
+        float replayGain = 1.0f;
+        qint64 initialTrackSamples = 0;
+    };
+
     std::vector<std::pair<std::uint32_t, std::optional<std::chrono::milliseconds>>> trackStarted;
+    std::vector<TrackEvent> trackEvents;
     std::vector<std::pair<int, int>> formatChangeRequired;
 
     void installOn(StreamClock &clock)
     {
         StreamClock::EventHandlers handlers;
-        handlers.trackStarted = [this](std::uint32_t trackId, std::optional<std::chrono::milliseconds> duration, std::uint64_t) {
-            trackStarted.emplace_back(trackId, duration);
+        handlers.trackStarted = [this](const StreamBoundary &boundary, qint64 initialTrackSamples) {
+            trackStarted.emplace_back(boundary.trackId, boundary.duration);
+            trackEvents.push_back(TrackEvent{
+                .trackId = boundary.trackId,
+                .duration = boundary.duration,
+                .replayGain = boundary.replayGain,
+                .initialTrackSamples = initialTrackSamples,
+            });
         };
         handlers.formatChangeRequired = [this](int sampleRate, int channels, std::uint64_t) {
             formatChangeRequired.emplace_back(sampleRate, channels);
@@ -110,7 +124,7 @@ void TestStreamClock::testBoundaryFiresAfterReadAndRewindsWrittenCounter()
     events.installOn(clock);
 
     clock.samplesProduced(clock.streamEpoch(), 100);
-    QVERIFY(clock.boundaryTrackStart(7, 44100, 2, std::chrono::milliseconds{5000}, clock.streamEpoch()));
+    QVERIFY(clock.boundaryTrackStart(7, 44100, 2, std::chrono::milliseconds{5000}, clock.streamEpoch(), 0.5f));
 
     // Not read up to the boundary yet: nothing fires, nothing is counted.
     clock.noteSamplesRead(60);
@@ -126,18 +140,22 @@ void TestStreamClock::testBoundaryFiresAfterReadAndRewindsWrittenCounter()
     QCOMPARE(events.trackStarted.size(), size_t{1});
     QCOMPARE(events.trackStarted[0].first, std::uint32_t{7});
     QCOMPARE(events.trackStarted[0].second, std::optional<std::chrono::milliseconds>{5000ms});
+    QCOMPARE(events.trackEvents[0].replayGain, 0.5f);
+    QCOMPARE(events.trackEvents[0].initialTrackSamples, qint64{0});
     QCOMPARE(clock.trackSamplesRendered(), 0); // 100 read - 100 boundary sample
 
     // A second boundary mid-track rewinds to the samples read past it.
     // (The producer counter accumulates across the epoch: boundary 8 sits at
     // producer sample 150.)
     clock.samplesProduced(clock.streamEpoch(), 50);
-    QVERIFY(clock.boundaryTrackStart(8, 44100, 2, std::nullopt, clock.streamEpoch()));
+    QVERIFY(clock.boundaryTrackStart(8, 44100, 2, std::nullopt, clock.streamEpoch(), 1.25f));
     clock.noteSamplesRead(60);
     clock.noteSamplesRendered(60);
     QVERIFY(clock.advanceBoundariesAfterRead());
     QCOMPARE(events.trackStarted.size(), size_t{2});
     QCOMPARE(events.trackStarted[1].first, std::uint32_t{8});
+    QCOMPARE(events.trackEvents[1].replayGain, 1.25f);
+    QCOMPARE(events.trackEvents[1].initialTrackSamples, qint64{10});
     QCOMPARE(clock.trackSamplesRendered(), 10); // 160 read - 150 boundary sample
 }
 
@@ -328,8 +346,8 @@ void TestStreamClock::testBoundaryRingUseAfterPopRace()
     std::latch ready{2};
 
     StreamClock::EventHandlers handlers;
-    handlers.trackStarted = [&](std::uint32_t trackId, std::optional<std::chrono::milliseconds> duration, std::uint64_t) {
-        if (!duration || duration->count() != static_cast<qint64>(trackId) * 1000) {
+    handlers.trackStarted = [&](const StreamBoundary &boundary, qint64) {
+        if (!boundary.duration || boundary.duration->count() != static_cast<qint64>(boundary.trackId) * 1000) {
             corruptionCount.fetch_add(1, std::memory_order_relaxed);
         }
     };

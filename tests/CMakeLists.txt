@@ -176,6 +176,8 @@ endif()
 dragon_add_test(test_dragonduration LIBRARIES ${_player_libs})
 dragon_add_test(test_dragonsourceoptions)
 dragon_add_test(test_fadeenvelope NO_LINK_BACKEND SOURCES ../src/voice/fadeenvelope.cpp)
+dragon_add_test(test_pcmprocessor NO_LINK_BACKEND SOURCES ../src/voice/pcmprocessor.cpp)
+dragon_add_test(test_replaygain)
 
 # Test-only QML module (org.kde.dragonmediabackend.test) providing C++-only
 # seams (TestAnalyzerHost, TestFixtures) without polluting DragonMediaBackend.

@@ -136,12 +136,16 @@ public:
     // (running stream), or a synchronous flush (paused/closed stream).
     [[nodiscard]] std::uint64_t setPositionOffset(std::chrono::milliseconds offset,
                                                   Pipe<float> *primaryPipe = nullptr,
-                                                  std::chrono::milliseconds fadeInDuration = std::chrono::milliseconds{0});
+                                                  std::chrono::milliseconds fadeInDuration = std::chrono::milliseconds{0},
+                                                  std::optional<float> replayGain = std::nullopt);
 
     [[nodiscard]] float volume() const;
     void setVolume(float volume);
     [[nodiscard]] bool muted() const;
     void setMuted(bool muted);
+
+    void setPrimaryReplayGain(float linearGain) noexcept;
+    void setFadingReplayGain(float linearGain) noexcept;
 
     void setStreamName(const QString &name)
     {
@@ -185,11 +189,15 @@ public:
     // epoch and sample counters survive for diagnostics.
     void reset();
 
-    [[nodiscard]] bool
-    boundaryTrackStart(std::uint32_t trackId, int sampleRate, int channels, std::optional<std::chrono::milliseconds> duration, std::uint64_t epochTag)
+    [[nodiscard]] bool boundaryTrackStart(std::uint32_t trackId,
+                                          int sampleRate,
+                                          int channels,
+                                          std::optional<std::chrono::milliseconds> duration,
+                                          std::uint64_t epochTag,
+                                          float replayGain = 1.0f)
     {
         std::scoped_lock lock(m_primaryVoiceMutex);
-        return m_primary && m_primary->clock().boundaryTrackStart(trackId, sampleRate, channels, duration, epochTag);
+        return m_primary && m_primary->clock().boundaryTrackStart(trackId, sampleRate, channels, duration, epochTag, replayGain);
     }
 
     [[nodiscard]] bool boundaryTrackStartForPipe(const Pipe<float> *pipe,
@@ -197,10 +205,11 @@ public:
                                                  int sampleRate,
                                                  int channels,
                                                  std::optional<std::chrono::milliseconds> duration,
-                                                 std::uint64_t epochTag)
+                                                 std::uint64_t epochTag,
+                                                 float replayGain = 1.0f)
     {
         std::scoped_lock lock(m_primaryVoiceMutex);
-        return m_primary && m_primary->pipe() == pipe && m_primary->clock().boundaryTrackStart(trackId, sampleRate, channels, duration, epochTag);
+        return m_primary && m_primary->pipe() == pipe && m_primary->clock().boundaryTrackStart(trackId, sampleRate, channels, duration, epochTag, replayGain);
     }
 
     [[nodiscard]] bool boundaryEndOfStream(std::uint64_t epochTag)
@@ -289,8 +298,11 @@ public:
     // pending incoming Voice — no backend stream exists for it until open()
     // learns its native format. The outgoing voice keeps its stream and gets
     // a fade-out request configured from its current gain.
-    [[nodiscard]] std::uint64_t
-    armCrossfade(Pipe<float> *fadingPipe, Pipe<float> *newPrimaryPipe, std::chrono::milliseconds fadeOutDuration, std::chrono::milliseconds fadeInDuration);
+    [[nodiscard]] std::uint64_t armCrossfade(Pipe<float> *fadingPipe,
+                                             Pipe<float> *newPrimaryPipe,
+                                             std::chrono::milliseconds fadeOutDuration,
+                                             std::chrono::milliseconds fadeInDuration,
+                                             float incomingReplayGain = 1.0f);
 
     // A fading Voice exists.
     [[nodiscard]] bool isCrossfading() const noexcept
@@ -347,7 +359,10 @@ private:
     void destroyVoices();
     void destroyFadingVoice();
     void dropVoice(std::unique_ptr<Voice> voice);
-    std::uint64_t replacePrimaryVoice(Pipe<float> *pipe, std::chrono::milliseconds offset, std::chrono::milliseconds fadeInDuration);
+    std::uint64_t replacePrimaryVoice(Pipe<float> *pipe,
+                                      std::chrono::milliseconds offset,
+                                      std::chrono::milliseconds fadeInDuration,
+                                      std::optional<float> replayGain = std::nullopt);
     void onFadingVoiceEnded(Pipe<float> *pipe, const QString &error);
 
     // Declaration order matters: the fading voice is destroyed before the

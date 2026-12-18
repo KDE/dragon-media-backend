@@ -380,6 +380,7 @@ bool DecodePipeline::promoteNext(std::unique_lock<std::mutex> &lock)
     }
 
     const QUrl newSource = m_next->url;
+    const DragonSourceOptions newOptions = m_next->options;
     std::unique_ptr<Session> claimed = std::move(m_next->session);
     const FormatReady format = *claimed->format;
     m_next.reset();
@@ -394,6 +395,7 @@ bool DecodePipeline::promoteNext(std::unique_lock<std::mutex> &lock)
     BoundaryEvent boundaryEvent;
     boundaryEvent.kind = BoundaryEvent::Kind::TrackStart;
     boundaryEvent.url = newSource;
+    boundaryEvent.options = newOptions;
     boundaryEvent.sampleRate = format.sampleRate;
     boundaryEvent.channels = format.channels;
     boundaryEvent.duration = format.duration;
@@ -595,7 +597,7 @@ void DecodePipeline::stop()
     qCDebug(dragonMediaBackendDecode) << "stop() full teardown complete";
 }
 
-void DecodePipeline::setNextSource(const QUrl &next)
+void DecodePipeline::setNextSource(const QUrl &next, const DragonSourceOptions &options)
 {
     cancelPreWarm();
 
@@ -603,6 +605,7 @@ void DecodePipeline::setNextSource(const QUrl &next)
         std::scoped_lock lock(m_decoderMutex);
         m_next = NextTrack{};
         m_next->url = next;
+        m_next->options = options;
     }
 
     if (next.isEmpty() || !StreamFactory::supportsGaplessPreWarm(next)) {
