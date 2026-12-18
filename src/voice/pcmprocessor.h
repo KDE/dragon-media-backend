@@ -5,8 +5,6 @@
 
 #pragma once
 
-#include "dragonmediabackend_private_export.h"
-
 #include <atomic>
 #include <span>
 
@@ -19,7 +17,7 @@
  * m_replayGain is atomic so the Qt main thread can update ReplayGain live
  * while the audio callback thread executes render() without locks.
  */
-class DRAGONMEDIABACKEND_TESTS_EXPORT PcmProcessor
+class PcmProcessor
 {
 public:
     PcmProcessor() noexcept = default;

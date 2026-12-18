@@ -44,8 +44,9 @@ DragonPlaylist::DragonPlaylist(DragonPlayer *player, QObject *parent)
         }
         const int next = m_currentIndex + 1;
         if (next >= 0 && next < m_tracks.size()) {
-            qDebug() << "PLAYLIST: about to finish, queueing next track" << m_tracks[next].url.toString();
-            m_player->setNextSource(m_tracks[next].url, sourceOptionsFor(m_tracks[next], false));
+            const Entry &entry = m_tracks.at(next);
+            qDebug() << "PLAYLIST: about to finish, queueing next track" << entry.url.toString();
+            m_player->setNextSource(entry.url, sourceOptionsFor(entry, false));
         } else {
             m_player->setNextSource(QUrl{});
         }
@@ -148,7 +149,8 @@ void DragonPlaylist::removeTrack(int index)
         m_player->setNextSource(QUrl{});
     } else if (index == m_currentIndex) {
         m_currentIndex = qMin(index, m_tracks.size() - 1);
-        m_player->setSource(m_tracks[m_currentIndex].url, sourceOptionsFor(m_tracks[m_currentIndex], false));
+        const Entry &entry = m_tracks.at(m_currentIndex);
+        m_player->setSource(entry.url, sourceOptionsFor(entry, false));
     } else if (index < m_currentIndex) {
         m_currentIndex--;
     }
@@ -216,7 +218,8 @@ void DragonPlaylist::playNext()
         return;
     }
     m_currentIndex++;
-    m_player->setSource(m_tracks[m_currentIndex].url, sourceOptionsFor(m_tracks[m_currentIndex], true));
+    const Entry &entry = m_tracks.at(m_currentIndex);
+    m_player->setSource(entry.url, sourceOptionsFor(entry, true));
     m_player->play();
     Q_EMIT currentIndexChanged(m_currentIndex);
     updatePlayerQueue();
@@ -228,7 +231,8 @@ void DragonPlaylist::playPrevious()
         return;
     }
     m_currentIndex--;
-    m_player->setSource(m_tracks[m_currentIndex].url, sourceOptionsFor(m_tracks[m_currentIndex], true));
+    const Entry &entry = m_tracks.at(m_currentIndex);
+    m_player->setSource(entry.url, sourceOptionsFor(entry, true));
     m_player->play();
     Q_EMIT currentIndexChanged(m_currentIndex);
     updatePlayerQueue();
@@ -240,7 +244,8 @@ void DragonPlaylist::setCurrentIndex(int index)
         return;
     }
     m_currentIndex = index;
-    m_player->setSource(m_tracks[m_currentIndex].url, sourceOptionsFor(m_tracks[m_currentIndex], true));
+    const Entry &entry = m_tracks.at(m_currentIndex);
+    m_player->setSource(entry.url, sourceOptionsFor(entry, true));
     m_player->play();
     Q_EMIT currentIndexChanged(m_currentIndex);
     updatePlayerQueue();
