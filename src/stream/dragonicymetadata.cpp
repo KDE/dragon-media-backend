@@ -84,8 +84,3 @@ bool DragonIcyMetadata::operator==(const DragonIcyMetadata &other) const
 {
     return d->streamTitle == other.d->streamTitle && d->streamUrl == other.d->streamUrl && d->customFields == other.d->customFields;
 }
-
-bool DragonIcyMetadata::operator!=(const DragonIcyMetadata &other) const
-{
-    return !(*this == other);
-}
