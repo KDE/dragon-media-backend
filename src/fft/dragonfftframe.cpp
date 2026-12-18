@@ -81,8 +81,3 @@ bool DragonFftFrame::operator==(const DragonFftFrame &other) const
     }
     return std::equal(d->channels.begin(), d->channels.begin() + static_cast<std::ptrdiff_t>(d->channelCount), other.d->channels.begin());
 }
-
-bool DragonFftFrame::operator!=(const DragonFftFrame &other) const
-{
-    return !(*this == other);
-}

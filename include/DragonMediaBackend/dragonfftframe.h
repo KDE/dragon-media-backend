@@ -177,11 +177,6 @@ public:
      */
     [[nodiscard]] bool operator==(const DragonFftFrame &other) const;
 
-    /*!
-     * Returns \c true if \a other describes a different frame.
-     */
-    [[nodiscard]] bool operator!=(const DragonFftFrame &other) const;
-
 private:
     [[nodiscard]] QList<DragonFftChannel> channelsList() const;
     [[nodiscard]] std::chrono::milliseconds timestampMs() const;

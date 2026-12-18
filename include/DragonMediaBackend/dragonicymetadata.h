@@ -199,11 +199,6 @@ public:
      */
     [[nodiscard]] bool operator==(const DragonIcyMetadata &other) const;
 
-    /*!
-     * Returns \c true if \a other holds different metadata.
-     */
-    [[nodiscard]] bool operator!=(const DragonIcyMetadata &other) const;
-
 private:
     [[nodiscard]] QVariantMap customFieldsMap() const;
 

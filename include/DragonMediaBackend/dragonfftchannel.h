@@ -118,7 +118,6 @@ public:
     [[nodiscard]] bool isEmpty() const;
 
     [[nodiscard]] bool operator==(const DragonFftChannel &other) const;
-    [[nodiscard]] bool operator!=(const DragonFftChannel &other) const;
 
 private:
     [[nodiscard]] QList<float> barsList() const;

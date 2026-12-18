@@ -71,8 +71,3 @@ bool DragonFftChannel::operator==(const DragonFftChannel &other) const
     }
     return d->hasData == other.d->hasData && d->frequenciesDb == other.d->frequenciesDb && d->barData == other.d->barData;
 }
-
-bool DragonFftChannel::operator!=(const DragonFftChannel &other) const
-{
-    return !(*this == other);
-}
