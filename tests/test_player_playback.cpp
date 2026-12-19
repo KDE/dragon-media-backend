@@ -10,6 +10,7 @@
 #include <QtTest>
 
 #include "helpers/fixture_generator.h"
+#include "helpers/replaygain_test_utils.h"
 #include "logging_timestamp_init.h"
 #include "test_utils.h"
 
@@ -24,6 +25,7 @@
 
 using namespace Qt::StringLiterals;
 using namespace std::chrono_literals;
+using namespace ReplayGainTestUtils;
 
 namespace
 {
@@ -107,9 +109,6 @@ private Q_SLOTS:
     void testCrossfadeOutgoingReachesNaturalEofEarly();
     void testCrossfadeClearsPreWarmedNextSource();
     void testSequentialCrossfadesRecycleFadingSlot();
-    void testReplayGainScalesPcmWithoutTouchingVolume();
-    void testReplayGainCrossfadeBetweenDifferentGains();
-    void testReplayGainGaplessNextSourceOptions();
     void testReplayGainPreservedOnStopAndEndOfMediaReload();
     void testReplayGainLiveToggleDuringPlayback();
 };
@@ -1372,6 +1371,7 @@ void TestPlayerPlayback::testSequentialCrossfadesRecycleFadingSlot()
 
 namespace
 {
+constexpr float kRgToneAmplitude = 0.8f;
 
 QString createToneFlac(const QString &suffix, float amplitude, int sampleRate = 44100, int channels = 2, int durationMs = 700)
 {
@@ -1418,183 +1418,9 @@ float drainPeakAmplitude(Pipe<PcmBlock> &pipe)
 
 } // namespace
 
-void TestPlayerPlayback::testReplayGainScalesPcmWithoutTouchingVolume()
-{
-    const QString path = createToneFlac(u"scale"_s, 0.8f);
-    QVERIFY(!path.isEmpty());
-    const auto cleanup = qScopeGuard([&path]() {
-        QFile::remove(path);
-    });
-
-    DragonPlayer player;
-    Diagnostics diag(&player);
-    PlayerHelper helper(&player);
-
-    Pipe<PcmBlock> capturePipe(256);
-    diag.playbackPipeline()->setFftPipe(&capturePipe);
-    const auto detachPipe = qScopeGuard([&diag]() {
-        diag.playbackPipeline()->setFftPipe(nullptr);
-    });
-
-    player.replayGain()->setMode(DragonReplayGain::Mode::Track);
-
-    DragonReplayGainTags tags;
-    tags.setTrackGainDb(-6.020599913279624); // ~0.5x linear
-    tags.setTrackPeak(0.8);
-    DragonSourceOptions opts;
-    opts.setReplayGain(tags);
-
-    QVERIFY(helper.setSourceAndWait(QUrl::fromLocalFile(path), opts));
-    QVERIFY(helper.playAndWait());
-
-    float peak = 0.0f;
-    QTRY_VERIFY_WITH_TIMEOUT(
-        [&]() {
-            peak = std::max(peak, drainPeakAmplitude(capturePipe));
-            return peak > 0.35f;
-        }(),
-        5000);
-    QTest::qWait(150);
-    peak = std::max(peak, drainPeakAmplitude(capturePipe));
-
-    // 0.8 * 0.5 = 0.4; must not be unscaled 0.8
-    QVERIFY2(std::abs(peak - 0.4f) < 0.05f, qPrintable(QStringLiteral("expected peak ~0.4, got %1").arg(peak)));
-    // Output volume must remain completely untouched
-    QCOMPARE(player.audioOutput()->volume(), 1.0f);
-
-    player.stop();
-}
-
-void TestPlayerPlayback::testReplayGainCrossfadeBetweenDifferentGains()
-{
-    const QString pathA = createToneFlac(u"xfadeA"_s, 0.8f, 44100, 2, 1200);
-    const QString pathB = createToneFlac(u"xfadeB"_s, 0.8f, 44100, 2, 1200);
-    QVERIFY(!pathA.isEmpty());
-    QVERIFY(!pathB.isEmpty());
-    const auto cleanup = qScopeGuard([&]() {
-        QFile::remove(pathA);
-        QFile::remove(pathB);
-    });
-
-    DragonPlayer player;
-    Diagnostics diag(&player);
-    PlayerHelper helper(&player);
-
-    Pipe<PcmBlock> capturePipe(512);
-    diag.playbackPipeline()->setFftPipe(&capturePipe);
-    const auto detachPipe = qScopeGuard([&diag]() {
-        diag.playbackPipeline()->setFftPipe(nullptr);
-    });
-
-    player.replayGain()->setMode(DragonReplayGain::Mode::Track);
-
-    DragonReplayGainTags tagsA;
-    tagsA.setTrackGainDb(-12.041199826559248); // ~0.25x -> 0.2
-    DragonSourceOptions optsA;
-    optsA.setReplayGain(tagsA);
-
-    QVERIFY(helper.setSourceAndWait(QUrl::fromLocalFile(pathA), optsA));
-    QVERIFY(helper.playAndWait());
-    QTRY_VERIFY_WITH_TIMEOUT(diag.audioPosition() > 150ms, 5000);
-
-    DragonReplayGainTags tagsB;
-    tagsB.setTrackGainDb(-6.020599913279624); // ~0.5x -> 0.4
-    DragonSourceOptions optsB;
-    optsB.setCrossfadeDuration(250ms);
-    optsB.setReplayGain(tagsB);
-
-    player.setSource(QUrl::fromLocalFile(pathB), optsB);
-    QTRY_COMPARE_WITH_TIMEOUT(player.source(), QUrl::fromLocalFile(pathB), 5000);
-    QCOMPARE(player.sourceOptions(), optsB);
-    QTRY_VERIFY_WITH_TIMEOUT(!diag.playbackPipeline()->isCrossfading(), 5000);
-
-    // Drain fade-in blocks, then measure steady-state Track B peak
-    std::ignore = drainPeakAmplitude(capturePipe);
-    float peakB = 0.0f;
-    QTRY_VERIFY_WITH_TIMEOUT(
-        [&]() {
-            peakB = std::max(peakB, drainPeakAmplitude(capturePipe));
-            return peakB > 0.35f;
-        }(),
-        5000);
-    QTest::qWait(100);
-    peakB = std::max(peakB, drainPeakAmplitude(capturePipe));
-
-    QVERIFY2(std::abs(peakB - 0.4f) < 0.05f, qPrintable(QStringLiteral("expected Track B peak ~0.4, got %1").arg(peakB)));
-    QCOMPARE(player.audioOutput()->volume(), 1.0f);
-
-    player.stop();
-}
-
-void TestPlayerPlayback::testReplayGainGaplessNextSourceOptions()
-{
-    const QString pathA = createToneFlac(u"gapA"_s, 0.8f, 44100, 2, 700);
-    const QString pathB = createToneFlac(u"gapB"_s, 0.8f, 44100, 2, 700);
-    QVERIFY(!pathA.isEmpty());
-    QVERIFY(!pathB.isEmpty());
-    const auto cleanup = qScopeGuard([&]() {
-        QFile::remove(pathA);
-        QFile::remove(pathB);
-    });
-
-    DragonPlayer player;
-    Diagnostics diag(&player);
-    PlayerHelper helper(&player);
-
-    Pipe<PcmBlock> capturePipe(512);
-    diag.playbackPipeline()->setFftPipe(&capturePipe);
-    const auto detachPipe = qScopeGuard([&diag]() {
-        diag.playbackPipeline()->setFftPipe(nullptr);
-    });
-
-    player.replayGain()->setMode(DragonReplayGain::Mode::Track);
-
-    DragonReplayGainTags tagsA;
-    tagsA.setTrackGainDb(-12.041199826559248); // ~0.25x -> 0.2
-    DragonSourceOptions optsA;
-    optsA.setReplayGain(tagsA);
-
-    DragonReplayGainTags tagsB;
-    tagsB.setTrackGainDb(-6.020599913279624); // ~0.5x -> 0.4
-    DragonSourceOptions optsB;
-    optsB.setReplayGain(tagsB);
-
-    const QUrl urlA = QUrl::fromLocalFile(pathA);
-    const QUrl urlB = QUrl::fromLocalFile(pathB);
-
-    QVERIFY(helper.setSourceAndWait(urlA, optsA));
-    player.setNextSource(urlB, optsB);
-    QCOMPARE(player.nextSource(), urlB);
-    QCOMPARE(player.nextSourceOptions(), optsB);
-
-    QSignalSpy trackSpy(&player, &DragonPlayer::trackChanged);
-    QVERIFY(helper.playAndWait());
-
-    // Wait for gapless transition to Track B
-    QTRY_COMPARE_WITH_TIMEOUT(trackSpy.count(), 1, 10000);
-    QCOMPARE(player.source(), urlB);
-    QCOMPARE(player.sourceOptions(), optsB);
-    QCOMPARE(player.nextSourceOptions(), DragonSourceOptions{});
-
-    // Clear Track A samples and capture Track B steady-state peak
-    std::ignore = drainPeakAmplitude(capturePipe);
-    float peakB = 0.0f;
-    QTRY_VERIFY_WITH_TIMEOUT(
-        [&]() {
-            peakB = std::max(peakB, drainPeakAmplitude(capturePipe));
-            return peakB > 0.35f;
-        }(),
-        5000);
-    QTest::qWait(100);
-    peakB = std::max(peakB, drainPeakAmplitude(capturePipe));
-
-    QVERIFY2(std::abs(peakB - 0.4f) < 0.05f, qPrintable(QStringLiteral("expected gapless Track B peak ~0.4, got %1").arg(peakB)));
-    player.stop();
-}
-
 void TestPlayerPlayback::testReplayGainPreservedOnStopAndEndOfMediaReload()
 {
-    const QString path = createToneFlac(u"reload"_s, 0.8f, 44100, 2, 500);
+    const QString path = createToneFlac(u"reload"_s, kRgToneAmplitude, 44100, 2, 500);
     QVERIFY(!path.isEmpty());
     const auto cleanup = qScopeGuard([&path]() {
         QFile::remove(path);
@@ -1613,7 +1439,7 @@ void TestPlayerPlayback::testReplayGainPreservedOnStopAndEndOfMediaReload()
     player.replayGain()->setMode(DragonReplayGain::Mode::Track);
 
     DragonReplayGainTags tags;
-    tags.setTrackGainDb(-6.020599913279624); // ~0.5x -> 0.4
+    tags.setTrackGainDb(dbForLinearGain(0.5));
     DragonSourceOptions opts;
     opts.setCrossfadeDuration(400ms);
     opts.setReplayGain(tags);
@@ -1640,7 +1466,8 @@ void TestPlayerPlayback::testReplayGainPreservedOnStopAndEndOfMediaReload()
             return peakAfterStop > 0.35f;
         }(),
         5000);
-    QVERIFY2(std::abs(peakAfterStop - 0.4f) < 0.05f, qPrintable(QStringLiteral("expected peak ~0.4 after stop reload, got %1").arg(peakAfterStop)));
+    QVERIFY2(std::abs(peakAfterStop - (kRgToneAmplitude * 0.5f)) < 0.05f,
+             qPrintable(QStringLiteral("expected peak ~0.4 after stop reload, got %1").arg(peakAfterStop)));
 
     // Wait for EndOfMedia, then play() again
     QTRY_COMPARE_WITH_TIMEOUT(player.status(), DragonPlayer::MediaStatus::EndOfMedia, 10000);
@@ -1659,14 +1486,15 @@ void TestPlayerPlayback::testReplayGainPreservedOnStopAndEndOfMediaReload()
             return peakAfterEom > 0.35f;
         }(),
         5000);
-    QVERIFY2(std::abs(peakAfterEom - 0.4f) < 0.05f, qPrintable(QStringLiteral("expected peak ~0.4 after EndOfMedia reload, got %1").arg(peakAfterEom)));
+    QVERIFY2(std::abs(peakAfterEom - (kRgToneAmplitude * 0.5f)) < 0.05f,
+             qPrintable(QStringLiteral("expected peak ~0.4 after EndOfMedia reload, got %1").arg(peakAfterEom)));
 
     player.stop();
 }
 
 void TestPlayerPlayback::testReplayGainLiveToggleDuringPlayback()
 {
-    const QString path = createToneFlac(u"live_toggle"_s, 0.8f, 44100, 2, 2000);
+    const QString path = createToneFlac(u"live_toggle"_s, kRgToneAmplitude, 44100, 2, 2000);
     QVERIFY(!path.isEmpty());
     const auto cleanup = qScopeGuard([&path]() {
         QFile::remove(path);
@@ -1684,7 +1512,7 @@ void TestPlayerPlayback::testReplayGainLiveToggleDuringPlayback()
 
     // Start playing with ReplayGain Off -> unscaled 0.8 peak
     DragonReplayGainTags tags;
-    tags.setTrackGainDb(-6.020599913279624); // ~0.5x -> 0.4
+    tags.setTrackGainDb(dbForLinearGain(0.5));
     DragonSourceOptions opts;
     opts.setReplayGain(tags);
 
@@ -1698,7 +1526,7 @@ void TestPlayerPlayback::testReplayGainLiveToggleDuringPlayback()
             return peakOff > 0.7f;
         }(),
         5000);
-    QVERIFY2(std::abs(peakOff - 0.8f) < 0.05f, qPrintable(QStringLiteral("expected unscaled peak ~0.8, got %1").arg(peakOff)));
+    QVERIFY2(std::abs(peakOff - kRgToneAmplitude) < 0.05f, qPrintable(QStringLiteral("expected unscaled peak ~0.8, got %1").arg(peakOff)));
 
     // Enable ReplayGain live mid-track -> peak drops to ~0.4 without stopping playback
     player.replayGain()->setMode(DragonReplayGain::Mode::Track);
@@ -1710,7 +1538,7 @@ void TestPlayerPlayback::testReplayGainLiveToggleDuringPlayback()
             if (const float blockPeak = drainPeakAmplitude(capturePipe); blockPeak > 0.0f) {
                 latestPeakOn = blockPeak;
             }
-            return std::abs(latestPeakOn - 0.4f) < 0.05f;
+            return std::abs(latestPeakOn - (kRgToneAmplitude * 0.5f)) < 0.05f;
         }(),
         5000);
 
@@ -1724,7 +1552,7 @@ void TestPlayerPlayback::testReplayGainLiveToggleDuringPlayback()
             if (const float blockPeak = drainPeakAmplitude(capturePipe); blockPeak > 0.0f) {
                 latestPeakOff = blockPeak;
             }
-            return std::abs(latestPeakOff - 0.8f) < 0.05f;
+            return std::abs(latestPeakOff - kRgToneAmplitude) < 0.05f;
         }(),
         5000);
 

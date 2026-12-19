@@ -9,10 +9,13 @@
 #include <DragonReplayGain>
 #include <DragonReplayGainTags>
 
+#include "helpers/replaygain_test_utils.h"
 #include "voice/replaygain.h"
 
 #include <cmath>
 #include <limits>
+
+using namespace ReplayGainTestUtils;
 
 class TestReplayGain : public QObject
 {
@@ -50,7 +53,7 @@ void TestReplayGain::testTrackMode()
     // Negative gain (-6.0206 dB ~= 0.5)
     {
         DragonReplayGainTags tags;
-        tags.setTrackGainDb(-6.020599913279624);
+        tags.setTrackGainDb(dbForLinearGain(0.5));
         ReplayGain::Settings settings;
         settings.mode = DragonReplayGain::Mode::Track;
         settings.preventClipping = false;
@@ -60,7 +63,7 @@ void TestReplayGain::testTrackMode()
     // Positive gain (+6.0206 dB ~= 2.0)
     {
         DragonReplayGainTags tags;
-        tags.setTrackGainDb(6.020599913279624);
+        tags.setTrackGainDb(dbForLinearGain(2.0));
         ReplayGain::Settings settings;
         settings.mode = DragonReplayGain::Mode::Track;
         settings.preventClipping = false;
@@ -70,7 +73,7 @@ void TestReplayGain::testTrackMode()
     // Fallback to albumGainDb when trackGainDb is absent
     {
         DragonReplayGainTags tags;
-        tags.setAlbumGainDb(-6.020599913279624);
+        tags.setAlbumGainDb(dbForLinearGain(0.5));
         ReplayGain::Settings settings;
         settings.mode = DragonReplayGain::Mode::Track;
         settings.fallbackGainDb = -12.0;
@@ -83,7 +86,7 @@ void TestReplayGain::testTrackMode()
         DragonReplayGainTags tags;
         ReplayGain::Settings settings;
         settings.mode = DragonReplayGain::Mode::Track;
-        settings.fallbackGainDb = -6.020599913279624;
+        settings.fallbackGainDb = dbForLinearGain(0.5);
         settings.preventClipping = false;
         QVERIFY(std::abs(ReplayGain::computeLinearGain(tags, settings) - 0.5f) < 1e-5f);
     }
@@ -96,35 +99,38 @@ void TestReplayGain::testAlbumMode()
         DragonReplayGainTags tags;
         tags.setTrackGainDb(-12.0);
         tags.setTrackPeak(0.5);
-        tags.setAlbumGainDb(6.020599913279624);
+        tags.setAlbumGainDb(dbForLinearGain(2.0));
         tags.setAlbumPeak(0.8);
         ReplayGain::Settings settings;
         settings.mode = DragonReplayGain::Mode::Album;
         settings.preventClipping = true;
         // 2.0 * 0.8 = 1.6 > 1.0 -> capped to 1.0 / 0.8 = 1.25
-        QVERIFY(std::abs(ReplayGain::computeLinearGain(tags, settings) - 1.25f) < 1e-5f);
+        const float expectedGain = peakCappedGain(2.0, 0.8);
+        QVERIFY(std::abs(ReplayGain::computeLinearGain(tags, settings) - expectedGain) < 1e-5f);
     }
 
     // Falls back to trackPeak if albumPeak is absent
     {
         DragonReplayGainTags tags;
-        tags.setAlbumGainDb(6.020599913279624);
+        tags.setAlbumGainDb(dbForLinearGain(2.0));
         tags.setTrackPeak(0.8);
         ReplayGain::Settings settings;
         settings.mode = DragonReplayGain::Mode::Album;
         settings.preventClipping = true;
-        QVERIFY(std::abs(ReplayGain::computeLinearGain(tags, settings) - 1.25f) < 1e-5f);
+        const float expectedGain = peakCappedGain(2.0, 0.8);
+        QVERIFY(std::abs(ReplayGain::computeLinearGain(tags, settings) - expectedGain) < 1e-5f);
     }
 
     // Falls back to trackGainDb + trackPeak if albumGainDb is absent
     {
         DragonReplayGainTags tags;
-        tags.setTrackGainDb(6.020599913279624);
+        tags.setTrackGainDb(dbForLinearGain(2.0));
         tags.setTrackPeak(0.8);
         ReplayGain::Settings settings;
         settings.mode = DragonReplayGain::Mode::Album;
         settings.preventClipping = true;
-        QVERIFY(std::abs(ReplayGain::computeLinearGain(tags, settings) - 1.25f) < 1e-5f);
+        const float expectedGain = peakCappedGain(2.0, 0.8);
+        QVERIFY(std::abs(ReplayGain::computeLinearGain(tags, settings) - expectedGain) < 1e-5f);
     }
 
     // Falls back to fallbackGainDb when both absent
@@ -132,7 +138,7 @@ void TestReplayGain::testAlbumMode()
         DragonReplayGainTags tags;
         ReplayGain::Settings settings;
         settings.mode = DragonReplayGain::Mode::Album;
-        settings.fallbackGainDb = -6.020599913279624;
+        settings.fallbackGainDb = dbForLinearGain(0.5);
         QVERIFY(std::abs(ReplayGain::computeLinearGain(tags, settings) - 0.5f) < 1e-5f);
     }
 }
@@ -142,10 +148,10 @@ void TestReplayGain::testPreampAndFallback()
     // Preamp applied to tagged track
     {
         DragonReplayGainTags tags;
-        tags.setTrackGainDb(-12.041199826559248);
+        tags.setTrackGainDb(dbForLinearGain(0.25));
         ReplayGain::Settings settings;
         settings.mode = DragonReplayGain::Mode::Track;
-        settings.preampDb = 6.020599913279624;
+        settings.preampDb = dbForLinearGain(2.0);
         settings.preventClipping = false;
         // Total = -6.0206 dB ~= 0.5
         QVERIFY(std::abs(ReplayGain::computeLinearGain(tags, settings) - 0.5f) < 1e-5f);
@@ -157,7 +163,7 @@ void TestReplayGain::testPreampAndFallback()
         ReplayGain::Settings settings;
         settings.mode = DragonReplayGain::Mode::Track;
         settings.preampDb = 6.0;
-        settings.fallbackGainDb = -6.020599913279624;
+        settings.fallbackGainDb = dbForLinearGain(0.5);
         settings.preventClipping = false;
         QVERIFY(std::abs(ReplayGain::computeLinearGain(tags, settings) - 0.5f) < 1e-5f);
     }
@@ -168,12 +174,13 @@ void TestReplayGain::testClippingPrevention()
     // gain = +6 dB (~2.0), peak = 0.8 -> projectedPeak = 1.6 > 1.0 -> 1.0 / 0.8 = 1.25
     {
         DragonReplayGainTags tags;
-        tags.setTrackGainDb(6.020599913279624);
+        tags.setTrackGainDb(dbForLinearGain(2.0));
         tags.setTrackPeak(0.8);
         ReplayGain::Settings settings;
         settings.mode = DragonReplayGain::Mode::Track;
         settings.preventClipping = true;
-        QVERIFY(std::abs(ReplayGain::computeLinearGain(tags, settings) - 1.25f) < 1e-5f);
+        const float expectedGain = peakCappedGain(2.0, 0.8);
+        QVERIFY(std::abs(ReplayGain::computeLinearGain(tags, settings) - expectedGain) < 1e-5f);
     }
 
     // gain = 0 dB, peak = 1.05 (lossy overshoot) -> 1.0 / 1.05
@@ -190,7 +197,7 @@ void TestReplayGain::testClippingPrevention()
     // gain = -6 dB, peak = 1.0 -> projectedPeak = 0.5 <= 1.0 -> untouched
     {
         DragonReplayGainTags tags;
-        tags.setTrackGainDb(-6.020599913279624);
+        tags.setTrackGainDb(dbForLinearGain(0.5));
         tags.setTrackPeak(1.0);
         ReplayGain::Settings settings;
         settings.mode = DragonReplayGain::Mode::Track;
@@ -201,7 +208,7 @@ void TestReplayGain::testClippingPrevention()
     // peak = 0.0 (silent track) -> no NaN/Inf, untouched
     {
         DragonReplayGainTags tags;
-        tags.setTrackGainDb(6.020599913279624);
+        tags.setTrackGainDb(dbForLinearGain(2.0));
         tags.setTrackPeak(0.0);
         ReplayGain::Settings settings;
         settings.mode = DragonReplayGain::Mode::Track;
@@ -214,7 +221,7 @@ void TestReplayGain::testClippingPrevention()
     // preventClipping = false -> linearGain not capped by peak
     {
         DragonReplayGainTags tags;
-        tags.setTrackGainDb(6.020599913279624);
+        tags.setTrackGainDb(dbForLinearGain(2.0));
         tags.setTrackPeak(0.8);
         ReplayGain::Settings settings;
         settings.mode = DragonReplayGain::Mode::Track;
@@ -232,7 +239,8 @@ void TestReplayGain::testExtremeGainClamping()
         ReplayGain::Settings settings;
         settings.mode = DragonReplayGain::Mode::Track;
         settings.preventClipping = false;
-        QVERIFY(std::abs(ReplayGain::computeLinearGain(tags, settings) - 1000.0f) < 1e-2f);
+        const float expectedGain = std::pow(10.0f, ReplayGain::kMaxGainDb / 20.0f);
+        QVERIFY(std::abs(ReplayGain::computeLinearGain(tags, settings) - expectedGain) < 1e-2f);
     }
 
     // -100 dB clamped to -60 dB (0.001)
@@ -242,7 +250,8 @@ void TestReplayGain::testExtremeGainClamping()
         ReplayGain::Settings settings;
         settings.mode = DragonReplayGain::Mode::Track;
         settings.preventClipping = false;
-        QVERIFY(std::abs(ReplayGain::computeLinearGain(tags, settings) - 0.001f) < 1e-6f);
+        const float expectedGain = std::pow(10.0f, ReplayGain::kMinGainDb / 20.0f);
+        QVERIFY(std::abs(ReplayGain::computeLinearGain(tags, settings) - expectedGain) < 1e-6f);
     }
 }
 

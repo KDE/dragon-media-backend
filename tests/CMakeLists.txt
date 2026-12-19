@@ -324,6 +324,13 @@ set_property(TEST test_e2e_sdl_gapless APPEND PROPERTY ENVIRONMENT
     "DRAGON_AUDIO_SINK=dragonsdlaudiosink"
 )
 
+# SDL ReplayGain tests capture the gain that reaches the audio device via the
+# SDL disk driver and measure the tone amplitude per window.
+dragon_add_test(test_e2e_sdl_replaygain LIBRARIES ${_player_libs} PkgConfig::FLAC)
+set_property(TEST test_e2e_sdl_replaygain APPEND PROPERTY ENVIRONMENT
+    "DRAGON_AUDIO_SINK=dragonsdlaudiosink"
+)
+
 dragon_add_test(test_e2e_gapless_data_streams LIBRARIES ${_player_libs} PkgConfig::FLAC)
 dragon_add_backend_test_variants(test_e2e_gapless_data_streams
     EXTRA_ENV_PULSEAUDIO "PULSE_SINK=dragon-test-sink"
@@ -378,7 +385,7 @@ if(DRAGON_CI_PIPEWIRE AND NOT WIN32)
 endif()
 
 if(DRAGON_CI_NO_AUDIO)
-    set(_no_audio_tests ${_dragon_audio_tests} test_e2e_sdl_gapless test_e2e_pipewire_gapless test_e2e_pulseaudio_gapless)
+    set(_no_audio_tests ${_dragon_audio_tests} test_e2e_sdl_gapless test_e2e_sdl_replaygain test_e2e_pipewire_gapless test_e2e_pulseaudio_gapless)
     foreach(_test ${_no_audio_tests})
         if(TEST ${_test})
             set_tests_properties(${_test} PROPERTIES DISABLED TRUE)
