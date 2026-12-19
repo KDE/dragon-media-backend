@@ -7,9 +7,7 @@ SPDX-License-Identifier: LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accept
 Dragon Media Backend
 ------------------
 ![A mythical beast named Qilin or Kirin](logo.svg)
-
-A Qt C++ library intended for desktop music players. [API documentation](https://eean.dev/dragon-media-backend/api/) is
-available.
+A Qt C++ library intended for desktop music players. [API documentation](https://api.kde.org/dragonmediabackend-index.html) is available.
 
 ## Features
  - Can play any audio ffmpeg decodes (~everything)
@@ -21,6 +19,7 @@ available.
  - Can play music over KDE's KIO system
  - Can play audio CDs and provide basic audio CD track information
  - Supports ICY metadata for radio streams
+ - ReplayGain 2.0 loudness normalization
  - Volume API keeps in sync with Linux desktop application volume
  - A QWidget-based desktop example app and a QML-based Android example app
 
@@ -67,5 +66,3 @@ The plan is to keep simple; more complicated DSP features will be implemented vi
 This library is use-case oriented, currently that means just music players. It differs from Qt Multimedia and Phonon in
 that rather than provide raw PCM output/input, direct graph manipulation etc it would provide an API to accomplish the
 operation itself.
-
-More specific plans available in the [todo file](todo.md).

@@ -19,9 +19,16 @@
     SDL3). It is built with FFmpeg, kissfft, and C++23.
 
     The public API centers on \l DragonPlayer, the playback controller,
-    together with \l DragonAudioOutput for output controls, \l DragonSpectrumAnalyzer
-    for FFT outputs for visualization. Supporting value classes include \l DragonFftFrame,
-    \l DragonIcyMetadata, and \l DragonSourceOptions.
+    together with \l DragonAudioOutput for output controls, and \l DragonSpectrumAnalyzer
+    for FFT outputs for visualization. Each frame delivered by
+    \l DragonSpectrumAnalyzer::frameReady contains per-channel \l DragonFftChannel
+    data inside the \l DragonFftFrame value class. Supporting value classes include
+    \l DragonIcyMetadata and \l DragonSourceOptions.
+
+    ReplayGain 2.0 loudness normalization is controlled through
+    \l DragonReplayGain, which \l DragonPlayer creates and owns. Per-track tag
+    metadata is supplied by the application using \l DragonReplayGainTags
+    inside \l DragonSourceOptions::replayGain.
 
     The \l DragonCdTocReader class provides the entry point to playing audio CDs. Use it
     to obtain the \l DragonCdToc of a disc, which has a list of \l DragonCdTrack. It has a url

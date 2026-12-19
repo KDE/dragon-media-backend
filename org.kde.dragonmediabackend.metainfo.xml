@@ -134,10 +134,13 @@ SPDX-License-Identifier: CC0-1.0
     <value key="KDE::matrix">#kde-multimedia:kde.org</value>
   </custom>
   <releases>
+    <release version="0.90.1" date="2026-11-18"/>
+    <release version="0.90.0" date="2026-11-03"/>
     <release version="0.83.0" date="2026-10-17"/>
     <release version="0.82.1" date="2026-10-04"/>
     <release version="0.82.0" date="2026-10-02"/>
     <release version="0.81.1" date="2026-09-29"/>
     <release version="0.81.0" date="2026-09-28"/>
+    <release version="0.80.0" date="2026-09-24"/>
   </releases>
 </component>

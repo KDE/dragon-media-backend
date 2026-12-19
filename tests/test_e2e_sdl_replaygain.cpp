@@ -320,7 +320,7 @@ void TestSdlReplayGain::testTrackGainScalesDeviceOutput()
             replayGain->setMode(DragonReplayGain::Mode::Track);
         },
         [](DragonReplayGain *) { },
-        QByteArrayLiteral("0"));
+        QByteArrayLiteral("0.25"));
     QVERIFY2(run.error.isNull(), qPrintable(run.error));
 
     QCOMPARE(run.volume, 1.0f);
