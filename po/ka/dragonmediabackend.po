@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-12-02 22:14+0000\n"
+"POT-Creation-Date: 2026-12-18 21:52+0000\n"
 "PO-Revision-Date: 2026-12-03 08:12+0100\n"
 "Last-Translator: Temuri Doghonadze <temuri.doghonadze@gmail.com>\n"
 "Language-Team: Georgian <kde-i18n-doc@kde.org>\n"
@@ -18,16 +18,16 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: Poedit 3.10\n"
 
-#: decoder/decodepipeline.cpp:469 decoder/decoder.cpp:199
+#: decoder/decodepipeline.cpp:471 decoder/decoder.cpp:199
 #: decoder/decoder.cpp:211 decoder/decoder.cpp:215 decoder/decoder.cpp:219
 #: decoder/decoder.cpp:238 decoder/decoder.cpp:355 decoder/decoder.cpp:535
-#: decoder/decoder.cpp:580 player/dragonplayer.cpp:275
-#: player/dragonplayer.cpp:302
+#: decoder/decoder.cpp:580 player/dragonplayer.cpp:279
+#: player/dragonplayer.cpp:306
 #, kde-format
 msgid "Error while decoding media"
 msgstr "მედიის დეკოდირებისას აღმოჩენილია შეცდომა"
 
-#: decoder/decodepipeline.cpp:713
+#: decoder/decodepipeline.cpp:716
 #, kde-format
 msgid "Stream error"
 msgstr "ნაკადის შეცდომა"
@@ -52,17 +52,17 @@ msgstr "მედიაფაილი აღმოჩენილი არა�
 msgid "Could not read media source"
 msgstr "მედიის წყაროს წაკითხვა შეუძლებელია"
 
-#: player/dragonplayer.cpp:123
+#: player/dragonplayer.cpp:124
 #, kde-format
 msgid "Failed to open the audio output device."
 msgstr "აუდიოს გამოტანის მოწყობილობის გახსნა ჩავარდა."
 
-#: player/dragonplayer.cpp:843
+#: player/dragonplayer.cpp:887
 #, kde-format
 msgid "Failed to open media source"
 msgstr "მედიის წყაროს გახსნა შეუძლებელია"
 
-#: player/dragonplayer.cpp:843
+#: player/dragonplayer.cpp:887
 #, kde-format
 msgid "Network error"
 msgstr "ქსელის შეცდომა"
