@@ -130,6 +130,8 @@ private Q_SLOTS:
     void testPauseFadeStaleNotificationRejected();
     void testPauseFadeSeekCancelsAndFlushesQuiesced();
     void testArmStopFadeLeavesPrimaryStreamlessWithZeroUnderruns();
+    void testAudioActiveTransitionsAcrossPauseAndStopFades();
+    void testStopFadeKeepsFftTapOnFadingVoice();
 };
 
 void TestPlaybackPipeline::testFadeInFromClosedPreservedAcrossFormatReopen()
@@ -1025,6 +1027,122 @@ void TestPlaybackPipeline::testArmStopFadeLeavesPrimaryStreamlessWithZeroUnderru
     QVERIFY(!pipeline.isCrossfading());
     QCOMPARE(fakeSinkOf(pipeline)->liveStreams().size(), size_t{0});
     QCOMPARE(pipeline.underrunCount(), 0);
+}
+
+void TestPlaybackPipeline::testAudioActiveTransitionsAcrossPauseAndStopFades()
+{
+    PlaybackPipeline pipeline(std::make_unique<FakeAudioSink>());
+    QSignalSpy activeSpy(&pipeline, &PlaybackPipeline::audioActiveChanged);
+    Pipe<float> pipeA;
+    Pipe<float> pipeB;
+    pipeline.setAudioPipe(&pipeA);
+    QVERIFY(!pipeline.isAudioActive());
+
+    pipeline.open(1000, kTestChannels);
+    QVERIFY(pipeline.isAudioActive());
+    QCOMPARE(activeSpy.count(), 1);
+    QCOMPARE(activeSpy.last().at(0).toBool(), true);
+
+    // Immediate pause (0ms) deactivates synchronously; resume reactivates.
+    pipeline.pause(0ms);
+    QVERIFY(!pipeline.isAudioActive());
+    QCOMPARE(activeSpy.count(), 2);
+    QCOMPARE(activeSpy.last().at(0).toBool(), false);
+
+    pipeline.resume();
+    QVERIFY(pipeline.isAudioActive());
+    QCOMPARE(activeSpy.count(), 3);
+    QCOMPARE(activeSpy.last().at(0).toBool(), true);
+
+    // Pause with fade-out stays active until fade completes and stream pauses.
+    writeAll(pipeA, makeConstant(1.0f, kTestFrames, kTestChannels));
+    auto *streamA = liveStream(pipeline, 0);
+    pipeline.pause(100ms);
+    QVERIFY(pipeline.isAudioActive());
+    QCOMPARE(activeSpy.count(), 3);
+
+    QCOMPARE(streamA->pump(100).size(), size_t{100});
+    QCoreApplication::processEvents();
+    QVERIFY(pipeline.isAudioActive());
+    QCOMPARE(activeSpy.count(), 3);
+
+    QCOMPARE(streamA->pump(200).size(), size_t{100});
+    QCoreApplication::processEvents();
+    QVERIFY(!pipeline.isAudioActive());
+    QCOMPARE(activeSpy.count(), 4);
+    QCOMPARE(activeSpy.last().at(0).toBool(), false);
+
+    // Resume, start another pause fade, and cancel mid-fade: stays active continuously.
+    pipeline.resume();
+    QVERIFY(pipeline.isAudioActive());
+    QCOMPARE(activeSpy.count(), 5);
+    pipeline.pause(100ms);
+    QCOMPARE(streamA->pump(100).size(), size_t{100});
+    pipeline.resume();
+    QCoreApplication::processEvents();
+    QVERIFY(pipeline.isAudioActive());
+    QCOMPARE(activeSpy.count(), 5);
+
+    // Stop fade stays active until fading voice finishes.
+    std::ignore = pipeline.armStopFade(&pipeA, &pipeB, 100ms);
+    QVERIFY(pipeline.isAudioActive());
+    QCOMPARE(activeSpy.count(), 5);
+
+    QCOMPARE(streamA->pump(100).size(), size_t{100});
+    QCoreApplication::processEvents();
+    QVERIFY(pipeline.isAudioActive());
+    QCOMPARE(activeSpy.count(), 5);
+
+    QCOMPARE(streamA->pump(200).size(), size_t{100});
+    QCoreApplication::processEvents();
+    QVERIFY(!pipeline.isAudioActive());
+    QCOMPARE(activeSpy.count(), 6);
+    QCOMPARE(activeSpy.last().at(0).toBool(), false);
+}
+
+void TestPlaybackPipeline::testStopFadeKeepsFftTapOnFadingVoice()
+{
+    PlaybackPipeline pipeline(std::make_unique<FakeAudioSink>());
+    Pipe<float> pipeA;
+    Pipe<float> pipeB;
+    Pipe<PcmBlock> fftPipe{64};
+
+    pipeline.setAudioPipe(&pipeA);
+    pipeline.setFftPipe(&fftPipe);
+    pipeline.open(1000, kTestChannels);
+    writeAll(pipeA, makeConstant(1.0f, kTestFrames, kTestChannels));
+
+    auto *streamA = liveStream(pipeline, 0);
+    QCOMPARE(streamA->pump(100).size(), size_t{100});
+    QVERIFY(fftPipe.consumer().ready() > 0);
+    fftPipe.consumer().drain();
+
+    // Stop fade keeps the FFT tap on the fading voice and forwards faded PCM.
+    std::ignore = pipeline.armStopFade(&pipeA, &pipeB, 100ms);
+    QCOMPARE(streamA->pump(100).size(), size_t{100});
+    QVERIFY2(fftPipe.consumer().ready() > 0, "Fading voice must continue forwarding PCM to fftPipe during a stop fade");
+    fftPipe.consumer().drain();
+
+    // Detaching FFT mid-stop-fade must detach from the fading voice as well.
+    pipeline.setFftPipe(nullptr);
+    QCOMPARE(streamA->pump(40).size(), size_t{40});
+    QCOMPARE(fftPipe.consumer().ready(), size_t{0});
+
+    // Re-attaching mid-stop-fade resumes forwarding on the fading voice.
+    pipeline.setFftPipe(&fftPipe);
+    QCOMPARE(streamA->pump(200).size(), size_t{60});
+    QVERIFY(fftPipe.consumer().ready() > 0);
+    fftPipe.consumer().drain();
+
+    // Once the stop fade finishes, the FFT tap returns to the primary voice on next open().
+    QCoreApplication::processEvents();
+    QVERIFY(!pipeline.isCrossfading());
+
+    pipeline.open(1000, kTestChannels);
+    writeAll(pipeB, makeConstant(0.5f, kTestFrames, kTestChannels));
+    auto *streamB = liveStream(pipeline, 0);
+    QCOMPARE(streamB->pump(100).size(), size_t{100});
+    QVERIFY2(fftPipe.consumer().ready() > 0, "Primary voice must regain FFT tap after stop fade finishes");
 }
 
 QTEST_GUILESS_MAIN(TestPlaybackPipeline)

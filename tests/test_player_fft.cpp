@@ -11,6 +11,7 @@
 #include <QtTest>
 
 #include "logging_timestamp_init.h"
+#include "player/diagnostics.h"
 #include "test_utils.h"
 
 #include <DragonFftFrame>
@@ -23,6 +24,7 @@
 #include <algorithm>
 
 using namespace Qt::StringLiterals;
+using namespace std::chrono_literals;
 
 class TestPlayerFft : public QObject
 {
@@ -40,6 +42,9 @@ private Q_SLOTS:
     void testPlayerDestroyedBeforeAnalyzer();
     void testAnalyzerDestroyedInChangeSignals();
     void testStereoChannelMode();
+    void testPauseFadeKeepsFftActiveWithoutStaleBurstOnResume();
+    void testPauseFadeCancelledMidFadeKeepsFftActive();
+    void testStopFadeKeepsFftActiveUntilFadeEnds();
 };
 
 void TestPlayerFft::testLazyFftInitialization()
@@ -389,6 +394,111 @@ void TestPlayerFft::testStereoChannelMode()
     QCOMPARE(monoFrame.channels().size(), 1u);
 
     player.stop();
+}
+
+void TestPlayerFft::testPauseFadeKeepsFftActiveWithoutStaleBurstOnResume()
+{
+    DragonPlayer player;
+    player.setPauseFadeDuration(400ms);
+    DragonSpectrumAnalyzer analyzer(&player);
+    analyzer.setMode(DragonSpectrumAnalyzer::Mode::Both);
+
+    Diagnostics diag(&player);
+    diag.setSpectrumAnalyzer(&analyzer);
+
+    QSignalSpy fftSpy(&analyzer, &DragonSpectrumAnalyzer::frameReady);
+
+    PlayerHelper helper(&player);
+    QVERIFY(helper.setSourceAndWait(u"gs-3s-2c-44100hz.ogg"_s));
+    QVERIFY(helper.playAndWait());
+    QTRY_VERIFY_WITH_TIMEOUT(fftSpy.size() >= 5, 3000);
+
+    fftSpy.clear();
+    player.pause();
+    QCOMPARE(player.playbackState(), DragonPlayer::PlaybackState::PausedState);
+    QVERIFY2(analyzer.isActive(), "Analyzer must stay active while pause fade-out is still rendering");
+
+    // Fade-out must keep producing frames and then deactivate once the stream pauses.
+    QTRY_COMPARE_WITH_TIMEOUT(analyzer.isActive(), false, 5000);
+    QVERIFY2(!fftSpy.isEmpty(), "FFT frames should continue during pause fade-out");
+    // The FFT thread stayed running through the fade, so fftPipe must drain to 0.
+    QTRY_COMPARE_WITH_TIMEOUT(diag.fftQueueSize(), std::size_t{0}, 2000);
+    const auto lastFadePts = fftSpy.last().at(0).value<DragonFftFrame>().timestamp();
+
+    // Resuming must produce fresh frames at or after the fade-out tail (no stale backlog).
+    fftSpy.clear();
+    player.play();
+    QCOMPARE(player.playbackState(), DragonPlayer::PlaybackState::PlayingState);
+    QCOMPARE(analyzer.isActive(), true);
+    QTRY_VERIFY_WITH_TIMEOUT(fftSpy.size() >= 3, 3000);
+    for (int i = 0; i < fftSpy.size(); ++i) {
+        const auto pts = fftSpy.at(i).at(0).value<DragonFftFrame>().timestamp();
+        QVERIFY2(
+            pts >= lastFadePts,
+            qPrintable(
+                u"Resumed FFT frame timestamp %1us precedes last fade-out timestamp %2us (stale fftPipe data)"_s.arg(pts.count()).arg(lastFadePts.count())));
+    }
+
+    player.stop();
+}
+
+void TestPlayerFft::testPauseFadeCancelledMidFadeKeepsFftActive()
+{
+    DragonPlayer player;
+    player.setPauseFadeDuration(500ms);
+    DragonSpectrumAnalyzer analyzer(&player);
+    analyzer.setMode(DragonSpectrumAnalyzer::Mode::BarsOnly);
+
+    PlayerHelper helper(&player);
+    QVERIFY(helper.setSourceAndWait(u"gs-3s-2c-44100hz.ogg"_s));
+    QVERIFY(helper.playAndWait());
+    QCOMPARE(analyzer.isActive(), true);
+
+    QSignalSpy activeSpy(&analyzer, &DragonSpectrumAnalyzer::activeChanged);
+    QSignalSpy fftSpy(&analyzer, &DragonSpectrumAnalyzer::frameReady);
+
+    player.pause();
+    QCOMPARE(player.playbackState(), DragonPlayer::PlaybackState::PausedState);
+    QCOMPARE(analyzer.isActive(), true);
+
+    // Wait for at least one frame rendered during the pause fade, then cancel mid-fade.
+    QTRY_VERIFY_WITH_TIMEOUT(!fftSpy.isEmpty(), 2000);
+    player.play();
+    QCOMPARE(player.playbackState(), DragonPlayer::PlaybackState::PlayingState);
+    QCOMPARE(analyzer.isActive(), true);
+    QVERIFY2(activeSpy.isEmpty(), "Cancelling a pause fade mid-way must not drop analyzer.active");
+
+    fftSpy.clear();
+    QTRY_VERIFY_WITH_TIMEOUT(fftSpy.size() >= 3, 3000);
+
+    player.stop();
+}
+
+void TestPlayerFft::testStopFadeKeepsFftActiveUntilFadeEnds()
+{
+    DragonPlayer player;
+    player.setStopFadeDuration(400ms);
+    DragonSpectrumAnalyzer analyzer(&player);
+    analyzer.setMode(DragonSpectrumAnalyzer::Mode::Both);
+
+    Diagnostics diag(&player);
+    diag.setSpectrumAnalyzer(&analyzer);
+
+    QSignalSpy fftSpy(&analyzer, &DragonSpectrumAnalyzer::frameReady);
+
+    PlayerHelper helper(&player);
+    QVERIFY(helper.setSourceAndWait(u"gs-3s-2c-44100hz.ogg"_s));
+    QVERIFY(helper.playAndWait());
+    QTRY_VERIFY_WITH_TIMEOUT(fftSpy.size() >= 5, 3000);
+
+    fftSpy.clear();
+    player.stop();
+    QCOMPARE(player.playbackState(), DragonPlayer::PlaybackState::StoppedState);
+    QVERIFY2(analyzer.isActive(), "Analyzer must stay active while stop fade-out is still rendering");
+
+    QTRY_COMPARE_WITH_TIMEOUT(analyzer.isActive(), false, 5000);
+    QVERIFY2(!fftSpy.isEmpty(), "FFT frames should continue during stop fade-out");
+    QTRY_COMPARE_WITH_TIMEOUT(diag.fftQueueSize(), std::size_t{0}, 2000);
 }
 
 QTEST_MAIN(TestPlayerFft)

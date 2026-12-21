@@ -194,6 +194,20 @@ void PlaybackPipeline::open(int sampleRate, int channels)
         Q_EMIT errorOccurred(QStringLiteral("Audio callback did not quiesce on stream close"));
         return;
     }
+
+    // If a fading voice previously held the FFT tap (stop fade), hand it back
+    // to the primary voice before opening a primary stream so only one producer
+    // ever writes to the SPSC FFT pipe.
+    if (m_fadingOwnsFftTap) {
+        m_fadingOwnsFftTap = false;
+        if (m_fading) {
+            m_fading->setFftPipe(nullptr);
+        }
+        if (m_fftPipe && !m_primary->isPoisoned()) {
+            m_primary->setFftPipe(m_fftPipe);
+        }
+    }
+
     m_primary->setFormat(sampleRate, channels);
     m_primary->preAllocate(m_sink->preferredCallbackSamples(sampleRate, channels));
     m_primary->configureFadeIn(m_primary->pendingFadeIn());
@@ -206,6 +220,7 @@ void PlaybackPipeline::open(int sampleRate, int channels)
     auto created = m_sink->createStream(sampleRate, channels, *m_primary, volumeInit);
     if (!created) {
         const QString message = created.error();
+        syncAudioActive();
         if (m_fading) {
             // Keep the failure local: the player aborts the fading voice and
             // retries the primary stream as the only remaining stream.
@@ -222,6 +237,14 @@ void PlaybackPipeline::open(int sampleRate, int channels)
     m_firstStream = false;
 
     m_primary->setStream(std::move(stream));
+    syncAudioActive();
+}
+
+bool PlaybackPipeline::close()
+{
+    const bool closed = !m_primary || m_primary->closeStream();
+    syncAudioActive();
+    return closed;
 }
 
 void PlaybackPipeline::pause(std::chrono::milliseconds fadeOut)
@@ -236,6 +259,7 @@ void PlaybackPipeline::pause(std::chrono::milliseconds fadeOut)
     if (m_fading && m_fading->stream()) {
         m_fading->stream()->pause();
     }
+    syncAudioActive();
 }
 
 void PlaybackPipeline::resume()
@@ -249,6 +273,7 @@ void PlaybackPipeline::resume()
     if (m_fading && m_fading->stream()) {
         m_fading->stream()->resume();
     }
+    syncAudioActive();
 }
 
 void PlaybackPipeline::clearStream()
@@ -271,6 +296,22 @@ bool PlaybackPipeline::isPaused() const
     return m_fading && m_fading->stream() && m_fading->stream()->isPaused();
 }
 
+bool PlaybackPipeline::isAudioActive() const
+{
+    const bool primaryActive = m_primary && m_primary->stream() && !m_primary->stream()->isPaused();
+    const bool fadingActive = m_fading && m_fading->stream() && !m_fading->stream()->isPaused();
+    return primaryActive || fadingActive;
+}
+
+void PlaybackPipeline::syncAudioActive()
+{
+    const bool active = isAudioActive();
+    if (m_lastAudioActive != active) {
+        m_lastAudioActive = active;
+        Q_EMIT audioActiveChanged(active);
+    }
+}
+
 std::optional<std::chrono::microseconds> PlaybackPipeline::audioBufferDuration() const
 {
     return (m_primary && m_primary->stream()) ? m_primary->stream()->audioBufferDuration() : std::nullopt;
@@ -291,8 +332,30 @@ void PlaybackPipeline::setAudioPipe(Pipe<float> *pipe)
 void PlaybackPipeline::setFftPipe(Pipe<PcmBlock> *pipe)
 {
     m_fftPipe = pipe;
-    if (m_primary && (!m_primary->isPoisoned() || pipe == nullptr)) {
-        m_primary->setFftPipe(pipe);
+    if (pipe == nullptr) {
+        if (m_primary) {
+            m_primary->setFftPipe(nullptr);
+        }
+        if (m_fading) {
+            m_fading->setFftPipe(nullptr);
+        }
+        return;
+    }
+
+    if (m_fadingOwnsFftTap && m_fading) {
+        if (m_primary) {
+            m_primary->setFftPipe(nullptr);
+        }
+        if (!m_fading->isPoisoned()) {
+            m_fading->setFftPipe(pipe);
+        }
+    } else {
+        if (m_fading) {
+            m_fading->setFftPipe(nullptr);
+        }
+        if (m_primary && !m_primary->isPoisoned()) {
+            m_primary->setFftPipe(pipe);
+        }
     }
 }
 
@@ -334,6 +397,7 @@ std::uint64_t PlaybackPipeline::setPositionOffset(std::chrono::milliseconds offs
         if (!primary.closeStream()) {
             return replacePrimaryVoice(primary.pipe(), offset, fadeInDuration, replayGain);
         }
+        syncAudioActive();
         primary.clock().setPositionOffset(offset);
         primary.setPendingFadeIn(fadeInDuration);
         return primary.runFlushQuiesced(fadeInDuration, replayGain);
@@ -368,6 +432,21 @@ std::uint64_t PlaybackPipeline::armCrossfade(Pipe<float> *fadingPipe,
                                              std::chrono::milliseconds fadeInDuration,
                                              float incomingReplayGain)
 {
+    return armCrossfadeInternal(fadingPipe, newPrimaryPipe, fadeOutDuration, fadeInDuration, incomingReplayGain, false);
+}
+
+std::uint64_t PlaybackPipeline::armStopFade(Pipe<float> *fadingPipe, Pipe<float> *newPrimaryPipe, std::chrono::milliseconds fadeOutDuration)
+{
+    return armCrossfadeInternal(fadingPipe, newPrimaryPipe, fadeOutDuration, std::chrono::milliseconds{0}, 1.0f, true);
+}
+
+std::uint64_t PlaybackPipeline::armCrossfadeInternal(Pipe<float> *fadingPipe,
+                                                     Pipe<float> *newPrimaryPipe,
+                                                     std::chrono::milliseconds fadeOutDuration,
+                                                     std::chrono::milliseconds fadeInDuration,
+                                                     float incomingReplayGain,
+                                                     bool keepFftOnFading)
+{
     if (m_primary == nullptr || m_primary->isPoisoned() || newPrimaryPipe == nullptr || m_primary->pipe() == newPrimaryPipe
         || (fadingPipe != nullptr && fadingPipe != m_primary->pipe())) {
         return setPositionOffset(std::chrono::milliseconds{0}, newPrimaryPipe, fadeInDuration, incomingReplayGain);
@@ -389,9 +468,12 @@ std::uint64_t PlaybackPipeline::armCrossfade(Pipe<float> *fadingPipe,
 
     m_primary->demoteToFading(incoming->crossfadeLink(), fadeOutDuration, fadeInDuration > std::chrono::milliseconds{0});
 
-    // Move the single FFT attachment to the incoming primary under the
-    // writer guard; the outgoing fade is not visualized.
-    if (m_fftPipe) {
+    // For a stop fade-out, the incoming primary is an idle stream-less voice,
+    // so the fading voice keeps the single FFT attachment until the fade ends.
+    // For a track-to-track crossfade, move the attachment to the incoming
+    // primary under the writer guard so the two voices never share the SPSC pipe.
+    m_fadingOwnsFftTap = keepFftOnFading;
+    if (m_fftPipe && !keepFftOnFading) {
         m_primary->setFftPipe(nullptr);
         incoming->setFftPipe(m_fftPipe);
     }
@@ -403,6 +485,7 @@ std::uint64_t PlaybackPipeline::armCrossfade(Pipe<float> *fadingPipe,
         m_primaryGeneration = incoming->generation();
         m_primary = std::move(incoming);
     }
+    syncAudioActive();
     return epoch;
 }
 
@@ -426,6 +509,7 @@ void PlaybackPipeline::reset()
         m_primary->setGeneration(freshGen);
         m_primaryGeneration = freshGen;
     }
+    syncAudioActive();
 }
 
 float PlaybackPipeline::volume() const
@@ -532,15 +616,23 @@ void PlaybackPipeline::destroyVoices()
         primary = std::move(m_primary);
     }
     dropVoice(std::move(primary));
+    syncAudioActive();
 }
 
 void PlaybackPipeline::destroyFadingVoice()
 {
     if (!m_fading) {
+        m_fadingOwnsFftTap = false;
         return;
     }
+    const bool returnFftTap = m_fadingOwnsFftTap;
+    m_fadingOwnsFftTap = false;
     m_fadingGeneration = 0;
     dropVoice(std::move(m_fading));
+    if (returnFftTap && m_fftPipe && m_primary && !m_primary->isPoisoned()) {
+        m_primary->setFftPipe(m_fftPipe);
+    }
+    syncAudioActive();
 }
 
 void PlaybackPipeline::dropVoice(std::unique_ptr<Voice> voice)
@@ -582,8 +674,10 @@ std::uint64_t PlaybackPipeline::replacePrimaryVoice(Pipe<float> *pipe,
     }
     const auto epoch = voice->publishInitialStream(offset);
     if (fftPipe) {
-        voice->setFftPipe(fftPipe);
         m_fftPipe = fftPipe;
+        if (!m_fadingOwnsFftTap) {
+            voice->setFftPipe(fftPipe);
+        }
     }
 
     std::unique_ptr<Voice> oldPrimary;
@@ -594,6 +688,7 @@ std::uint64_t PlaybackPipeline::replacePrimaryVoice(Pipe<float> *pipe,
         m_primary = std::move(voice);
     }
     dropVoice(std::move(oldPrimary));
+    syncAudioActive();
     return epoch;
 }
 

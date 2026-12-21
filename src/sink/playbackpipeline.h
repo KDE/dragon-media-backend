@@ -66,10 +66,7 @@ public:
     // first stream; a running primary is reopened at the new format). The
     // fading voice and its stream are untouched.
     void open(int sampleRate, int channels);
-    [[nodiscard]] bool close()
-    {
-        return !m_primary || m_primary->closeStream();
-    }
+    [[nodiscard]] bool close();
     // Pause playback. When fadeOut > 0ms and the primary stream is running,
     // stages a pause fade-out on the primary voice and pauses all streams
     // once the fade reaches silence; otherwise pauses immediately.
@@ -82,6 +79,8 @@ public:
         return m_primary && m_primary->stream() != nullptr;
     }
     [[nodiscard]] bool isPaused() const;
+    // True while either the primary or fading voice has an open, unpaused stream.
+    [[nodiscard]] bool isAudioActive() const;
 
     [[nodiscard]] std::optional<std::chrono::microseconds> audioBufferDuration() const;
     [[nodiscard]] int audioBufferFrames() const;
@@ -306,11 +305,9 @@ public:
                                              float incomingReplayGain = 1.0f);
 
     // Arm a stop fade-out: demotes the current primary voice to fading over
-    // fadeOutDuration and replaces m_primary with a stream-less idle voice.
-    [[nodiscard]] std::uint64_t armStopFade(Pipe<float> *fadingPipe, Pipe<float> *newPrimaryPipe, std::chrono::milliseconds fadeOutDuration)
-    {
-        return armCrossfade(fadingPipe, newPrimaryPipe, fadeOutDuration, std::chrono::milliseconds{0});
-    }
+    // fadeOutDuration (keeping any attached FFT tap on it) and replaces
+    // m_primary with a stream-less idle voice.
+    [[nodiscard]] std::uint64_t armStopFade(Pipe<float> *fadingPipe, Pipe<float> *newPrimaryPipe, std::chrono::milliseconds fadeOutDuration);
 
     // A fading Voice exists (either during a crossfade or during a stop fade
     // while DragonPlayer is in StoppedState).
@@ -352,6 +349,7 @@ Q_SIGNALS:
     void volumeChanged();
     void mutedChanged(bool muted);
     void drained();
+    void audioActiveChanged(bool active);
 
     void trackStarted(std::uint32_t trackId, std::optional<std::chrono::milliseconds> duration);
 
@@ -368,6 +366,13 @@ private:
     void destroyVoices();
     void destroyFadingVoice();
     void dropVoice(std::unique_ptr<Voice> voice);
+    std::uint64_t armCrossfadeInternal(Pipe<float> *fadingPipe,
+                                       Pipe<float> *newPrimaryPipe,
+                                       std::chrono::milliseconds fadeOutDuration,
+                                       std::chrono::milliseconds fadeInDuration,
+                                       float incomingReplayGain,
+                                       bool keepFftOnFading);
+    void syncAudioActive();
     std::uint64_t replacePrimaryVoice(Pipe<float> *pipe,
                                       std::chrono::milliseconds offset,
                                       std::chrono::milliseconds fadeInDuration,
@@ -395,6 +400,8 @@ private:
     // server-restored volume can still be adopted for the first stream.
     bool m_gainSetByPipeline = false;
     bool m_firstStream = true;
+    bool m_fadingOwnsFftTap = false;
+    bool m_lastAudioActive = false;
 
     Pipe<PcmBlock> *m_fftPipe = nullptr;
 };

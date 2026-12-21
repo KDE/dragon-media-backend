@@ -23,7 +23,7 @@ class DragonSpectrumAnalyzerPrivate
 public:
     QPointer<DragonPlayer> player;
     QMetaObject::Connection trackChangedConnection;
-    QMetaObject::Connection playbackStateChangedConnection;
+    QMetaObject::Connection audioActiveChangedConnection;
     QMetaObject::Connection playerDestroyedConnection;
 
     Pipe<PcmBlock> fftPipe{256};
@@ -37,15 +37,19 @@ public:
     void disconnectPlayer()
     {
         QObject::disconnect(trackChangedConnection);
-        QObject::disconnect(playbackStateChangedConnection);
+        QObject::disconnect(audioActiveChangedConnection);
         QObject::disconnect(playerDestroyedConnection);
+    }
+
+    PlaybackPipeline *playbackPipeline() const
+    {
+        auto *priv = player ? player->d.get() : nullptr;
+        return priv ? priv->playbackPipeline() : nullptr;
     }
 
     void attachTap()
     {
-        auto *priv = player ? player->d.get() : nullptr;
-        if (priv && priv->playbackPipeline()) {
-            auto *pipeline = priv->playbackPipeline();
+        if (auto *pipeline = playbackPipeline()) {
             if (pipeline->fftPipe() && pipeline->fftPipe() != &fftPipe) {
                 qCWarning(dragonMediaBackendFft) << "Replacing an active DragonSpectrumAnalyzer tap on DragonPlayer; only one analyzer per player is supported";
             }
@@ -55,20 +59,17 @@ public:
 
     void detachTap()
     {
-        auto *priv = player ? player->d.get() : nullptr;
-        if (priv && priv->playbackPipeline()) {
-            priv->playbackPipeline()->clearFftPipe(&fftPipe);
+        if (auto *pipeline = playbackPipeline()) {
+            pipeline->clearFftPipe(&fftPipe);
         }
     }
 
-    void activate(DragonSpectrumAnalyzer *q)
+    void activate()
     {
         attachTap();
         fftPipeline.setMode(currentMode);
         fftPipeline.setChannelMode(currentChannelMode);
-        if (q->isActive()) {
-            fftPipeline.restart();
-        }
+        fftPipeline.restart();
     }
 
     void deactivate()
@@ -144,20 +145,11 @@ void DragonSpectrumAnalyzer::setPlayer(DragonPlayer *player)
             }
         });
 
-        d->playbackStateChangedConnection =
-            connect(d->player, &DragonPlayer::playbackStateChanged, this, [this](DragonPlayer::PlaybackState newState, DragonPlayer::PlaybackState) {
-                if (d->currentMode == DragonSpectrumAnalyzer::Mode::Off) {
-                    return;
-                }
-                if (newState == DragonPlayer::PlaybackState::StoppedState || newState == DragonPlayer::PlaybackState::PausedState) {
-                    d->fftPipeline.stop();
-                    d->syncActive(this);
-                } else if (newState == DragonPlayer::PlaybackState::PlayingState) {
-                    d->attachTap();
-                    d->fftPipeline.restart();
-                    d->syncActive(this);
-                }
+        if (auto *pipeline = d->playbackPipeline()) {
+            d->audioActiveChangedConnection = connect(pipeline, &PlaybackPipeline::audioActiveChanged, this, [this](bool) {
+                d->syncActive(this);
             });
+        }
 
         d->playerDestroyedConnection = connect(d->player, &QObject::destroyed, this, [this]() {
             d->disconnectPlayer();
@@ -174,7 +166,7 @@ void DragonSpectrumAnalyzer::setPlayer(DragonPlayer *player)
         });
 
         if (d->currentMode != DragonSpectrumAnalyzer::Mode::Off) {
-            d->activate(this);
+            d->activate();
         }
     }
 
@@ -203,7 +195,11 @@ int DragonSpectrumAnalyzer::frameRate() const
 
 bool DragonSpectrumAnalyzer::isActive() const
 {
-    return d->currentMode != DragonSpectrumAnalyzer::Mode::Off && d->player && d->player->playbackState() == DragonPlayer::PlaybackState::PlayingState;
+    if (d->currentMode == DragonSpectrumAnalyzer::Mode::Off) {
+        return false;
+    }
+    const auto *pipeline = d->playbackPipeline();
+    return pipeline && pipeline->isAudioActive();
 }
 
 void DragonSpectrumAnalyzer::setMode(Mode mode)
@@ -218,7 +214,7 @@ void DragonSpectrumAnalyzer::setMode(Mode mode)
 
     if (mode != DragonSpectrumAnalyzer::Mode::Off) {
         if (d->player && wasOff) {
-            d->activate(this);
+            d->activate();
         }
     } else {
         d->deactivate();

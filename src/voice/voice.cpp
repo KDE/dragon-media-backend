@@ -315,6 +315,7 @@ std::span<const float> Voice::render(std::size_t maxSamples, std::chrono::micros
             forwardToFft(pcm, estimatedPts);
         } else {
             m_channel.applyFadeOut(pcm, read, channels, holdForSlowLoad);
+            forwardToFft(pcm, estimatedPts);
         }
     } else if (role == Role::Fading) {
         if (!m_channel.producerDone()) {
