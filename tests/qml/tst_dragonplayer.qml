@@ -109,6 +109,8 @@ TestCase {
 
         compare(player.position.milliseconds, 0)
         compare(player.position.seconds, 0)
+        compare(player.pauseFadeDuration.milliseconds, 0)
+        compare(player.stopFadeDuration.milliseconds, 0)
         compare(player.duration.valid, false)
         compare(player.duration.milliseconds, 0)
         compare(player.duration.formatted(), "--:--")

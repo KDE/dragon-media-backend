@@ -42,6 +42,8 @@ QtObject {
 
     readonly property DragonPlayer player: DragonPlayer {
         prefinishMark.milliseconds: 1500
+        pauseFadeDuration.milliseconds: 250
+        stopFadeDuration.milliseconds: 400
         audioOutput.volume: 0.5
         audioOutput.muted: false
         replayGain.mode: DragonReplayGain.Album

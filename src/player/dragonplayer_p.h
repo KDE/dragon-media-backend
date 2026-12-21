@@ -183,6 +183,8 @@ private:
     // the sink (quiescing the audio callback) and fully reset the voices + clock
     // (which also un-sticks a stale EOS claim state).
     void teardownPipeline();
+    void stopImmediately();
+    void rotateSlotsAndArmFade(PlaybackPipeline *sink, const std::function<std::uint64_t(Pipe<float> *outgoingPipe, Pipe<float> *incomingPipe)> &armFn);
 
     QCoro::Task<void> startLoad(PipelineSlot &slot, QUrl source, uint64_t generation);
 
@@ -219,5 +221,8 @@ private:
     uint64_t loadGeneration = 0;
 
     std::chrono::milliseconds prefinishMark{2000ms};
+    std::chrono::milliseconds pauseFadeDuration{0ms};
+    std::chrono::milliseconds stopFadeDuration{0ms};
+    bool stopFadeActive = false;
     bool aboutToFinishEmitted = false;
 };

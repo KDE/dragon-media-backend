@@ -9,6 +9,7 @@
 #include "pcmprocessor.h"
 #include "sink/audiosink.h"
 #include "sink/streamclock.h"
+#include "stagedfadeout.h"
 #include "stagedflush.h"
 #include "voicechannel.h"
 
@@ -70,6 +71,7 @@ public:
             trackStarted;
         std::function<void(std::uint64_t generation, int sampleRate, int channels, std::uint64_t streamEpoch)> formatChangeRequired;
         std::function<void(std::uint64_t generation)> fadingFinished;
+        std::function<void(std::uint64_t generation, std::uint32_t token)> pauseFadeFinished;
     };
 
     Voice(Pipe<float> *pipe, std::uint64_t generation, Notifiers notifiers);
@@ -165,16 +167,25 @@ public:
     // voice keeps its pipe, format and generation for the next stream.
     void resetForTeardown();
 
-    // --- Crossfade (Qt main thread) ---
+    // --- Crossfade & pause fade-out (Qt main thread) ---
 
     [[nodiscard]] std::shared_ptr<CrossfadeLink> crossfadeLink() const noexcept
     {
         return m_crossfadeLink;
     }
     // Demote this voice to fading: publish the crossfade link and the
-    // fade-out request (configured from the current gain, preserving a
-    // partially complete fade-in). Called on the outgoing primary voice.
+    // fade-out command (the audio thread samples the channel's current gain
+    // directly, preserving a partially complete fade-in). Called on the
+    // outgoing primary voice.
     void demoteToFading(std::shared_ptr<CrossfadeLink> link, std::chrono::milliseconds fadeOut, bool incomingHasFadeIn);
+
+    // Stage a pause fade-out on the primary voice (no slow-load hold); when
+    // the envelope reaches 0.0 (or the pipe drains), the voice enters
+    // HoldingSilence and posts pauseFadeFinished(generation, token).
+    std::uint32_t beginPauseFadeOut(std::chrono::milliseconds duration) noexcept;
+    void cancelPauseFade() noexcept;
+    [[nodiscard]] bool finishPauseFade(std::uint32_t token) noexcept;
+    [[nodiscard]] bool isPauseFadePending() const noexcept;
 
     // --- Audio callback thread (AudioSinkStreamRenderer) ---
 
@@ -207,24 +218,19 @@ private:
         Fading,
     };
 
-    struct FadeOutRequest {
-        std::chrono::milliseconds duration{0};
-        std::chrono::milliseconds holdMax{0};
-        float initialGain = 1.0f;
-        bool incomingHasFadeIn = false;
-    };
-
     struct GainChange {
         std::size_t overshoot = 0;
         float replayGain = 1.0f;
     };
 
     void consumePendingFlush(bool applyFadeIn = true);
-    void consumeFadeOutRequest();
+    void consumeFadeOutCommand(Role role);
     void consumeFlushBody(std::uint64_t epoch, std::chrono::milliseconds fadeIn, std::optional<float> replayGain, bool applyFadeIn);
     [[nodiscard]] bool crossfadeHoldForSlowLoad() const noexcept;
     void noteUnderrunIfUnexpected();
     void checkFadingFinished();
+    void completePrimaryPauseFade();
+    void checkPrimaryPauseFadeFinished();
     void forwardToFft(std::span<const float> pcm, std::chrono::microseconds pts);
     void ensureRenderStorage(std::size_t budget);
     [[nodiscard]] std::span<float> renderSpan(std::size_t budget)
@@ -247,11 +253,8 @@ private:
     std::shared_ptr<CrossfadeLink> m_demotedLinkOwner;
     std::atomic<CrossfadeLink *> m_demotedLink{nullptr};
 
-    // Fade-out command: published once per voice lifetime by the Qt main
-    // thread, consumed once by the audio thread. The payload lives in the
-    // voice (stable storage); only the pointer is exchanged.
-    FadeOutRequest m_fadeOutCommand{};
-    std::atomic<const FadeOutRequest *> m_fadeOutRequest{nullptr};
+    StagedFadeOut m_stagedFadeOut;
+    std::uint32_t m_lastFadeOutToken = 0;
 
     StagedFlush m_stagedFlush;
 

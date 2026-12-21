@@ -79,10 +79,14 @@ TestCase {
         id: groupedPlayerComponent
         DragonPlayer {
             property int targetMarkMs: 1750
+            property int targetPauseFadeMs: 250
+            property int targetStopFadeMs: 400
             property real targetVol: 0.35
             property bool targetMute: true
 
             prefinishMark.milliseconds: targetMarkMs
+            pauseFadeDuration.milliseconds: targetPauseFadeMs
+            stopFadeDuration.milliseconds: targetStopFadeMs
             streamName: "Declarative Stream"
             audioOutput.volume: targetVol
             audioOutput.muted: targetMute
@@ -174,16 +178,22 @@ TestCase {
         const p = createTemporaryObject(groupedPlayerComponent, root)
         verify(p !== null)
         compare(p.prefinishMark.milliseconds, 1750)
+        compare(p.pauseFadeDuration.milliseconds, 250)
+        compare(p.stopFadeDuration.milliseconds, 400)
         compare(p.streamName, "Declarative Stream")
         fuzzyCompare(p.audioOutput.volume, 0.35, 0.001)
         compare(p.audioOutput.muted, true)
 
         p.targetMarkMs = 3200
+        p.targetPauseFadeMs = 600
+        p.targetStopFadeMs = 900
         p.targetVol = 0.8
         p.targetMute = false
 
         compare(p.prefinishMark.milliseconds, 3200)
         fuzzyCompare(p.prefinishMark.seconds, 3.2, 0.0001)
+        compare(p.pauseFadeDuration.milliseconds, 600)
+        compare(p.stopFadeDuration.milliseconds, 900)
         fuzzyCompare(p.audioOutput.volume, 0.8, 0.001)
         compare(p.audioOutput.muted, false)
     }

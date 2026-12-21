@@ -162,6 +162,8 @@ std::uint64_t Voice::stageFlush(std::chrono::milliseconds fadeIn, std::optional<
 
 std::uint64_t Voice::runFlushQuiesced(std::chrono::milliseconds fadeIn, std::optional<float> replayGain)
 {
+    m_lastFadeOutToken = m_stagedFadeOut.publishCancel();
+    m_channel.resetFadeOut();
     const auto epoch = stageFlush(fadeIn, replayGain);
     consumePendingFlush();
     return epoch;
@@ -175,10 +177,12 @@ bool Voice::isFlushPending() const noexcept
 void Voice::resetForTeardown()
 {
     // Discard any flush staged for a callback that will never run, and the
-    // pending fade-in of a stream that was never opened.
+    // pending fade-in / fade-out of a stream that was never opened.
     m_stagedFlush.clear();
+    m_lastFadeOutToken = m_stagedFadeOut.publishCancel();
     m_pendingFadeIn = std::chrono::milliseconds{0};
     m_channel.resetFadeIn();
+    m_channel.resetFadeOut();
     m_pcmProcessor.reset();
     m_clock.resetTrackSamplesRendered();
     m_clock.reset();
@@ -195,26 +199,41 @@ void Voice::demoteToFading(std::shared_ptr<CrossfadeLink> link, std::chrono::mil
     link->incomingStarted.store(false, std::memory_order_release);
     link->outgoingActive.store(true, std::memory_order_release);
 
-    FadeOutRequest request;
-    request.duration = std::max<std::chrono::milliseconds>(0ms, fadeOut);
-    request.holdMax = kSlowLoadHoldMax;
-    request.initialGain = m_channel.currentGainForCrossfade();
-    request.incomingHasFadeIn = incomingHasFadeIn;
-    m_fadeOutCommand = request;
-
     CrossfadeLink *const rawLink = link.get();
     m_demotedLinkOwner = std::move(link);
     m_demotedLink.store(rawLink, std::memory_order_release);
-    m_fadeOutRequest.store(&m_fadeOutCommand, std::memory_order_release);
+    std::ignore = m_stagedFadeOut.publishFadeOut(std::max<std::chrono::milliseconds>(0ms, fadeOut), incomingHasFadeIn);
     m_role.store(Role::Fading, std::memory_order_release);
+}
+
+std::uint32_t Voice::beginPauseFadeOut(std::chrono::milliseconds duration) noexcept
+{
+    return m_stagedFadeOut.publishFadeOut(std::max<std::chrono::milliseconds>(0ms, duration), false);
+}
+
+void Voice::cancelPauseFade() noexcept
+{
+    std::ignore = m_stagedFadeOut.publishCancel();
+}
+
+bool Voice::finishPauseFade(std::uint32_t token) noexcept
+{
+    return m_stagedFadeOut.tryFinishPauseFade(token);
+}
+
+bool Voice::isPauseFadePending() const noexcept
+{
+    return m_role.load(std::memory_order_acquire) == Role::Primary && m_stagedFadeOut.isPauseFadePending();
 }
 
 std::span<const float> Voice::render(std::size_t maxSamples, std::chrono::microseconds estimatedPts)
 {
     const Role role = m_role.load(std::memory_order_acquire);
     consumePendingFlush(role == Role::Primary);
-    if (role == Role::Fading) {
-        consumeFadeOutRequest();
+    consumeFadeOutCommand(role);
+
+    if (role == Role::Primary && m_channel.fadeOutPhase() == VoiceChannel::FadeOutPhase::HoldingSilence) {
+        return {};
     }
 
     const int channels = std::max(1, m_clock.currentChannels());
@@ -228,6 +247,8 @@ std::span<const float> Voice::render(std::size_t maxSamples, std::chrono::micros
         if (role == Role::Fading) {
             m_channel.configureFadeOut({});
             checkFadingFinished();
+        } else if (m_channel.fadeOutPhase() == VoiceChannel::FadeOutPhase::FadingOut) {
+            completePrimaryPauseFade();
         }
         return {};
     }
@@ -236,10 +257,17 @@ std::span<const float> Voice::render(std::size_t maxSamples, std::chrono::micros
     }
 
     const bool holdForSlowLoad = (role == Role::Fading) && crossfadeHoldForSlowLoad();
+    const bool primaryPauseFading = (role == Role::Primary) && (m_channel.fadeOutPhase() == VoiceChannel::FadeOutPhase::FadingOut);
     if (role == Role::Fading) {
         budget = m_channel.fadeOutBudgetSamples(budget, channels, holdForSlowLoad);
         if (budget == 0) {
             checkFadingFinished();
+            return {};
+        }
+    } else if (primaryPauseFading) {
+        budget = m_channel.fadeOutBudgetSamples(budget, channels, false);
+        if (budget == 0) {
+            completePrimaryPauseFade();
             return {};
         }
     }
@@ -279,6 +307,9 @@ std::span<const float> Voice::render(std::size_t maxSamples, std::chrono::micros
 
         if (role == Role::Primary) {
             m_channel.applyFadeIn(pcm, read, channels);
+            if (primaryPauseFading) {
+                m_channel.applyFadeOut(pcm, read, channels, false);
+            }
             // First non-empty render: the outgoing slow-load hold may end.
             m_crossfadeLink->incomingStarted.store(true, std::memory_order_release);
             forwardToFft(pcm, estimatedPts);
@@ -291,12 +322,18 @@ std::span<const float> Voice::render(std::size_t maxSamples, std::chrono::micros
             // quanta even when the retiring pipe is starved.
             m_channel.advanceFadeOutOverSilence(budget, channels, holdForSlowLoad);
         }
+    } else if (primaryPauseFading) {
+        if (!m_channel.producerDone()) {
+            m_channel.advanceFadeOutOverSilence(budget, channels, false);
+        }
     } else {
         noteUnderrunIfUnexpected();
     }
 
     if (role == Role::Fading) {
         checkFadingFinished();
+    } else if (primaryPauseFading) {
+        checkPrimaryPauseFadeFinished();
     }
 
     return std::span<const float>{m_renderBuffer}.first(read);
@@ -304,6 +341,10 @@ std::span<const float> Voice::render(std::size_t maxSamples, std::chrono::micros
 
 bool Voice::endOfStreamPending() const
 {
+    if (m_role.load(std::memory_order_acquire) == Role::Primary
+        && (m_channel.fadeOutPhase() != VoiceChannel::FadeOutPhase::None || m_stagedFadeOut.isPauseFadePending())) {
+        return false;
+    }
     return m_clock.endOfStreamPending();
 }
 
@@ -350,6 +391,7 @@ void Voice::consumeFlushBody(std::uint64_t epoch, std::chrono::milliseconds fade
 {
     m_channel.drainPipe();
     m_channel.resetFadeIn();
+    m_channel.resetFadeOut();
     if (replayGain.has_value()) {
         m_pcmProcessor.setReplayGain(*replayGain);
     }
@@ -362,20 +404,34 @@ void Voice::consumeFlushBody(std::uint64_t epoch, std::chrono::milliseconds fade
     m_clock.beginStream(epoch);
 }
 
-void Voice::consumeFadeOutRequest()
+void Voice::consumeFadeOutCommand(Role role)
 {
-    const auto *request = m_fadeOutRequest.exchange(nullptr, std::memory_order_acq_rel);
-    if (request == nullptr) {
+    const auto cmd = m_stagedFadeOut.load();
+    if (cmd.token == m_lastFadeOutToken) {
         return;
     }
+    m_lastFadeOutToken = cmd.token;
 
-    FadeOutEnvelope::Config config;
-    config.duration = request->duration;
-    config.holdMax = request->holdMax;
-    config.initialGain = request->initialGain;
-    config.incomingHasFadeIn = request->incomingHasFadeIn;
-    config.sampleRate = m_clock.currentSampleRate();
-    m_channel.configureFadeOut(config);
+    switch (cmd.action) {
+    case StagedFadeOut::Action::None:
+        break;
+    case StagedFadeOut::Action::Cancel:
+        m_channel.resetFadeOut();
+        break;
+    case StagedFadeOut::Action::FadeOut: {
+        FadeOutEnvelope::Config config;
+        config.duration = cmd.duration;
+        config.holdMax = cmd.incomingHasFadeIn ? kSlowLoadHoldMax : 0ms;
+        config.initialGain = m_channel.currentGain();
+        config.incomingHasFadeIn = cmd.incomingHasFadeIn;
+        config.sampleRate = m_clock.currentSampleRate();
+        m_channel.configureFadeOut(config);
+        if (role == Role::Primary && m_channel.fadeOutPhase() == VoiceChannel::FadeOutPhase::None) {
+            completePrimaryPauseFade();
+        }
+        break;
+    }
+    }
 }
 
 bool Voice::crossfadeHoldForSlowLoad() const noexcept
@@ -412,6 +468,25 @@ void Voice::checkFadingFinished()
         if (m_notifiers.fadingFinished) {
             m_notifiers.fadingFinished(m_generation.load(std::memory_order_acquire));
         }
+    }
+}
+
+void Voice::completePrimaryPauseFade()
+{
+    m_channel.enterHoldingSilence();
+    if (m_notifiers.pauseFadeFinished) {
+        m_notifiers.pauseFadeFinished(m_generation.load(std::memory_order_acquire), m_lastFadeOutToken);
+    }
+}
+
+void Voice::checkPrimaryPauseFadeFinished()
+{
+    if (m_channel.fadeOutPhase() != VoiceChannel::FadeOutPhase::FadingOut) {
+        return;
+    }
+    const bool pipeDrained = m_channel.producerDone() && m_channel.pipe() != nullptr && m_channel.pipe()->consumer().ready() == 0;
+    if (!m_channel.isFadeOutActive() || pipeDrained) {
+        completePrimaryPauseFade();
     }
 }
 

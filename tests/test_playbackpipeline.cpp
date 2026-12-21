@@ -125,6 +125,11 @@ private Q_SLOTS:
     void testOpenResetSeekAfterPoisonReplacePrimary();
     void testDestructorWithPoisonedFadingVoiceLeaksInsteadOfFreeing();
     void testCrossfadeLinkOutlivesZombieFadingVoiceAcrossHardSwitch();
+    void testPauseFadeCompletesAndPausesStream();
+    void testPauseFadeMidFadeResumeCancels();
+    void testPauseFadeStaleNotificationRejected();
+    void testPauseFadeSeekCancelsAndFlushesQuiesced();
+    void testArmStopFadeLeavesPrimaryStreamlessWithZeroUnderruns();
 };
 
 void TestPlaybackPipeline::testFadeInFromClosedPreservedAcrossFormatReopen()
@@ -861,6 +866,165 @@ void TestPlaybackPipeline::testCrossfadeLinkOutlivesZombieFadingVoiceAcrossHardS
     pipeA.consumer().drain();
     pipeA.setProducerDone(true);
     QVERIFY(fadingStream->pump(2048).empty());
+}
+
+void TestPlaybackPipeline::testPauseFadeCompletesAndPausesStream()
+{
+    PlaybackPipeline pipeline(std::make_unique<FakeAudioSink>());
+    Pipe<float> pipe;
+    pipeline.setAudioPipe(&pipe);
+    pipeline.open(1000, kTestChannels); // 1 frame per ms
+    writeAll(pipe, makeConstant(1.0f, kTestFrames, kTestChannels));
+
+    auto *stream = liveStream(pipeline, 0);
+    QVERIFY(!pipeline.isPaused());
+
+    pipeline.pause(100ms);
+    // Backend stream stays unpaused while the fade runs
+    QVERIFY(!pipeline.isPaused());
+
+    const auto chunk1 = drainSpan(stream->pump(100)); // 50 frames
+    QCOMPARE(chunk1.size(), size_t{100});
+    QVERIFY(chunk1.back() < chunk1.front());
+    QCoreApplication::processEvents();
+    QVERIFY(!pipeline.isPaused());
+
+    const auto chunk2 = drainSpan(stream->pump(200)); // remaining 50 frames
+    QCOMPARE(chunk2.size(), size_t{100});
+    QVERIFY(chunk2.back() < 0.05f);
+
+    // Queued pauseFadeFinished runs on main thread and pauses the backend stream
+    QCoreApplication::processEvents();
+    QVERIFY(pipeline.isPaused());
+    QCOMPARE(pipeline.underrunCount(), 0);
+}
+
+void TestPlaybackPipeline::testPauseFadeMidFadeResumeCancels()
+{
+    PlaybackPipeline pipeline(std::make_unique<FakeAudioSink>());
+    Pipe<float> pipe;
+    pipeline.setAudioPipe(&pipe);
+    pipeline.open(1000, kTestChannels);
+    writeAll(pipe, makeConstant(1.0f, kTestFrames, kTestChannels));
+
+    auto *stream = liveStream(pipeline, 0);
+    pipeline.pause(100ms);
+
+    const auto fading = drainSpan(stream->pump(100));
+    QCOMPARE(fading.size(), size_t{100});
+    QVERIFY(fading.back() < fading.front());
+
+    pipeline.resume();
+    QVERIFY(!pipeline.isPaused());
+
+    const auto resumed = drainSpan(stream->pump(100));
+    QCOMPARE(resumed.size(), size_t{100});
+    QVERIFY(qAbs(resumed.front() - 1.0f) < 1e-5f);
+    QCoreApplication::processEvents();
+    QVERIFY(!pipeline.isPaused());
+}
+
+void TestPlaybackPipeline::testPauseFadeStaleNotificationRejected()
+{
+    PlaybackPipeline pipeline(std::make_unique<FakeAudioSink>());
+    Pipe<float> pipe;
+    pipeline.setAudioPipe(&pipe);
+    pipeline.open(1000, kTestChannels);
+    writeAll(pipe, makeConstant(1.0f, kTestFrames, kTestChannels));
+
+    auto *stream = liveStream(pipeline, 0);
+
+    // Start pause fade #1 and pump it to completion so pauseFadeFinished(token1)
+    // is queued on the event loop, but do NOT processEvents() yet.
+    pipeline.pause(50ms);
+    QCOMPARE(stream->pump(200).size(), size_t{100});
+    QVERIFY(!pipeline.isPaused());
+
+    // Resume before the queued notification is delivered: stale token1 must be rejected.
+    pipeline.resume();
+    QCoreApplication::processEvents();
+    QVERIFY(!pipeline.isPaused());
+
+    // Rapid pause -> resume -> pause: stale notification from fade #2 must not pause fade #3.
+    pipeline.pause(50ms);
+    QCOMPARE(stream->pump(200).size(), size_t{100}); // queues token #2
+    pipeline.resume();
+    pipeline.pause(100ms); // publishes token #3
+    QCoreApplication::processEvents(); // delivers stale token #2
+    QVERIFY(!pipeline.isPaused());
+
+    // Now pump fade #3 to completion -> delivers token #3 -> pauses.
+    QCOMPARE(stream->pump(400).size(), size_t{200});
+    QCoreApplication::processEvents();
+    QVERIFY(pipeline.isPaused());
+}
+
+void TestPlaybackPipeline::testPauseFadeSeekCancelsAndFlushesQuiesced()
+{
+    PlaybackPipeline pipeline(std::make_unique<FakeAudioSink>());
+    Pipe<float> pipe;
+    pipeline.setAudioPipe(&pipe);
+    pipeline.open(1000, kTestChannels);
+    writeAll(pipe, makeConstant(1.0f, kTestFrames, kTestChannels));
+
+    auto *stream = liveStream(pipeline, 0);
+    auto *primaryVoice = static_cast<Voice *>(&stream->streamRenderer());
+
+    pipeline.pause(200ms);
+    QVERIFY(primaryVoice->isPauseFadePending());
+    QCOMPARE(stream->pump(100).size(), size_t{100});
+
+    // Seeking mid-pause-fade must take the quiesced close+flush path, clearing
+    // the pending pause fade and leaving no deferred flush pending.
+    const auto epoch = pipeline.setPositionOffset(5000ms);
+    QVERIFY(epoch > 0);
+    QVERIFY(!pipeline.isDeviceOpen());
+    QVERIFY(!pipeline.isFlushPending());
+    QVERIFY(!primaryVoice->isPauseFadePending());
+    QCOMPARE(pipe.consumer().ready(), size_t{0});
+}
+
+void TestPlaybackPipeline::testArmStopFadeLeavesPrimaryStreamlessWithZeroUnderruns()
+{
+    PlaybackPipeline pipeline(std::make_unique<FakeAudioSink>());
+    Pipe<float> pipeA;
+    Pipe<float> pipeB;
+    pipeline.setAudioPipe(&pipeA);
+    pipeline.open(1000, kTestChannels);
+    writeAll(pipeA, makeConstant(1.0f, kTestFrames, kTestChannels));
+
+    Pipe<float> *endedPipe = nullptr;
+    pipeline.setFadingVoiceEndedCallback([&](Pipe<float> *pipe, const QString &error) {
+        endedPipe = pipe;
+        QVERIFY(error.isEmpty());
+    });
+
+    auto *streamA = liveStream(pipeline, 0);
+    QCOMPARE(streamA->pump(100).size(), size_t{100});
+
+    const auto epoch = pipeline.armStopFade(&pipeA, &pipeB, 100ms);
+    QVERIFY(epoch > 0);
+    QVERIFY(pipeline.isCrossfading());
+    QVERIFY(!pipeline.isDeviceOpen());
+    QCOMPARE(fakeSinkOf(pipeline)->liveStreams().size(), size_t{1});
+    QCOMPARE(pipeline.underrunCount(), 0);
+
+    // Fading stream ramps smoothly to silence and triggers fadingVoiceEndedCallback
+    const auto fadeChunk1 = drainSpan(streamA->pump(100));
+    QCOMPARE(fadeChunk1.size(), size_t{100});
+    QVERIFY(fadeChunk1.back() < fadeChunk1.front());
+    QCoreApplication::processEvents();
+    QCOMPARE(endedPipe, nullptr);
+
+    const auto fadeChunk2 = drainSpan(streamA->pump(200));
+    QCOMPARE(fadeChunk2.size(), size_t{100});
+    QVERIFY(fadeChunk2.back() < 0.05f);
+    QCoreApplication::processEvents();
+
+    QCOMPARE(endedPipe, &pipeA);
+    QVERIFY(!pipeline.isCrossfading());
+    QCOMPARE(fakeSinkOf(pipeline)->liveStreams().size(), size_t{0});
+    QCOMPARE(pipeline.underrunCount(), 0);
 }
 
 QTEST_GUILESS_MAIN(TestPlaybackPipeline)

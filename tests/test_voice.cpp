@@ -97,6 +97,8 @@ private Q_SLOTS:
     void testStagedFlushReplayGainPackingAndPreservation();
     void testResetForTeardownResetsReplayGain();
     void testLiveReplayGainUpdateAndPendingFlush();
+    void testStagedFadeOutPackUnpackAndCas();
+    void testVoicePauseFadeLifecycle();
 };
 
 void TestVoice::testLatchHasZeroSwapWindowDropout()
@@ -726,6 +728,132 @@ void TestVoice::testLiveReplayGainUpdateAndPendingFlush()
     // Consuming the staged flush must NOT revert the gain back to 0.5f
     std::ignore = primary->render(256);
     QVERIFY(std::abs(primary->replayGain() - 0.75f) < 1e-5f);
+}
+
+void TestVoice::testStagedFadeOutPackUnpackAndCas()
+{
+    StagedFadeOut staged;
+    const auto initial = staged.load();
+    QCOMPARE(initial.token, std::uint32_t{0});
+    QCOMPARE(initial.action, StagedFadeOut::Action::None);
+    QCOMPARE(initial.duration, 0ms);
+    QVERIFY(!initial.incomingHasFadeIn);
+    QVERIFY(!staged.isPauseFadePending());
+    QVERIFY(!staged.tryFinishPauseFade(0));
+
+    // Clamping and incomingHasFadeIn bit
+    const auto t1 = staged.publishFadeOut(-50ms, true);
+    QVERIFY(t1 > 0);
+    QVERIFY(staged.isPauseFadePending());
+    const auto cmd1 = staged.load();
+    QCOMPARE(cmd1.token, t1);
+    QCOMPARE(cmd1.action, StagedFadeOut::Action::FadeOut);
+    QCOMPARE(cmd1.duration, 0ms);
+    QVERIFY(cmd1.incomingHasFadeIn);
+
+    const auto t2 = staged.publishFadeOut(DragonSourceOptions::MAX_CROSSFADE_DURATION + 5000ms, false);
+    QVERIFY(t2 > t1);
+    const auto cmd2 = staged.load();
+    QCOMPARE(cmd2.token, t2);
+    QCOMPARE(cmd2.action, StagedFadeOut::Action::FadeOut);
+    QCOMPARE(cmd2.duration, DragonSourceOptions::MAX_CROSSFADE_DURATION);
+    QVERIFY(!cmd2.incomingHasFadeIn);
+
+    // CAS rejects stale token, accepts matching token once
+    QVERIFY(!staged.tryFinishPauseFade(t1));
+    QVERIFY(staged.isPauseFadePending());
+    QVERIFY(staged.tryFinishPauseFade(t2));
+    QVERIFY(!staged.isPauseFadePending());
+    QCOMPARE(staged.load().action, StagedFadeOut::Action::None);
+    QCOMPARE(staged.load().token, t2);
+    QVERIFY(!staged.tryFinishPauseFade(t2));
+
+    // publishCancel bumps token and invalidates pending pause fade
+    const auto t3 = staged.publishFadeOut(250ms, false);
+    QVERIFY(t3 > t2);
+    QVERIFY(staged.isPauseFadePending());
+    const auto t4 = staged.publishCancel();
+    QVERIFY(t4 > t3);
+    QVERIFY(!staged.isPauseFadePending());
+    QCOMPARE(staged.load().action, StagedFadeOut::Action::Cancel);
+    QVERIFY(!staged.tryFinishPauseFade(t3));
+}
+
+void TestVoice::testVoicePauseFadeLifecycle()
+{
+    Pipe<float> pipe;
+    writeAll(pipe, makeConstant(1.0f, kTestFrames, kTestChannels));
+
+    std::atomic<int> finishedCount{0};
+    std::atomic<std::uint32_t> finishedToken{0};
+    Voice::Notifiers notifiers;
+    notifiers.pauseFadeFinished = [&](std::uint64_t, std::uint32_t token) {
+        finishedToken.store(token, std::memory_order_release);
+        finishedCount.fetch_add(1, std::memory_order_acq_rel);
+    };
+
+    auto primary = makeVoice(&pipe, 1, std::move(notifiers));
+    primary->setFormat(1000, kTestChannels); // 1 frame per ms
+    const auto epoch = primary->publishInitialStream(0ms);
+    primary->clock().samplesProduced(epoch, static_cast<std::size_t>(kTestFrames) * kTestChannels);
+
+    const auto token = primary->beginPauseFadeOut(100ms);
+    QVERIFY(primary->isPauseFadePending());
+
+    // First half (50 frames = 100 samples) decays smoothly
+    const auto chunk1 = drainSpan(primary->render(100));
+    QCOMPARE(chunk1.size(), size_t{100});
+    QVERIFY(qAbs(chunk1.front() - 1.0f) < 1e-4f);
+    QVERIFY(chunk1.back() < chunk1.front());
+    QCOMPARE(finishedCount.load(std::memory_order_acquire), 0);
+
+    // Second half completes the fade (requesting more than remaining 50 frames clamps budget)
+    const auto chunk2 = drainSpan(primary->render(400));
+    QCOMPARE(chunk2.size(), size_t{100});
+    QVERIFY(chunk2.back() < 0.05f);
+    QCOMPARE(finishedCount.load(std::memory_order_acquire), 1);
+    QCOMPARE(finishedToken.load(std::memory_order_acquire), token);
+
+    // HoldingSilence: does not pull from pipe, does not count underruns, does not re-fire notifier
+    const std::size_t readyBeforeHold = pipe.consumer().ready();
+    QVERIFY(primary->render(200).empty());
+    QCOMPARE(pipe.consumer().ready(), readyBeforeHold);
+    QCOMPARE(primary->clock().underrunCount(), 0);
+    QCOMPARE(finishedCount.load(std::memory_order_acquire), 1);
+
+    // Cancel resumes normal full-gain rendering
+    primary->cancelPauseFade();
+    QVERIFY(!primary->isPauseFadePending());
+    const auto resumed = drainSpan(primary->render(100));
+    QCOMPARE(resumed.size(), size_t{100});
+    QVERIFY(qAbs(resumed.front() - 1.0f) < 1e-5f);
+
+    // Early EOF during pause fade fires pauseFadeFinished and suppresses endOfStreamPending()
+    Pipe<float> shortPipe;
+    writeAll(shortPipe, makeConstant(1.0f, 30, kTestChannels));
+    shortPipe.setProducerDone(true);
+
+    finishedCount.store(0, std::memory_order_release);
+    Voice::Notifiers eosNotifiers;
+    eosNotifiers.pauseFadeFinished = [&](std::uint64_t, std::uint32_t) {
+        finishedCount.fetch_add(1, std::memory_order_acq_rel);
+    };
+    auto shortVoice = makeVoice(&shortPipe, 2, std::move(eosNotifiers));
+    shortVoice->setFormat(1000, kTestChannels);
+    const auto shortEpoch = shortVoice->publishInitialStream(0ms);
+    shortVoice->clock().samplesProduced(shortEpoch, 60);
+    QVERIFY(shortVoice->clock().boundaryEndOfStream(shortEpoch));
+
+    shortVoice->beginPauseFadeOut(200ms);
+    const auto tail = drainSpan(shortVoice->render(200));
+    QCOMPARE(tail.size(), size_t{60});
+    QCOMPARE(finishedCount.load(std::memory_order_acquire), 1);
+    QVERIFY(!shortVoice->endOfStreamPending());
+
+    // After cancelling pause fade, EOS becomes visible again
+    shortVoice->cancelPauseFade();
+    QVERIFY(shortVoice->render(200).empty());
+    QVERIFY(shortVoice->endOfStreamPending());
 }
 
 QTEST_GUILESS_MAIN(TestVoice)

@@ -63,14 +63,26 @@ public:
     [[nodiscard]] bool isWaitingForFirstSample() const noexcept;
     [[nodiscard]] float currentGain() const noexcept;
 
-    // Audio thread only (consumed from Voice's command block).
+    enum class FadeOutPhase : std::uint8_t {
+        None,
+        FadingOut,
+        HoldingSilence,
+    };
+
+    // Audio thread only (consumed from Voice's StagedFadeOut command).
     void configureFadeOut(const FadeOutEnvelope::Config &config) noexcept;
+    void enterHoldingSilence() noexcept;
+    void resetFadeOut() noexcept;
     void applyFadeOut(std::span<float> dst, std::size_t samplesRead, int channels, bool holdForSlowLoad) noexcept;
     // Explicit advancement over unpaused starvation quanta during fade-out:
     // the hold and fade budgets advance on real callback time even when the
     // retiring pipe is starved, so a stalled producer cannot freeze the fade.
     void advanceFadeOutOverSilence(std::size_t budgetSamples, int channels, bool holdForSlowLoad) noexcept;
     [[nodiscard]] bool isFadeOutActive() const noexcept;
+    [[nodiscard]] FadeOutPhase fadeOutPhase() const noexcept
+    {
+        return m_fadeOutPhase;
+    }
     // Remaining pull budget (in samples) for the fade-out, including the
     // slow-load hold window when held.
     [[nodiscard]] std::size_t fadeOutBudgetSamples(std::size_t budget, int channels, bool holdForSlowLoad) const noexcept;
@@ -91,5 +103,6 @@ private:
     Pipe<float> *const m_pipe;
     FadeInEnvelope m_fadeIn;
     FadeOutEnvelope m_fadeOut;
+    FadeOutPhase m_fadeOutPhase = FadeOutPhase::None;
     std::atomic<float> m_currentGainMirror{1.0f};
 };

@@ -80,12 +80,36 @@ bool VoiceChannel::isWaitingForFirstSample() const noexcept
 
 float VoiceChannel::currentGain() const noexcept
 {
-    return m_fadeIn.isActive() ? m_fadeIn.currentGain() : 1.0f;
+    if (m_fadeOutPhase == FadeOutPhase::HoldingSilence) {
+        return 0.0f;
+    }
+    const float fadeInGain = m_fadeIn.isActive() ? m_fadeIn.currentGain() : 1.0f;
+    if (m_fadeOutPhase == FadeOutPhase::FadingOut) {
+        return fadeInGain * m_fadeOut.currentGain();
+    }
+    return fadeInGain;
 }
 
 void VoiceChannel::configureFadeOut(const FadeOutEnvelope::Config &config) noexcept
 {
+    m_fadeIn.reset();
     m_fadeOut.configure(config);
+    m_fadeOutPhase = m_fadeOut.isActive() ? FadeOutPhase::FadingOut : FadeOutPhase::None;
+    publishGain();
+}
+
+void VoiceChannel::enterHoldingSilence() noexcept
+{
+    m_fadeOut.reset();
+    m_fadeOutPhase = FadeOutPhase::HoldingSilence;
+    publishGain();
+}
+
+void VoiceChannel::resetFadeOut() noexcept
+{
+    m_fadeOut.reset();
+    m_fadeOutPhase = FadeOutPhase::None;
+    publishGain();
 }
 
 void VoiceChannel::applyFadeOut(std::span<float> dst, std::size_t samplesRead, int channels, bool holdForSlowLoad) noexcept
@@ -100,6 +124,7 @@ void VoiceChannel::applyFadeOut(std::span<float> dst, std::size_t samplesRead, i
     }
 
     applyGainRamp(dst.first(samplesRead), channels, m_fadeOut.advanceChunk(frames, holdForSlowLoad));
+    publishGain();
 }
 
 void VoiceChannel::advanceFadeOutOverSilence(std::size_t budgetSamples, int channels, bool holdForSlowLoad) noexcept
@@ -109,6 +134,7 @@ void VoiceChannel::advanceFadeOutOverSilence(std::size_t budgetSamples, int chan
     }
     const auto frames = static_cast<std::int64_t>(budgetSamples / static_cast<std::size_t>(channels));
     std::ignore = m_fadeOut.advanceChunk(frames, holdForSlowLoad);
+    publishGain();
 }
 
 bool VoiceChannel::isFadeOutActive() const noexcept

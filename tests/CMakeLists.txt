@@ -103,6 +103,9 @@ set(_dragon_audio_tests
     test_player_playback
     test_player_playback_pulseaudio
     test_player_playback_pipewire
+    test_player_fade
+    test_player_fade_pulseaudio
+    test_player_fade_pipewire
     test_player_signals
     test_player_setsource
     test_player_prefinish
@@ -303,6 +306,8 @@ dragon_add_test(test_streamclock      LIBRARIES ${_player_libs})
 dragon_add_test(test_player_basics    LIBRARIES ${_player_libs})
 dragon_add_test(test_player_playback  LIBRARIES ${_player_libs} PkgConfig::FLAC)
 dragon_add_backend_test_variants(test_player_playback)
+dragon_add_test(test_player_fade      LIBRARIES ${_player_libs} PkgConfig::FLAC)
+dragon_add_backend_test_variants(test_player_fade)
 dragon_add_test(test_player_signals   LIBRARIES ${_player_libs})
 dragon_add_test(test_player_setsource LIBRARIES ${_player_libs})
 dragon_add_test(test_player_prefinish LIBRARIES ${_player_libs} PkgConfig::FLAC)
@@ -328,6 +333,12 @@ set_property(TEST test_e2e_sdl_gapless APPEND PROPERTY ENVIRONMENT
 # SDL disk driver and measure the tone amplitude per window.
 dragon_add_test(test_e2e_sdl_replaygain LIBRARIES ${_player_libs} PkgConfig::FLAC)
 set_property(TEST test_e2e_sdl_replaygain APPEND PROPERTY ENVIRONMENT
+    "DRAGON_AUDIO_SINK=dragonsdlaudiosink"
+)
+
+# SDL pause/stop fade PCM capture tests via the SDL disk driver.
+dragon_add_test(test_e2e_sdl_fade LIBRARIES ${_player_libs} PkgConfig::FLAC)
+set_property(TEST test_e2e_sdl_fade APPEND PROPERTY ENVIRONMENT
     "DRAGON_AUDIO_SINK=dragonsdlaudiosink"
 )
 
@@ -385,7 +396,7 @@ if(DRAGON_CI_PIPEWIRE AND NOT WIN32)
 endif()
 
 if(DRAGON_CI_NO_AUDIO)
-    set(_no_audio_tests ${_dragon_audio_tests} test_e2e_sdl_gapless test_e2e_sdl_replaygain test_e2e_pipewire_gapless test_e2e_pulseaudio_gapless)
+    set(_no_audio_tests ${_dragon_audio_tests} test_e2e_sdl_gapless test_e2e_sdl_replaygain test_e2e_sdl_fade test_e2e_pipewire_gapless test_e2e_pulseaudio_gapless)
     foreach(_test ${_no_audio_tests})
         if(TEST ${_test})
             set_tests_properties(${_test} PROPERTIES DISABLED TRUE)

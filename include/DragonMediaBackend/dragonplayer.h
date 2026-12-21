@@ -351,6 +351,48 @@ public:
     Q_PROPERTY(std::chrono::milliseconds prefinishMark READ prefinishMark WRITE setPrefinishMark NOTIFY prefinishMarkChanged FINAL)
 
     /*!
+     * \qmlproperty dragonDuration org.kde.dragonmediabackend::DragonPlayer::pauseFadeDuration
+     *
+     * The duration over which audio fades to silence when \l pause() is called.
+     * The default is 0 milliseconds (immediate pause). Clamped to
+     * \c [0ms, DragonSourceOptions::MAX_CROSSFADE_DURATION]. Calling \l play()
+     * during an in-flight pause fade cancels the fade and resumes immediately
+     * at full gain.
+     */
+
+    /*!
+     * \property DragonPlayer::pauseFadeDuration
+     *
+     * The duration over which audio fades to silence when pause() is called.
+     * The default is 0 milliseconds (immediate pause). Clamped to
+     * \c [0ms, DragonSourceOptions::MAX_CROSSFADE_DURATION]. Calling play()
+     * during an in-flight pause fade cancels the fade and resumes immediately
+     * at full gain.
+     *
+     * \sa pause(), stopFadeDuration
+     */
+    Q_PROPERTY(std::chrono::milliseconds pauseFadeDuration READ pauseFadeDuration WRITE setPauseFadeDuration NOTIFY pauseFadeDurationChanged FINAL)
+
+    /*!
+     * \qmlproperty dragonDuration org.kde.dragonmediabackend::DragonPlayer::stopFadeDuration
+     *
+     * The duration over which audio fades to silence when \l stop() is called
+     * while playing. The default is 0 milliseconds (immediate stop). Clamped
+     * to \c [0ms, DragonSourceOptions::MAX_CROSSFADE_DURATION].
+     */
+
+    /*!
+     * \property DragonPlayer::stopFadeDuration
+     *
+     * The duration over which audio fades to silence when stop() is called
+     * while playing. The default is 0 milliseconds (immediate stop). Clamped
+     * to \c [0ms, DragonSourceOptions::MAX_CROSSFADE_DURATION].
+     *
+     * \sa stop(), pauseFadeDuration
+     */
+    Q_PROPERTY(std::chrono::milliseconds stopFadeDuration READ stopFadeDuration WRITE setStopFadeDuration NOTIFY stopFadeDurationChanged FINAL)
+
+    /*!
      * \qmlproperty DragonAudioOutput org.kde.dragonmediabackend::DragonPlayer::audioOutput
      *
      * The \l DragonAudioOutput controlling volume and mute for this
@@ -494,6 +536,16 @@ public:
      */
     [[nodiscard]] std::chrono::milliseconds prefinishMark() const;
 
+    /*!
+     * Returns the fade-out duration used when pause() is called.
+     */
+    [[nodiscard]] std::chrono::milliseconds pauseFadeDuration() const;
+
+    /*!
+     * Returns the fade-out duration used when stop() is called while playing.
+     */
+    [[nodiscard]] std::chrono::milliseconds stopFadeDuration() const;
+
 Q_SIGNALS:
     /*!
      * Emitted when the source property changes.
@@ -583,6 +635,16 @@ Q_SIGNALS:
     void prefinishMarkChanged(std::chrono::milliseconds msec);
 
     /*!
+     * Emitted when the pause fade-out duration changes to \a msec.
+     */
+    void pauseFadeDurationChanged(std::chrono::milliseconds msec);
+
+    /*!
+     * Emitted when the stop fade-out duration changes to \a msec.
+     */
+    void stopFadeDurationChanged(std::chrono::milliseconds msec);
+
+    /*!
      * Emitted when the stream name changes to \a name.
      */
     void streamNameChanged(const QString &name);
@@ -670,6 +732,22 @@ public Q_SLOTS:
      * \sa aboutToFinish()
      */
     void setPrefinishMark(std::chrono::milliseconds msec);
+
+    /*!
+     * Sets the fade-out duration used on pause() to \a msec, clamped to
+     * \c [0ms, DragonSourceOptions::MAX_CROSSFADE_DURATION].
+     *
+     * \sa pauseFadeDuration, pause()
+     */
+    void setPauseFadeDuration(std::chrono::milliseconds msec);
+
+    /*!
+     * Sets the fade-out duration used on stop() while playing to \a msec,
+     * clamped to \c [0ms, DragonSourceOptions::MAX_CROSSFADE_DURATION].
+     *
+     * \sa stopFadeDuration, stop()
+     */
+    void setStopFadeDuration(std::chrono::milliseconds msec);
 
     /*!
      * \qmlmethod void org.kde.dragonmediabackend::DragonPlayer::play()

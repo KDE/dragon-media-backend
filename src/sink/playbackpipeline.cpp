@@ -122,6 +122,22 @@ std::unique_ptr<Voice> PlaybackPipeline::makeVoice(Pipe<float> *pipe)
             },
             Qt::QueuedConnection);
     };
+    notifiers.pauseFadeFinished = [pipeline, context](std::uint64_t generation, std::uint32_t token) {
+        if (!context) {
+            return;
+        }
+        QMetaObject::invokeMethod(
+            context,
+            [pipeline, generation, token]() {
+                if (!pipeline) {
+                    return;
+                }
+                if (generation == pipeline->m_primaryGeneration && pipeline->m_primary && pipeline->m_primary->finishPauseFade(token)) {
+                    pipeline->pause();
+                }
+            },
+            Qt::QueuedConnection);
+    };
 
     return std::make_unique<Voice>(pipe, generation, std::move(notifiers));
 }
@@ -208,8 +224,12 @@ void PlaybackPipeline::open(int sampleRate, int channels)
     m_primary->setStream(std::move(stream));
 }
 
-void PlaybackPipeline::pause()
+void PlaybackPipeline::pause(std::chrono::milliseconds fadeOut)
 {
+    if (fadeOut > std::chrono::milliseconds{0} && m_primary && m_primary->stream() && !m_primary->stream()->isPaused()) {
+        m_primary->beginPauseFadeOut(fadeOut);
+        return;
+    }
     if (m_primary && m_primary->stream()) {
         m_primary->stream()->pause();
     }
@@ -220,6 +240,9 @@ void PlaybackPipeline::pause()
 
 void PlaybackPipeline::resume()
 {
+    if (m_primary) {
+        m_primary->cancelPauseFade();
+    }
     if (m_primary && m_primary->stream()) {
         m_primary->stream()->resume();
     }
@@ -302,7 +325,7 @@ std::uint64_t PlaybackPipeline::setPositionOffset(std::chrono::milliseconds offs
     }
 
     Voice &primary = *m_primary;
-    if (primary.stream() == nullptr || primary.stream()->isPaused()) {
+    if (primary.stream() == nullptr || primary.stream()->isPaused() || primary.isPauseFadePending()) {
         // Flush synchronously with the callback quiesced: no deferred switch
         // can be armed with no consumer, so the gate can never spin closed
         // waiting for a callback that will not run. If closeStream() fails

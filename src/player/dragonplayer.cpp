@@ -405,6 +405,8 @@ void DragonPlayerPrivate::invalidateQueuedContent()
 
 void DragonPlayerPrivate::teardownPipeline()
 {
+    stopFadeActive = false;
+    fadingSourceOptions = DragonSourceOptions{};
     auto *sink = playbackPipeline();
     if (!sink) {
         return;
@@ -551,6 +553,8 @@ void DragonPlayerPrivate::init()
     // or a fading-stream error): stop and drain the matching fading slot by
     // pipe identity so its decoder cannot remain parked on a full pipe.
     audioOutput->playbackPipeline()->setFadingVoiceEndedCallback([this](Pipe<float> *pipe, const QString &error) {
+        stopFadeActive = false;
+        fadingSourceOptions = DragonSourceOptions{};
         for (auto &slot : m_slots) {
             if (&slot.audioPipe != pipe) {
                 continue;
@@ -917,6 +921,32 @@ QCoro::Task<void> DragonPlayerPrivate::startLoad(PipelineSlot &slot, QUrl source
     co_return;
 }
 
+void DragonPlayerPrivate::rotateSlotsAndArmFade(PlaybackPipeline *sink,
+                                                const std::function<std::uint64_t(Pipe<float> *outgoingPipe, Pipe<float> *incomingPipe)> &armFn)
+{
+    fadingSourceOptions = currentSourceOptions;
+    // Rotate the 2 slots so the outgoing primary becomes the fading slot and the idle slot becomes the new primary slot.
+    auto &outgoing = primarySlot();
+    auto &incoming = fadingSlot();
+
+    invalidateSlotContent(incoming);
+    incoming.decodePipeline.stopSession();
+    if (!sink->isFadingPipe(&incoming.audioPipe) && !sink->isPrimaryPipe(&incoming.audioPipe)) {
+        incoming.audioPipe.consumer().drain();
+    }
+    incoming.audioPipe.setProducerDone(false);
+
+    std::ignore = rotateSlots();
+
+    const auto epoch = armFn(&outgoing.audioPipe, &incoming.audioPipe);
+    incoming.streamEpoch.store(epoch, std::memory_order_release);
+    incoming.producerStreamEpoch.store(epoch, std::memory_order_release);
+
+    // Prevent the fading slot from promoting a pre-warmed gapless next track;
+    // it keeps decoding until natural EOF or fadingVoiceEndedCallback stops it.
+    outgoing.decodePipeline.clearNextSource();
+}
+
 void DragonPlayer::setSource(const QUrl &source)
 {
     setSource(source, DragonSourceOptions{});
@@ -937,13 +967,14 @@ void DragonPlayer::setSource(const QUrl &source, const DragonSourceOptions &opti
 
         if (!isSettled) {
             qCDebug(dragonMediaBackendPlayer) << "setSource(sameUrl) early return";
-            d->requestedPlaybackState = PlaybackState::StoppedState;
-            stop();
+            d->stopImmediately();
             return;
         }
 
         qCDebug(dragonMediaBackendPlayer) << "setSource(sameUrl) while stopped with loaded media: reloading";
     }
+
+    d->stopFadeActive = false;
 
     auto *sink = d->playbackPipeline();
     const bool wasPlaying = (d->currentPlaybackState == PlaybackState::PlayingState);
@@ -961,27 +992,9 @@ void DragonPlayer::setSource(const QUrl &source, const DragonSourceOptions &opti
     }
 
     if (shouldCrossfade) {
-        d->fadingSourceOptions = d->currentSourceOptions;
-        // Rotate the 2 slots so the outgoing primary becomes the fading slot and the idle slot becomes the new primary slot.
-        auto &outgoing = d->primarySlot();
-        auto &incoming = d->fadingSlot();
-
-        d->invalidateSlotContent(incoming);
-        incoming.decodePipeline.stopSession();
-        if (!sink->isFadingPipe(&incoming.audioPipe) && !sink->isPrimaryPipe(&incoming.audioPipe)) {
-            incoming.audioPipe.consumer().drain();
-        }
-        incoming.audioPipe.setProducerDone(false);
-
-        std::ignore = d->rotateSlots();
-
-        const auto epoch = sink->armCrossfade(&outgoing.audioPipe, &incoming.audioPipe, crossfadeDuration, crossfadeDuration, replayGain);
-        incoming.streamEpoch.store(epoch, std::memory_order_release);
-        incoming.producerStreamEpoch.store(epoch, std::memory_order_release);
-
-        // Prevent the fading slot from promoting a pre-warmed gapless next track;
-        // it keeps decoding until natural EOF or fadingVoiceEndedCallback stops it.
-        outgoing.decodePipeline.clearNextSource();
+        d->rotateSlotsAndArmFade(sink, [sink, crossfadeDuration, replayGain](Pipe<float> *outgoingPipe, Pipe<float> *incomingPipe) {
+            return sink->armCrossfade(outgoingPipe, incomingPipe, crossfadeDuration, crossfadeDuration, replayGain);
+        });
     } else {
         d->fadingSourceOptions = DragonSourceOptions{};
         for (auto &slot : d->m_slots) {
@@ -1172,6 +1185,8 @@ void DragonPlayer::setPosition(std::chrono::milliseconds position)
     auto *sink = d->audioOutput ? d->audioOutput->playbackPipeline() : nullptr;
     if (sink && sink->isCrossfading()) {
         // A seek abandons the fade
+        d->stopFadeActive = false;
+        d->fadingSourceOptions = DragonSourceOptions{};
         d->fadingSlot().decodePipeline.stopSession();
         sink->abortFadingVoice();
     }
@@ -1258,6 +1273,36 @@ void DragonPlayer::setPrefinishMark(std::chrono::milliseconds msec)
             d->aboutToFinishEmitted = false;
         }
     }
+}
+
+std::chrono::milliseconds DragonPlayer::pauseFadeDuration() const
+{
+    return d->pauseFadeDuration;
+}
+
+void DragonPlayer::setPauseFadeDuration(std::chrono::milliseconds msec)
+{
+    const auto clamped = std::clamp(msec, 0ms, DragonSourceOptions::MAX_CROSSFADE_DURATION);
+    if (d->pauseFadeDuration == clamped) {
+        return;
+    }
+    d->pauseFadeDuration = clamped;
+    Q_EMIT pauseFadeDurationChanged(clamped);
+}
+
+std::chrono::milliseconds DragonPlayer::stopFadeDuration() const
+{
+    return d->stopFadeDuration;
+}
+
+void DragonPlayer::setStopFadeDuration(std::chrono::milliseconds msec)
+{
+    const auto clamped = std::clamp(msec, 0ms, DragonSourceOptions::MAX_CROSSFADE_DURATION);
+    if (d->stopFadeDuration == clamped) {
+        return;
+    }
+    d->stopFadeDuration = clamped;
+    Q_EMIT stopFadeDurationChanged(clamped);
 }
 
 void DragonPlayer::play()
@@ -1362,14 +1407,102 @@ void DragonPlayer::pause()
     d->requestedPlaybackState = PlaybackState::PausedState;
 
     if (d->audioOutput) {
-        d->audioOutput->playbackPipeline()->pause();
+        d->audioOutput->playbackPipeline()->pause(d->pauseFadeDuration);
     }
     d->setPlaybackState(PlaybackState::PausedState);
+}
+
+void DragonPlayerPrivate::stopImmediately()
+{
+    qCDebug(dragonMediaBackendPlayer) << "stopImmediately()";
+
+    requestedPlaybackState = DragonPlayer::PlaybackState::StoppedState;
+    stopFadeActive = false;
+
+    if (!nextSource.isEmpty()) {
+        nextSource.clear();
+        nextSourceOptions = DragonSourceOptions{};
+        qCDebug(dragonMediaBackendPlayer) << "stopImmediately(): disarming next source";
+        Q_EMIT q->nextSourceChanged();
+        decodePipeline().setNextSource(QUrl());
+    }
+
+    {
+        std::scoped_lock lock(m_pendingTracksMutex);
+        m_pendingTracks.clear();
+    }
+
+    if (currentStatus == DragonPlayer::MediaStatus::LoadingMedia) {
+        qCDebug(dragonMediaBackendPlayer) << "stopImmediately() during LoadingMedia, letting in-flight load continue";
+        auto *sink = playbackPipeline();
+        if (sink && sink->isCrossfading()) {
+            fadingSourceOptions = DragonSourceOptions{};
+            invalidateSlotContent(fadingSlot());
+            fadingSlot().decodePipeline.stopSession();
+            sink->abortFadingVoice();
+            fadingSlot().audioPipe.consumer().drain();
+            fadingSlot().audioPipe.setProducerDone(false);
+        }
+        bool closeFailed = false;
+        if (sink && sink->isDeviceOpen()) {
+            closeFailed = !sink->close();
+            if (closeFailed) {
+                qCWarning(dragonMediaBackendPlayer) << "stopImmediately: audio callback did not quiesce on stream close";
+            }
+        }
+        if (sink && (closeFailed || sink->isFlushPending())) {
+            const auto epoch = sink->setPositionOffset(0ms);
+            primarySlot().streamEpoch.store(epoch, std::memory_order_release);
+        }
+        setPlaybackState(DragonPlayer::PlaybackState::StoppedState);
+        positionEstimator->freeze();
+        if (positionEstimator->position() != 0ms) {
+            positionEstimator->seek(0ms);
+        }
+        return;
+    }
+
+    teardownPipeline();
+
+    for (auto &slot : m_slots) {
+        invalidateSlotContent(slot);
+        slot.decodePipeline.stopSession();
+        slot.audioPipe.setProducerDone(false);
+    }
+
+    if (audioOutput) {
+        for (auto &slot : m_slots) {
+            slot.audioPipe.consumer().drain();
+        }
+    }
+
+    setPlaybackState(DragonPlayer::PlaybackState::StoppedState);
+
+    if (positionEstimator->position() != 0ms) {
+        positionEstimator->seek(0ms);
+    }
+
+    if (currentStatus != DragonPlayer::MediaStatus::NoMedia && currentStatus != DragonPlayer::MediaStatus::InvalidMedia) {
+        setStatus(DragonPlayer::MediaStatus::LoadedMedia);
+    }
 }
 
 void DragonPlayer::stop()
 {
     qCDebug(dragonMediaBackendPlayer) << "stop()";
+
+    if (d->stopFadeActive && d->currentPlaybackState == PlaybackState::StoppedState) {
+        return;
+    }
+
+    auto *sink = d->playbackPipeline();
+    const bool canStopFade = d->stopFadeDuration > 0ms && d->currentPlaybackState == PlaybackState::PlayingState
+        && d->currentStatus != MediaStatus::LoadingMedia && sink != nullptr && sink->isDeviceOpen() && !sink->isPaused();
+
+    if (!canStopFade) {
+        d->stopImmediately();
+        return;
+    }
 
     d->requestedPlaybackState = PlaybackState::StoppedState;
 
@@ -1386,48 +1519,19 @@ void DragonPlayer::stop()
         d->m_pendingTracks.clear();
     }
 
-    if (d->currentStatus == MediaStatus::LoadingMedia) {
-        qCDebug(dragonMediaBackendPlayer) << "stop() during LoadingMedia, letting in-flight load continue";
-        auto *sink = d->playbackPipeline();
-        if (sink && sink->isCrossfading()) {
-            d->invalidateSlotContent(d->fadingSlot());
-            d->fadingSlot().decodePipeline.stopSession();
-            sink->abortFadingVoice();
-            d->fadingSlot().audioPipe.consumer().drain();
-            d->fadingSlot().audioPipe.setProducerDone(false);
-        }
-        bool closeFailed = false;
-        if (sink && sink->isDeviceOpen()) {
-            closeFailed = !sink->close();
-            if (closeFailed) {
-                qCWarning(dragonMediaBackendPlayer) << "stop: audio callback did not quiesce on stream close";
-            }
-        }
-        if (sink && (closeFailed || sink->isFlushPending())) {
-            const auto epoch = sink->setPositionOffset(0ms);
-            d->primarySlot().streamEpoch.store(epoch, std::memory_order_release);
-        }
-        d->setPlaybackState(PlaybackState::StoppedState);
-        d->positionEstimator->freeze();
-        if (d->positionEstimator->position() != 0ms) {
-            d->positionEstimator->seek(0ms);
-        }
-        return;
+    if (sink->isCrossfading()) {
+        auto &fading = d->fadingSlot();
+        d->invalidateSlotContent(fading);
+        fading.decodePipeline.stopSession();
+        sink->abortFadingVoice();
+        fading.audioPipe.consumer().drain();
+        fading.audioPipe.setProducerDone(false);
     }
 
-    d->teardownPipeline();
-
-    for (auto &slot : d->m_slots) {
-        d->invalidateSlotContent(slot);
-        slot.decodePipeline.stopSession();
-        slot.audioPipe.setProducerDone(false);
-    }
-
-    if (d->audioOutput) {
-        for (auto &slot : d->m_slots) {
-            slot.audioPipe.consumer().drain();
-        }
-    }
+    d->rotateSlotsAndArmFade(sink, [sink, duration = d->stopFadeDuration](Pipe<float> *outgoingPipe, Pipe<float> *incomingPipe) {
+        return sink->armStopFade(outgoingPipe, incomingPipe, duration);
+    });
+    d->stopFadeActive = true;
 
     d->setPlaybackState(PlaybackState::StoppedState);
 

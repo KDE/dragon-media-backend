@@ -70,9 +70,10 @@ public:
     {
         return !m_primary || m_primary->closeStream();
     }
-    // Both voice streams pause; callbacks stop pulling samples so the
-    // crossfade freezes.
-    void pause();
+    // Pause playback. When fadeOut > 0ms and the primary stream is running,
+    // stages a pause fade-out on the primary voice and pauses all streams
+    // once the fade reaches silence; otherwise pauses immediately.
+    void pause(std::chrono::milliseconds fadeOut = std::chrono::milliseconds{0});
     void resume();
     void clearStream();
     [[nodiscard]] qint64 deviceQueuedSamples() const;
@@ -304,7 +305,15 @@ public:
                                              std::chrono::milliseconds fadeInDuration,
                                              float incomingReplayGain = 1.0f);
 
-    // A fading Voice exists.
+    // Arm a stop fade-out: demotes the current primary voice to fading over
+    // fadeOutDuration and replaces m_primary with a stream-less idle voice.
+    [[nodiscard]] std::uint64_t armStopFade(Pipe<float> *fadingPipe, Pipe<float> *newPrimaryPipe, std::chrono::milliseconds fadeOutDuration)
+    {
+        return armCrossfade(fadingPipe, newPrimaryPipe, fadeOutDuration, std::chrono::milliseconds{0});
+    }
+
+    // A fading Voice exists (either during a crossfade or during a stop fade
+    // while DragonPlayer is in StoppedState).
     [[nodiscard]] bool isCrossfading() const noexcept
     {
         return m_fading != nullptr;
