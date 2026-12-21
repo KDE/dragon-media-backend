@@ -185,6 +185,25 @@ void MainWindow::setupUi()
     hCrossfadeLayout->addWidget(crossfadeLabel);
     hCrossfadeLayout->addWidget(m_crossfadeSlider, 1);
     hCrossfadeLayout->addWidget(m_crossfadeValueLabel);
+    hCrossfadeLayout->addSpacing(16);
+
+    auto *fadeOutLabel = new QLabel(i18n("Fade out:"), this);
+    fadeOutLabel->setMinimumWidth(60);
+    m_fadeOutSlider = new QSlider(Qt::Horizontal, this);
+    m_fadeOutSlider->setRange(0, 50);
+    m_fadeOutSlider->setValue(0);
+    m_fadeOutSlider->setSingleStep(1);
+    m_fadeOutSlider->setPageStep(5);
+    m_fadeOutSlider->setTickPosition(QSlider::TicksBelow);
+    m_fadeOutSlider->setTickInterval(10);
+    m_fadeOutSlider->setMaximumWidth(200);
+    m_fadeOutSlider->setToolTip(i18n("Fade-out duration for stop and pause"));
+    m_fadeOutValueLabel = new QLabel(i18n("%1 ms", 0), this);
+    m_fadeOutValueLabel->setMinimumWidth(56);
+    hCrossfadeLayout->addWidget(fadeOutLabel);
+    hCrossfadeLayout->addWidget(m_fadeOutSlider, 1);
+    hCrossfadeLayout->addWidget(m_fadeOutValueLabel);
+
     hCrossfadeLayout->addStretch();
     vLayout->addLayout(hCrossfadeLayout);
 
@@ -393,6 +412,13 @@ void MainWindow::connectPlayer()
         }
     });
 
+    m_playerConnections << connect(m_fadeOutSlider, &QSlider::valueChanged, this, [this](int steps) {
+        const auto duration = std::chrono::milliseconds{steps * 100};
+        m_fadeOutValueLabel->setText(i18n("%1 ms", duration.count()));
+        m_player->setPauseFadeDuration(duration);
+        m_player->setStopFadeDuration(duration);
+    });
+
     m_playerConnections << connect(m_player, &DragonPlayer::playbackStateChanged, this, [this](DragonPlayer::PlaybackState, DragonPlayer::PlaybackState) {
         updatePlaybackState();
     });
@@ -430,6 +456,8 @@ void MainWindow::changeAudioSink(int index)
     qreal currentVolume = m_player->audioOutput()->volume();
     bool gaplessEnabled = m_playlist->gaplessEnabled();
     const auto crossfadeDuration = m_playlist->crossfadeDuration();
+    const auto pauseFadeDuration = m_player->pauseFadeDuration();
+    const auto stopFadeDuration = m_player->stopFadeDuration();
     const ReplayGainSettings replayGainSettings = currentReplayGainSettings();
     auto fftMode = m_spectrumAnalyzer->mode();
     auto fftChannelMode = m_spectrumAnalyzer->channelMode();
@@ -453,6 +481,8 @@ void MainWindow::changeAudioSink(int index)
 
     m_playlist->setGaplessEnabled(gaplessEnabled);
     m_playlist->setCrossfadeDuration(crossfadeDuration);
+    m_player->setPauseFadeDuration(pauseFadeDuration);
+    m_player->setStopFadeDuration(stopFadeDuration);
     applyReplayGainSettings(replayGainSettings);
     m_player->audioOutput()->setVolume(currentVolume);
     m_spectrumAnalyzer->setMode(fftMode);

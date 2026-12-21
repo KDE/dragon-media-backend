@@ -105,6 +105,8 @@ private:
     QSlider *m_volumeSlider = nullptr;
     QSlider *m_crossfadeSlider = nullptr;
     QLabel *m_crossfadeValueLabel = nullptr;
+    QSlider *m_fadeOutSlider = nullptr;
+    QLabel *m_fadeOutValueLabel = nullptr;
 
     QCheckBox *m_replayGainCheckBox = nullptr;
     QPushButton *m_replayGainSettingsButton = nullptr;
