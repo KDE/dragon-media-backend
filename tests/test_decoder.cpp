@@ -181,6 +181,7 @@ private Q_SLOTS:
     void testDecodedSineWaveContent();
     void testSampleCountValidation();
     void testPerChunkMetadata();
+    void testDynamicSizeCallbackAvoidsSeekEnd();
 
 private:
     QTemporaryDir m_tempDir;
@@ -249,7 +250,7 @@ void TestDecoder::testConstruction()
     Decoder decoder(std::move(readCb), {});
     QVERIFY(!decoder.hasFatalError());
 
-    Decoder decoder2(nullptr, nullptr, -1, "/nonexistent/file.mp3"_L1);
+    Decoder decoder2(nullptr, nullptr, nullptr, "/nonexistent/file.mp3"_L1);
     QVERIFY(!decoder2.hasFatalError());
 }
 
@@ -263,7 +264,7 @@ void TestDecoder::testLocalFileDecoding()
     wavFile.write(createTestWavData(44100, 2, 100));
     wavFile.close();
 
-    Decoder decoder(nullptr, nullptr, -1, filePath);
+    Decoder decoder(nullptr, nullptr, nullptr, filePath);
 
     auto result = runDecoderCollecting(decoder);
 
@@ -311,7 +312,7 @@ void TestDecoder::testDecoderStatePreservation()
     file.write(createTestWavData(48000, 1, 50));
     file.close();
 
-    Decoder decoder(nullptr, nullptr, -1, filePath);
+    Decoder decoder(nullptr, nullptr, nullptr, filePath);
 
     InitResult res = decoder.initialize();
     QVERIFY(res.success);
@@ -334,7 +335,7 @@ void TestDecoder::testSamplesChunkEvents()
     file.write(createTestWavData(44100, 2, 200));
     file.close();
 
-    Decoder decoder(nullptr, nullptr, -1, filePath);
+    Decoder decoder(nullptr, nullptr, nullptr, filePath);
 
     auto result = runDecoderCollecting(decoder);
 
@@ -354,7 +355,7 @@ void TestDecoder::testDecodeEofLastEvent()
     file.write(createTestWavData(44100, 2, 50));
     file.close();
 
-    Decoder decoder(nullptr, nullptr, -1, filePath);
+    Decoder decoder(nullptr, nullptr, nullptr, filePath);
 
     auto result = runDecoderCollecting(decoder);
 
@@ -371,7 +372,7 @@ void TestDecoder::testDurationInFormatReady()
     file.write(createTestWavData(44100, 2, 1000));
     file.close();
 
-    Decoder decoder(nullptr, nullptr, -1, filePath);
+    Decoder decoder(nullptr, nullptr, nullptr, filePath);
 
     auto result = runDecoderCollecting(decoder);
 
@@ -436,7 +437,9 @@ void TestDecoder::testStopTokenCancellation()
             return readCb(buf);
         },
         nullptr,
-        wavData.size(),
+        [size = static_cast<qint64>(wavData.size())]() {
+            return size;
+        },
         QString{});
 
     QVERIFY(decoder.initialize().success);
@@ -530,7 +533,7 @@ void TestDecoder::testDifferentSampleRates()
     file.write(createTestWavData(sampleRate, 2, 100));
     file.close();
 
-    Decoder decoder(nullptr, nullptr, -1, filePath);
+    Decoder decoder(nullptr, nullptr, nullptr, filePath);
     auto result = runDecoderCollecting(decoder);
 
     QVERIFY2(result.format.has_value(), "FormatReady should have been yielded");
@@ -546,7 +549,7 @@ void TestDecoder::testMonoFileStaysMono()
     file.write(createTestWavData(44100, 1, 100));
     file.close();
 
-    Decoder decoder(nullptr, nullptr, -1, filePath);
+    Decoder decoder(nullptr, nullptr, nullptr, filePath);
     auto result = runDecoderCollecting(decoder);
 
     QVERIFY2(result.format.has_value(), "FormatReady should have been yielded");
@@ -572,8 +575,8 @@ void TestDecoder::testMultipleDecoderInstances()
     f2.write(createTestWavData(48000, 1, 100));
     f2.close();
 
-    Decoder decoder1(nullptr, nullptr, -1, file1);
-    Decoder decoder2(nullptr, nullptr, -1, file2);
+    Decoder decoder1(nullptr, nullptr, nullptr, file1);
+    Decoder decoder2(nullptr, nullptr, nullptr, file2);
 
     auto result1 = runDecoderCollecting(decoder1);
     auto result2 = runDecoderCollecting(decoder2);
@@ -598,7 +601,7 @@ void TestDecoder::testCorruptDataHandling()
     file.write("corrupt data here");
     file.close();
 
-    Decoder decoder(nullptr, nullptr, -1, filePath);
+    Decoder decoder(nullptr, nullptr, nullptr, filePath);
     auto result = runDecoderCollecting(decoder);
 
     QVERIFY2(result.error.has_value(), "Corrupt data should produce a decode error");
@@ -613,7 +616,7 @@ void TestDecoder::testPassthroughAt48k()
     file.write(createTestWavData(48000, 2, 100));
     file.close();
 
-    Decoder decoder(nullptr, nullptr, -1, filePath);
+    Decoder decoder(nullptr, nullptr, nullptr, filePath);
     auto result = runDecoderCollecting(decoder);
 
     QVERIFY2(result.format.has_value(), "FormatReady should have been yielded");
@@ -642,7 +645,7 @@ void TestDecoder::testChannelConfiguration()
     file.write(createTestWavData(44100, channels, 100));
     file.close();
 
-    Decoder decoder(nullptr, nullptr, -1, filePath);
+    Decoder decoder(nullptr, nullptr, nullptr, filePath);
     auto result = runDecoderCollecting(decoder);
 
     QVERIFY2(result.format.has_value(), "FormatReady should have been yielded");
@@ -658,7 +661,7 @@ void TestDecoder::testGeneratorEventOrdering()
     file.write(createTestWavData(44100, 2, 100));
     file.close();
 
-    Decoder decoder(nullptr, nullptr, -1, filePath);
+    Decoder decoder(nullptr, nullptr, nullptr, filePath);
     QVERIFY(decoder.initialize().success);
 
     bool sawEof = false;
@@ -693,7 +696,7 @@ void TestDecoder::testGeneratorSpanLifetime()
     file.write(createTestWavData(44100, 2, 200));
     file.close();
 
-    Decoder decoder(nullptr, nullptr, -1, filePath);
+    Decoder decoder(nullptr, nullptr, nullptr, filePath);
     QVERIFY(decoder.initialize().success);
 
     auto gen = decoder.decodeLoop({});
@@ -730,7 +733,7 @@ void TestDecoder::testConcurrentChunksDoNotAlias()
     file.write(createTestWavData(44100, 2, 200));
     file.close();
 
-    Decoder decoder(nullptr, nullptr, -1, filePath);
+    Decoder decoder(nullptr, nullptr, nullptr, filePath);
     QVERIFY(decoder.initialize().success);
 
     auto gen = decoder.decodeLoop({});
@@ -771,7 +774,7 @@ void TestDecoder::testGeneratorErrorYielded()
     file.write(QByteArray(1000, '\xFF'));
     file.close();
 
-    Decoder decoder(nullptr, nullptr, -1, filePath);
+    Decoder decoder(nullptr, nullptr, nullptr, filePath);
     InitResult res = decoder.initialize();
 
     QVERIFY2(!res.success, "Initialization should fail for corrupt data");
@@ -787,7 +790,7 @@ void TestDecoder::testGeneratorMultipleIterations()
     file.write(createTestWavData(44100, 2, 200));
     file.close();
 
-    Decoder decoder(nullptr, nullptr, -1, filePath);
+    Decoder decoder(nullptr, nullptr, nullptr, filePath);
     InitResult res = decoder.initialize();
     QVERIFY(res.success);
 
@@ -812,7 +815,7 @@ void TestDecoder::testGeneratorMultipleIterations()
     QVERIFY2(firstPassSamples.size() > 0, "First pass should produce samples");
 
     std::vector<float> secondPassSamples;
-    Decoder decoder2(nullptr, nullptr, -1, filePath);
+    Decoder decoder2(nullptr, nullptr, nullptr, filePath);
     QVERIFY2(decoder2.initialize().success, "Second decoder instance should initialize successfully");
 
     for (auto event : decoder2.decodeLoop({})) {
@@ -848,7 +851,7 @@ void TestDecoder::testDecodedSineWaveContent()
     file.write(createTestWavData(sampleRate, channels, durationMs));
     file.close();
 
-    Decoder decoder(nullptr, nullptr, -1, filePath);
+    Decoder decoder(nullptr, nullptr, nullptr, filePath);
     auto result = runDecoderCollecting(decoder);
 
     if (result.error) {
@@ -924,7 +927,7 @@ void TestDecoder::testSampleCountValidation()
     file.write(createTestWavData(sampleRate, channels, durationMs));
     file.close();
 
-    Decoder decoder(nullptr, nullptr, -1, filePath);
+    Decoder decoder(nullptr, nullptr, nullptr, filePath);
     auto result = runDecoderCollecting(decoder);
 
     if (result.error) {
@@ -958,7 +961,7 @@ void TestDecoder::testPerChunkMetadata()
     file.write(createTestWavData(sampleRate, channels, durationMs));
     file.close();
 
-    Decoder decoder(nullptr, nullptr, -1, filePath);
+    Decoder decoder(nullptr, nullptr, nullptr, filePath);
 
     InitResult initRes = decoder.initialize();
     QVERIFY2(initRes.success, "Initialize should succeed");
@@ -981,6 +984,58 @@ void TestDecoder::testPerChunkMetadata()
     }
 
     QVERIFY2(chunkCount > 0, "Should have received at least one SamplesChunk");
+}
+
+void TestDecoder::testDynamicSizeCallbackAvoidsSeekEnd()
+{
+    QByteArray wav = createTestWavData(44100, 2, 200);
+    auto mock = std::make_shared<MockReadCallback>();
+    mock->data.assign(wav.begin(), wav.end());
+
+    std::atomic<qint64> knownSize{-1};
+    std::atomic<int> sizeQueries{0};
+    std::atomic<int> seekEndCalls{0};
+
+    auto readCb = [mock, &knownSize](std::span<uint8_t> buf) -> int {
+        // Simulate async HTTP headers arriving on the first read.
+        if (knownSize.load() < 0) {
+            knownSize.store(static_cast<qint64>(mock->data.size()));
+        }
+        return mock->readCallback(buf);
+    };
+
+    auto seekCb = [mock, &seekEndCalls](qint64 offset, Decoder::SeekWhence whence) -> qint64 {
+        qint64 target = 0;
+        switch (whence) {
+        case Decoder::SeekWhence::Set:
+            target = offset;
+            break;
+        case Decoder::SeekWhence::Cur:
+            target = static_cast<qint64>(mock->pos) + offset;
+            break;
+        case Decoder::SeekWhence::End:
+            seekEndCalls.fetch_add(1);
+            target = static_cast<qint64>(mock->data.size()) + offset;
+            break;
+        }
+        if (target < 0 || target > static_cast<qint64>(mock->data.size())) {
+            return -1;
+        }
+        mock->pos = static_cast<size_t>(target);
+        return target;
+    };
+
+    auto sizeCb = [&knownSize, &sizeQueries]() -> qint64 {
+        sizeQueries.fetch_add(1);
+        return knownSize.load();
+    };
+
+    Decoder decoder(std::move(readCb), std::move(seekCb), std::move(sizeCb));
+    InitResult initRes = decoder.initialize();
+    QVERIFY2(initRes.success, "Initialize should succeed");
+
+    QVERIFY2(sizeQueries.load() > 0, "Expected FFmpeg to query AVSEEK_SIZE via sizeCb");
+    QCOMPARE(seekEndCalls.load(), 0);
 }
 
 QTEST_MAIN(TestDecoder)

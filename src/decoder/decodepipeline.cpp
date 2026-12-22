@@ -704,6 +704,7 @@ std::unique_ptr<DecodePipeline::Session> DecodePipeline::createSession(const QUr
 
     Decoder::ReadCallback readCb;
     Decoder::SeekCallback seekCb;
+    Decoder::SizeCallback sizeCb;
 
     if (stream) {
         stream->setUrl(source);
@@ -747,6 +748,10 @@ std::unique_ptr<DecodePipeline::Session> DecodePipeline::createSession(const QUr
 
             return result.value_or(-1);
         };
+
+        sizeCb = [stream]() {
+            return stream->size();
+        };
     } else {
         Q_EMIT bufferProgressChanged(1.0);
     }
@@ -758,7 +763,7 @@ std::unique_ptr<DecodePipeline::Session> DecodePipeline::createSession(const QUr
         return source.isLocalFile() ? source.toLocalFile() : source.toString(QUrl::FullyEncoded);
     }();
 
-    session->decoder = std::make_unique<Decoder>(std::move(readCb), std::move(seekCb), stream ? stream->size() : -1, decoderPath);
+    session->decoder = std::make_unique<Decoder>(std::move(readCb), std::move(seekCb), std::move(sizeCb), decoderPath);
 
     connect(session->decoder.get(), &Decoder::streamError, this, [this](const QString &msg) {
         qCDebug(dragonMediaBackendDecode) << "Decoder mid-stream error:" << msg;

@@ -161,11 +161,11 @@ struct Decoder::DecodeSession {
     std::shared_ptr<SampleBufferPool> m_bufferPool = std::make_shared<SampleBufferPool>();
 };
 
-Decoder::Decoder(ReadCallback readCb, SeekCallback seekCb, qint64 streamSize, const QString &filePath, QObject *parent)
+Decoder::Decoder(ReadCallback readCb, SeekCallback seekCb, SizeCallback sizeCb, const QString &filePath, QObject *parent)
     : QObject(parent)
     , m_networkCallback(std::move(readCb))
     , m_seekCallback(std::move(seekCb))
-    , m_streamSize(streamSize)
+    , m_sizeCallback(std::move(sizeCb))
     , m_filePath(filePath)
 {
 }
@@ -300,7 +300,8 @@ bool Decoder::initializeAvio(DecodeSession &session)
 
         SeekWhence sw;
         if (whence & AVSEEK_SIZE) {
-            return self->m_streamSize > 0 ? self->m_streamSize : AVERROR(ENOSYS);
+            const qint64 size = self->m_sizeCallback ? self->m_sizeCallback() : -1;
+            return size > 0 ? size : AVERROR(ENOSYS);
         } else {
             switch (whence & 0xF) {
             case 0:
@@ -328,12 +329,6 @@ bool Decoder::initializeAvio(DecodeSession &session)
         av_free(ioBuffer);
         m_hadFatalError.store(true, std::memory_order_relaxed);
         return false;
-    }
-
-    if (m_seekCallback) {
-        if (m_streamSize > 0) {
-            session.avioCtx->seekable = AVIO_SEEKABLE_NORMAL;
-        }
     }
 
     return true;

@@ -37,8 +37,13 @@ public:
     };
 
     using SeekCallback = std::function<qint64(qint64 offset, SeekWhence whence)>;
+    using SizeCallback = std::function<qint64()>;
 
-    explicit Decoder(ReadCallback readCb, SeekCallback seekCb = nullptr, qint64 streamSize = -1, const QString &filePath = {}, QObject *parent = nullptr);
+    explicit Decoder(ReadCallback readCb,
+                     SeekCallback seekCb = nullptr,
+                     SizeCallback sizeCb = nullptr,
+                     const QString &filePath = {},
+                     QObject *parent = nullptr);
     ~Decoder() override;
 
     Decoder(const Decoder &) = delete;
@@ -65,7 +70,7 @@ Q_SIGNALS:
 private:
     ReadCallback m_networkCallback;
     SeekCallback m_seekCallback;
-    qint64 m_streamSize{-1};
+    SizeCallback m_sizeCallback;
     QString m_filePath;
 
     std::atomic<bool> m_seekRequested{false};

@@ -390,7 +390,9 @@ void TestGeneratorInfrastructure::testProductionDecoderGeneratorEventOrdering()
             return readCb(buf);
         },
         nullptr,
-        wavData.size(),
+        [size = static_cast<qint64>(wavData.size())]() {
+            return size;
+        },
         QString{});
 
     auto initResult = decoder.initialize();
@@ -438,7 +440,9 @@ void TestGeneratorInfrastructure::testProductionDecoderGeneratorFormatReadyFromI
             return readCb(buf);
         },
         nullptr,
-        wavData.size(),
+        [size = static_cast<qint64>(wavData.size())]() {
+            return size;
+        },
         QString{});
 
     auto initResult = decoder.initialize();
@@ -473,7 +477,9 @@ void TestGeneratorInfrastructure::testProductionDecoderGeneratorSampleContent()
             return readCb(buf);
         },
         nullptr,
-        wavData.size(),
+        [size = static_cast<qint64>(wavData.size())]() {
+            return size;
+        },
         QString{});
 
     auto initResult = decoder.initialize();
