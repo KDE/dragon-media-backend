@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-12-18 21:52+0000\n"
+"POT-Creation-Date: 2026-12-21 22:40+0000\n"
 "PO-Revision-Date: 2026-12-03 08:12+0100\n"
 "Last-Translator: Temuri Doghonadze <temuri.doghonadze@gmail.com>\n"
 "Language-Team: Georgian <kde-i18n-doc@kde.org>\n"
@@ -57,12 +57,12 @@ msgstr "მედიის წყაროს წაკითხვა შეუ
 msgid "Failed to open the audio output device."
 msgstr "აუდიოს გამოტანის მოწყობილობის გახსნა ჩავარდა."
 
-#: player/dragonplayer.cpp:887
+#: player/dragonplayer.cpp:891
 #, kde-format
 msgid "Failed to open media source"
 msgstr "მედიის წყაროს გახსნა შეუძლებელია"
 
-#: player/dragonplayer.cpp:887
+#: player/dragonplayer.cpp:891
 #, kde-format
 msgid "Network error"
 msgstr "ქსელის შეცდომა"

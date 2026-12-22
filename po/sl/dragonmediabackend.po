@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-12-18 21:52+0000\n"
+"POT-Creation-Date: 2026-12-21 22:40+0000\n"
 "PO-Revision-Date: 2026-12-03 07:30+0100\n"
 "Last-Translator: Matjaž Jeran <matjaz.jeran@amis.net>\n"
 "Language-Team: Slovenian <lugos-slo@lugos.si>\n"
@@ -54,12 +54,12 @@ msgstr "Vira predstavnosti ni bilo mogoče prebrati"
 msgid "Failed to open the audio output device."
 msgstr "Izhodne zvočne naprave ni bilo mogoče odpreti."
 
-#: player/dragonplayer.cpp:887
+#: player/dragonplayer.cpp:891
 #, kde-format
 msgid "Failed to open media source"
 msgstr "Odpiranje vira medija ni uspelo"
 
-#: player/dragonplayer.cpp:887
+#: player/dragonplayer.cpp:891
 #, kde-format
 msgid "Network error"
 msgstr "Omrežna napaka"

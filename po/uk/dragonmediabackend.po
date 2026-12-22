@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-12-18 21:52+0000\n"
+"POT-Creation-Date: 2026-12-21 22:40+0000\n"
 "PO-Revision-Date: 2026-12-03 08:40+0200\n"
 "Last-Translator: Yuri Chornoivan <yurchor@ukr.net>\n"
 "Language-Team: Ukrainian <trans-uk@lists.fedoraproject.org>\n"
@@ -57,12 +57,12 @@ msgstr "Не вдалося прочитати джерело мультимед
 msgid "Failed to open the audio output device."
 msgstr "Не вдалося відкрити пристрій виведення звукових даних."
 
-#: player/dragonplayer.cpp:887
+#: player/dragonplayer.cpp:891
 #, kde-format
 msgid "Failed to open media source"
 msgstr "Не вдалося відкрити джерело мультимедійних даних"
 
-#: player/dragonplayer.cpp:887
+#: player/dragonplayer.cpp:891
 #, kde-format
 msgid "Network error"
 msgstr "Помилка мережі"

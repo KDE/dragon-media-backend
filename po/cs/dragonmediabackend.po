@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-12-18 21:52+0000\n"
+"POT-Creation-Date: 2026-12-21 22:40+0000\n"
 "PO-Revision-Date: 2026-12-04 01:49+0100\n"
 "Last-Translator: Libor Filípek <libor.filipek@gmail.com>\n"
 "Language-Team: Czech <kde-i18n-doc@kde.org>\n"
@@ -57,12 +57,12 @@ msgstr "Nelze načíst zdroj médií"
 msgid "Failed to open the audio output device."
 msgstr "Nepodařilo se otevřít zvukové výstupní zařízení."
 
-#: player/dragonplayer.cpp:887
+#: player/dragonplayer.cpp:891
 #, kde-format
 msgid "Failed to open media source"
 msgstr "Nepodařilo se otevřít zdroj médií"
 
-#: player/dragonplayer.cpp:887
+#: player/dragonplayer.cpp:891
 #, kde-format
 msgid "Network error"
 msgstr "Chyba sítě"
