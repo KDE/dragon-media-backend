@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-12-21 22:40+0000\n"
+"POT-Creation-Date: 2026-12-22 22:08+0000\n"
 "PO-Revision-Date: 2026-12-03 13:14+0100\n"
 "Last-Translator: Josep M. Ferrer <txemaq@gmail.com>\n"
 "Language-Team: Catalan <kde-i18n-ca@kde.org>\n"
@@ -21,14 +21,14 @@ msgstr ""
 
 #: decoder/decodepipeline.cpp:471 decoder/decoder.cpp:199
 #: decoder/decoder.cpp:211 decoder/decoder.cpp:215 decoder/decoder.cpp:219
-#: decoder/decoder.cpp:238 decoder/decoder.cpp:355 decoder/decoder.cpp:535
-#: decoder/decoder.cpp:580 player/dragonplayer.cpp:279
+#: decoder/decoder.cpp:238 decoder/decoder.cpp:350 decoder/decoder.cpp:530
+#: decoder/decoder.cpp:575 player/dragonplayer.cpp:279
 #: player/dragonplayer.cpp:306
 #, kde-format
 msgid "Error while decoding media"
 msgstr "S'ha produït un error mentre es descodificava l'element multimèdia"
 
-#: decoder/decodepipeline.cpp:716
+#: decoder/decodepipeline.cpp:717
 #, kde-format
 msgid "Stream error"
 msgstr "Error de flux"
@@ -38,17 +38,17 @@ msgstr "Error de flux"
 msgid "No supported audio stream found"
 msgstr "No s'ha trobat cap flux d'àudio compatible"
 
-#: decoder/decoder.cpp:369
+#: decoder/decoder.cpp:364
 #, kde-format
 msgid "Unsupported or corrupted media file"
 msgstr "Fitxer multimèdia no admès o malmès"
 
-#: decoder/decoder.cpp:372
+#: decoder/decoder.cpp:367
 #, kde-format
 msgid "Media file not found"
 msgstr "No s'ha trobat el fitxer multimèdia"
 
-#: decoder/decoder.cpp:374 decoder/decoder.cpp:580
+#: decoder/decoder.cpp:369 decoder/decoder.cpp:575
 #, kde-format
 msgid "Could not read media source"
 msgstr "No s'ha pogut llegir la font multimèdia"

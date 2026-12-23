@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-12-21 22:40+0000\n"
+"POT-Creation-Date: 2026-12-22 22:08+0000\n"
 "PO-Revision-Date: 2026-12-03 16:34+0300\n"
 "Last-Translator: Emir SARI <emir_sari@icloud.com>\n"
 "Language-Team: Turkish <kde-l10n-tr@kde.org>\n"
@@ -19,14 +19,14 @@ msgstr ""
 
 #: decoder/decodepipeline.cpp:471 decoder/decoder.cpp:199
 #: decoder/decoder.cpp:211 decoder/decoder.cpp:215 decoder/decoder.cpp:219
-#: decoder/decoder.cpp:238 decoder/decoder.cpp:355 decoder/decoder.cpp:535
-#: decoder/decoder.cpp:580 player/dragonplayer.cpp:279
+#: decoder/decoder.cpp:238 decoder/decoder.cpp:350 decoder/decoder.cpp:530
+#: decoder/decoder.cpp:575 player/dragonplayer.cpp:279
 #: player/dragonplayer.cpp:306
 #, kde-format
 msgid "Error while decoding media"
 msgstr "Ortam kodu çözülürken hata"
 
-#: decoder/decodepipeline.cpp:716
+#: decoder/decodepipeline.cpp:717
 #, kde-format
 msgid "Stream error"
 msgstr "Akış hatası"
@@ -36,17 +36,17 @@ msgstr "Akış hatası"
 msgid "No supported audio stream found"
 msgstr "Bulunan desteklenen ses akışı yok"
 
-#: decoder/decoder.cpp:369
+#: decoder/decoder.cpp:364
 #, kde-format
 msgid "Unsupported or corrupted media file"
 msgstr "Desteklenmeyen veya hasar görmüş ortam dosyası"
 
-#: decoder/decoder.cpp:372
+#: decoder/decoder.cpp:367
 #, kde-format
 msgid "Media file not found"
 msgstr "Ortam dosyası bulunamadı"
 
-#: decoder/decoder.cpp:374 decoder/decoder.cpp:580
+#: decoder/decoder.cpp:369 decoder/decoder.cpp:575
 #, kde-format
 msgid "Could not read media source"
 msgstr "Ortam kaynağı okunamadı"
