@@ -1,0 +1,178 @@
+# Latvian translation for dragon-media-backend.
+# This file is distributed under the same license as the dragon-media-backend package.
+# Rihards Priedītis <rprieditis@gmail.com>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: dragon-media-backend\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-12-22 22:08+0000\n"
+"PO-Revision-Date: 2026-12-23 10:45+0200\n"
+"Last-Translator: Rihards Priedītis <rprieditis@gmail.com>\n"
+"Language-Team: Latvian <kde-i18n-doc@kde.org>\n"
+"Language: lv\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n != 0 ? 1 : "
+"2);\n"
+"X-Generator: Poedit 3.10\n"
+
+#: decoder/decodepipeline.cpp:471 decoder/decoder.cpp:199
+#: decoder/decoder.cpp:211 decoder/decoder.cpp:215 decoder/decoder.cpp:219
+#: decoder/decoder.cpp:238 decoder/decoder.cpp:350 decoder/decoder.cpp:530
+#: decoder/decoder.cpp:575 player/dragonplayer.cpp:279
+#: player/dragonplayer.cpp:306
+#, kde-format
+msgid "Error while decoding media"
+msgstr "Kļūda, dekodējot multividi"
+
+#: decoder/decodepipeline.cpp:717
+#, kde-format
+msgid "Stream error"
+msgstr "Plūsmas kļūda"
+
+#: decoder/decoder.cpp:207
+#, kde-format
+msgid "No supported audio stream found"
+msgstr "Nav atrasta neviena atbalstīta audio plūsma"
+
+#: decoder/decoder.cpp:364
+#, kde-format
+msgid "Unsupported or corrupted media file"
+msgstr "Neatbalstīta vai bojāta multivides datne"
+
+#: decoder/decoder.cpp:367
+#, kde-format
+msgid "Media file not found"
+msgstr "Multivides datne nav atrasta"
+
+#: decoder/decoder.cpp:369 decoder/decoder.cpp:575
+#, kde-format
+msgid "Could not read media source"
+msgstr "Neizdevās nolasīt multivides avotu"
+
+#: player/dragonplayer.cpp:124
+#, kde-format
+msgid "Failed to open the audio output device."
+msgstr "Neizdevās atvērt audio izvades ierīci."
+
+#: player/dragonplayer.cpp:891
+#, kde-format
+msgid "Failed to open media source"
+msgstr "Neizdevās atvērt multivides avotu"
+
+#: player/dragonplayer.cpp:891
+#, kde-format
+msgid "Network error"
+msgstr "Tīkla kļūda"
+
+#: sink/audiosink.cpp:48
+#, kde-format
+msgctxt ""
+"@info %1 is the name of the audio backend, such as PipeWire or PulseAudio"
+msgid "Failed to connect to the %1 audio server."
+msgstr "Neizdevās savienoties ar %1 audio serveri."
+
+#: sink/audiosink.cpp:53
+#, kde-format
+msgid "The audio output device is unavailable after a previous error."
+msgstr "Audio izvades ierīce nav pieejama pēc iepriekšējās kļūdas."
+
+#: sink/nullaudiosink.cpp:16
+#, kde-format
+msgid "Could not find any audio sink plugins."
+msgstr "Neizdevās atrast nevienu audio izvades spraudni."
+
+#: stream/cd/cddisc.cpp:111 stream/cd/cddisc.cpp:148
+#, kde-format
+msgid "The disc is not an Audio CD."
+msgstr "Disks nav audio CD."
+
+#: stream/cd/cddisc.cpp:189
+#, kde-format
+msgid "Could not open the CD device. Check that a disc is present."
+msgstr "Neizdevās atvērt CD ierīci. Pārbaudiet, vai disks ir ievietots."
+
+#: stream/cd/cdstream.cpp:117
+#, kde-format
+msgid "The audiocd:/ URL does not name a track to play."
+msgstr "audiocd:/ URL nenorāda atskaņojamo celiņu."
+
+#: stream/cd/cdstream.cpp:155
+#, kde-format
+msgid "Track not found on the CD: %1"
+msgstr "Celiņš CD nav atrasts: %1"
+
+#: stream/cd/cdstream.cpp:159
+#, kde-format
+msgid "CD track %1 is not an audio track."
+msgstr "CD celiņš %1 nav audio celiņš."
+
+#: stream/cd/cdstream.cpp:166
+#, kde-format
+msgid "Could not determine the length of CD track %1."
+msgstr "Neizdevās noteikt CD celiņa %1 garumu."
+
+#: stream/cd/cdstream.cpp:284 stream/cd/cdstream.cpp:289
+#: stream/cd/cdstream.cpp:296
+#, kde-format
+msgid "Error reading the CD. The disc may have been ejected."
+msgstr "Kļūda, lasot CD. Iespējams, disks ir izstumts."
+
+#: stream/cd/dragoncdtocreader.cpp:71
+#, kde-format
+msgid "This build of Dragon Media Backend was made without CD support."
+msgstr "Šis Dragon Media Backend būvējums ir veidots bez CD atbalsta."
+
+#: stream/http/httpprotocol.cpp:227 stream/http/httpsocket.cpp:247
+#: stream/http/httpsocket.cpp:340
+#, kde-format
+msgid "Malformed response"
+msgstr "Nepareizi veidota atbilde"
+
+#: stream/http/httpsocket.cpp:31
+#, kde-format
+msgid "Stream stopped sending data"
+msgstr "Plūsma pārstāja sūtīt datus"
+
+#: stream/http/httpsocket.cpp:88
+#, kde-format
+msgid "Invalid stream URL: %1"
+msgstr "Nederīgs plūsmas URL: %1"
+
+#: stream/http/httpsocket.cpp:104 stream/http/httpsocket.cpp:457
+#, kde-format
+msgid "Connection closed"
+msgstr "Savienojums aizvērts"
+
+#: stream/http/httpsocket.cpp:366 stream/http/httpsocket.cpp:376
+#, kde-format
+msgid "Server responded with status %1"
+msgstr "Serveris atbildēja ar statusu %1"
+
+#: stream/http/httpsocket.cpp:372
+#, kde-format
+msgid "Proxy requires authentication"
+msgstr "Starpniekserveris pieprasa autentifikāciju"
+
+#: stream/http/httpsocket.cpp:383 stream/http/httpsocket.cpp:388
+#, kde-format
+msgid "Server returned an invalid byte range"
+msgstr "Serveris atgrieza nederīgu baitu diapazonu"
+
+#: stream/http/httpsocket.cpp:399 stream/http/httpsocket.cpp:409
+#: stream/http/httpsocket.cpp:413 stream/http/httpsocket.cpp:416
+#, kde-format
+msgid "Unusable redirect address"
+msgstr "Nelietojama pāradresācijas adrese"
+
+#: stream/http/httpsocket.cpp:402
+#, kde-format
+msgid "Too many redirects"
+msgstr "Pārāk daudz pāradresāciju"
+
+#: stream/http/radiostream.cpp:246
+#, kde-format
+msgid "Network error: %1"
+msgstr "Tīkla kļūda: %1"
