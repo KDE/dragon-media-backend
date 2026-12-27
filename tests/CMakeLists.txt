@@ -1,6 +1,5 @@
 # SPDX-FileCopyrightText: 2026 Ian Monroe <imonroe@kde.org>
-#
-# SPDX-License-Identifier: LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL
+# SPDX-License-Identifier: BSD-2-Clause
 
 find_package(Qt6 REQUIRED COMPONENTS Core Qml Test QuickTest)
 
@@ -21,7 +20,11 @@ endif()
 # FLAC is a test-only dependency: libFLAC generates the deterministic
 # fixtures used by the gapless tests. It is never checked or linked when
 # tests are disabled.
-pkg_check_modules(FLAC REQUIRED IMPORTED_TARGET flac)
+find_package(FLAC REQUIRED)
+set_package_properties(FLAC PROPERTIES
+    TYPE REQUIRED
+    PURPOSE "Generating deterministic FLAC audio fixtures for tests"
+)
 
 include(ECMAddTests)
 
@@ -78,7 +81,7 @@ function(dragon_add_backend_test_variants base)
         ${_dragon_common_test_env}
         "DRAGON_AUDIO_SINK=dragonsdlaudiosink"
     )
-    if(PULSEAUDIO_FOUND)
+    if(PulseAudio_FOUND)
         add_test(NAME ${base}_pulseaudio COMMAND ${base})
         set_property(TEST ${base}_pulseaudio APPEND PROPERTY ENVIRONMENT
             ${_dragon_common_test_env}
@@ -87,7 +90,7 @@ function(dragon_add_backend_test_variants base)
         )
         set_tests_properties(${base}_pulseaudio PROPERTIES RUN_SERIAL TRUE)
     endif()
-    if(PIPEWIRE_FOUND)
+    if(PipeWire_FOUND)
         add_test(NAME ${base}_pipewire COMMAND ${base})
         set_property(TEST ${base}_pipewire APPEND PROPERTY ENVIRONMENT
             ${_dragon_common_test_env}
@@ -152,8 +155,8 @@ dragon_add_test(test_generator LIBRARIES Qt6::Core)
 dragon_add_test(test_completion NO_LINK_BACKEND SOURCES ../src/decoder/completion.cpp LIBRARIES Qt6::Core QCoro6::Core)
 dragon_add_test(test_fftprocessor SOURCES ../src/fft/fftprocessor.cpp ${PROJECT_BINARY_DIR}/dragonmediabackend_fft_logging.cpp LIBRARIES kissfft::kissfft spsc_queue)
 target_include_directories(test_fftprocessor PRIVATE ${PROJECT_SOURCE_DIR}/src/fft)
-dragon_add_test(test_decoder LIBRARIES Qt6::Network PkgConfig::FFmpeg)
-dragon_add_test(test_decoder_fixtures LIBRARIES Qt6::Network PkgConfig::FFmpeg)
+dragon_add_test(test_decoder LIBRARIES Qt6::Network FFmpeg::FFmpeg)
+dragon_add_test(test_decoder_fixtures LIBRARIES Qt6::Network FFmpeg::FFmpeg)
 dragon_add_test(test_pipe LIBRARIES DragonMediaBackend spsc_queue)
 dragon_add_test(test_positionestimator NO_LINK_BACKEND SOURCES ../src/player/positionestimator.cpp ${PROJECT_BINARY_DIR}/dragonmediabackend_logging.cpp LIBRARIES Qt6::Core)
 
@@ -165,9 +168,9 @@ dragon_add_test(test_kiostream LIBRARIES Qt6::Network KF6::KIOCore)
 
 # CD audio tests: run against generated bin/cue images through libcdio's
 # bincue driver, so no CD hardware is required.
-set(_player_libs Qt6::Network SDL3::SDL3 PkgConfig::FFmpeg spsc_queue kissfft::kissfft)
+set(_player_libs Qt6::Network SDL3::SDL3 FFmpeg::FFmpeg spsc_queue kissfft::kissfft)
 
-if(LIBCDIO_FOUND)
+if(Libcdio_FOUND)
     dragon_add_test(test_cdstream LIBRARIES ${_player_libs} KF6::KIOCore)
     dragon_add_test(test_cd_toc LIBRARIES ${_player_libs} Qt6::Qml)
     target_compile_definitions(test_cd_toc PRIVATE
@@ -199,7 +202,7 @@ target_include_directories(dragon_qml_test_helpers PRIVATE
 )
 target_compile_definitions(dragon_qml_test_helpers PRIVATE
     DRAGON_SDL_TESTS_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
-    $<$<BOOL:${LIBCDIO_FOUND}>:DRAGON_HAVE_LIBCDIO>
+    $<$<BOOL:${Libcdio_FOUND}>:DRAGON_HAVE_LIBCDIO>
 )
 target_link_libraries(dragon_qml_test_helpers PRIVATE
     DragonMediaBackend::DragonMediaBackend
@@ -251,7 +254,7 @@ set_property(TEST test_qml_audiooutput APPEND PROPERTY ENVIRONMENT
     ${_dragon_common_test_env}
     "DRAGON_AUDIO_SINK=dragonsdlaudiosink"
 )
-if(PULSEAUDIO_FOUND)
+if(PulseAudio_FOUND)
     add_test(NAME test_qml_audiooutput_pulseaudio
         COMMAND $<TARGET_FILE:test_qml_module>
             -input "${CMAKE_CURRENT_SOURCE_DIR}/qml_audiooutput"
@@ -262,7 +265,7 @@ if(PULSEAUDIO_FOUND)
     )
     set_tests_properties(test_qml_audiooutput_pulseaudio PROPERTIES RUN_SERIAL TRUE)
 endif()
-if(PIPEWIRE_FOUND)
+if(PipeWire_FOUND)
     add_test(NAME test_qml_audiooutput_pipewire
         COMMAND $<TARGET_FILE:test_qml_module>
             -input "${CMAKE_CURRENT_SOURCE_DIR}/qml_audiooutput"
@@ -304,13 +307,13 @@ dragon_add_test(test_voice           LIBRARIES ${_player_libs})
 dragon_add_test(test_playbackpipeline LIBRARIES ${_player_libs})
 dragon_add_test(test_streamclock      LIBRARIES ${_player_libs})
 dragon_add_test(test_player_basics    LIBRARIES ${_player_libs})
-dragon_add_test(test_player_playback  LIBRARIES ${_player_libs} PkgConfig::FLAC)
+dragon_add_test(test_player_playback  LIBRARIES ${_player_libs} FLAC::FLAC)
 dragon_add_backend_test_variants(test_player_playback)
-dragon_add_test(test_player_fade      LIBRARIES ${_player_libs} PkgConfig::FLAC)
+dragon_add_test(test_player_fade      LIBRARIES ${_player_libs} FLAC::FLAC)
 dragon_add_backend_test_variants(test_player_fade)
 dragon_add_test(test_player_signals   LIBRARIES ${_player_libs})
 dragon_add_test(test_player_setsource LIBRARIES ${_player_libs})
-dragon_add_test(test_player_prefinish LIBRARIES ${_player_libs} PkgConfig::FLAC)
+dragon_add_test(test_player_prefinish LIBRARIES ${_player_libs} FLAC::FLAC)
 dragon_add_test(test_player_fft       LIBRARIES ${_player_libs})
 
 # Decode-pipeline gapless promotion race (no audio device needed: the
@@ -318,31 +321,31 @@ dragon_add_test(test_player_fft       LIBRARIES ${_player_libs})
 dragon_add_test(test_decodepipeline_promotion LIBRARIES ${_player_libs} QCoro6::Core)
 
 # Integration tests
-dragon_add_test(test_e2e              LIBRARIES Qt6::Network PkgConfig::FFmpeg)
+dragon_add_test(test_e2e              LIBRARIES Qt6::Network FFmpeg::FFmpeg)
 dragon_add_backend_test_variants(test_e2e)
 
 dragon_add_test(test_network_playback LIBRARIES ${_player_libs})
 
 # SDL gapless tests uses SDL disk driver for PCM capture verification
-dragon_add_test(test_e2e_sdl_gapless LIBRARIES ${_player_libs} PkgConfig::FLAC)
+dragon_add_test(test_e2e_sdl_gapless LIBRARIES ${_player_libs} FLAC::FLAC)
 set_property(TEST test_e2e_sdl_gapless APPEND PROPERTY ENVIRONMENT
     "DRAGON_AUDIO_SINK=dragonsdlaudiosink"
 )
 
 # SDL ReplayGain tests capture the gain that reaches the audio device via the
 # SDL disk driver and measure the tone amplitude per window.
-dragon_add_test(test_e2e_sdl_replaygain LIBRARIES ${_player_libs} PkgConfig::FLAC)
+dragon_add_test(test_e2e_sdl_replaygain LIBRARIES ${_player_libs} FLAC::FLAC)
 set_property(TEST test_e2e_sdl_replaygain APPEND PROPERTY ENVIRONMENT
     "DRAGON_AUDIO_SINK=dragonsdlaudiosink"
 )
 
 # SDL pause/stop fade PCM capture tests via the SDL disk driver.
-dragon_add_test(test_e2e_sdl_fade LIBRARIES ${_player_libs} PkgConfig::FLAC)
+dragon_add_test(test_e2e_sdl_fade LIBRARIES ${_player_libs} FLAC::FLAC)
 set_property(TEST test_e2e_sdl_fade APPEND PROPERTY ENVIRONMENT
     "DRAGON_AUDIO_SINK=dragonsdlaudiosink"
 )
 
-dragon_add_test(test_e2e_gapless_data_streams LIBRARIES ${_player_libs} PkgConfig::FLAC)
+dragon_add_test(test_e2e_gapless_data_streams LIBRARIES ${_player_libs} FLAC::FLAC)
 dragon_add_backend_test_variants(test_e2e_gapless_data_streams
     EXTRA_ENV_PULSEAUDIO "PULSE_SINK=dragon-test-sink"
     EXTRA_ENV_PIPEWIRE "DRAGON_PW_TEST_SINK_NAME=dragon-test-sink"
@@ -351,8 +354,8 @@ dragon_add_backend_test_variants(test_e2e_gapless_data_streams
 # PipeWire gapless tests requires PipeWire + WirePlumber with dragon-test-sink (monitor ports).
 # These capture audio from dragon-test-sink and require exclusive access to the audio graph
 # so that other tests playing audio do not mix into the captured PCM stream.
-if(PIPEWIRE_FOUND)
-    dragon_add_test(test_e2e_pipewire_gapless LIBRARIES ${_player_libs} PkgConfig::FLAC PkgConfig::PIPEWIRE)
+if(PipeWire_FOUND)
+    dragon_add_test(test_e2e_pipewire_gapless LIBRARIES ${_player_libs} FLAC::FLAC PipeWire::PipeWire)
     set_tests_properties(test_e2e_pipewire_gapless PROPERTIES
         RUN_SERIAL TRUE
     )
@@ -365,8 +368,8 @@ endif()
 
 # PulseAudio gapless tests Pulse client output routed to dragon-test-sink,
 # captured via PipeWire monitor ports (requires PulseAudio on PipeWire).
-if(PIPEWIRE_FOUND AND PULSEAUDIO_FOUND)
-    dragon_add_test(test_e2e_pulseaudio_gapless LIBRARIES ${_player_libs} PkgConfig::FLAC PkgConfig::PIPEWIRE)
+if(PipeWire_FOUND AND PulseAudio_FOUND)
+    dragon_add_test(test_e2e_pulseaudio_gapless LIBRARIES ${_player_libs} FLAC::FLAC PipeWire::PipeWire)
     set_tests_properties(test_e2e_pulseaudio_gapless PROPERTIES
         RUN_SERIAL TRUE
     )

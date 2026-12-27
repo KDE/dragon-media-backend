@@ -1,6 +1,5 @@
 # SPDX-FileCopyrightText: 2026 Ian Monroe <imonroe@kde.org>
-#
-# SPDX-License-Identifier: LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL
+# SPDX-License-Identifier: BSD-2-Clause
 
 set(_dragon_stream_sources
     stream.cpp
@@ -20,7 +19,7 @@ set(_dragon_stream_sources
     cd/cdurl.cpp
 )
 
-if(LIBCDIO_FOUND)
+if(Libcdio_FOUND)
     list(APPEND _dragon_stream_sources cd/cddisc.cpp cd/cdstream.cpp)
 endif()
 
@@ -42,8 +41,8 @@ target_link_libraries(dragon_stream_objs PRIVATE
     QCoro6::Network
 )
 
-if(LIBCDIO_FOUND)
-    target_link_libraries(dragon_stream_objs PRIVATE PkgConfig::LIBCDIO)
+if(Libcdio_FOUND)
+    target_link_libraries(dragon_stream_objs PRIVATE Libcdio::Libcdio)
     target_compile_definitions(dragon_stream_objs PRIVATE DRAGON_HAVE_LIBCDIO)
 endif()
 

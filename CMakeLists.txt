@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Ian Monroe <imonroe@kde.org>
-# SPDX-License-Identifier: LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL
+# SPDX-License-Identifier: BSD-2-Clause
 
-cmake_minimum_required(VERSION 3.25)
+cmake_minimum_required(VERSION 3.28)
 
 project(DragonMediaBackend
     VERSION 0.91.0
@@ -22,7 +22,7 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(ECM 6.13.0 NO_MODULE)
-set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
+set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake" ${ECM_MODULE_PATH})
 
 include(FeatureSummary)
 set_package_properties(ECM PROPERTIES
@@ -33,6 +33,7 @@ set_package_properties(ECM PROPERTIES
 feature_summary(WHAT REQUIRED_PACKAGES_NOT_FOUND FATAL_ON_MISSING_REQUIRED_PACKAGES)
 
 option(BUILD_TESTING "Build the testing tree." OFF)
+option(BUILD_EXAMPLES "Build examples" OFF)
 include(KDEInstallDirs)
 include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
@@ -66,19 +67,12 @@ include(FetchContent)
 
 option(Fetch "Allow CMake FetchContent to download dependencies that are not found" OFF)
 
-function(dragon_feature_summary_mark_found package)
-    set_property(GLOBAL APPEND PROPERTY PACKAGES_FOUND ${package})
-    get_property(_dragon_missing GLOBAL PROPERTY PACKAGES_NOT_FOUND)
-    list(REMOVE_ITEM _dragon_missing ${package})
-    set_property(GLOBAL PROPERTY PACKAGES_NOT_FOUND "${_dragon_missing}")
-endfunction()
-
 # Allow CI to provide local source clones instead of downloading
-if(EXISTS "${CMAKE_SOURCE_DIR}/kissfft-src" AND NOT DEFINED FETCHCONTENT_SOURCE_DIR_KISSFFT)
-    set(FETCHCONTENT_SOURCE_DIR_KISSFFT "${CMAKE_SOURCE_DIR}/kissfft-src")
+if(EXISTS "${PROJECT_SOURCE_DIR}/kissfft-src" AND NOT DEFINED FETCHCONTENT_SOURCE_DIR_KISSFFT)
+    set(FETCHCONTENT_SOURCE_DIR_KISSFFT "${PROJECT_SOURCE_DIR}/kissfft-src")
 endif()
-if(EXISTS "${CMAKE_SOURCE_DIR}/sdl3-src" AND NOT DEFINED FETCHCONTENT_SOURCE_DIR_SDL3)
-    set(FETCHCONTENT_SOURCE_DIR_SDL3 "${CMAKE_SOURCE_DIR}/sdl3-src")
+if(EXISTS "${PROJECT_SOURCE_DIR}/sdl3-src" AND NOT DEFINED FETCHCONTENT_SOURCE_DIR_SDL3)
+    set(FETCHCONTENT_SOURCE_DIR_SDL3 "${PROJECT_SOURCE_DIR}/sdl3-src")
 endif()
 
 # hey libc++ please implement C++23
@@ -108,7 +102,6 @@ endblock()
 
 set(DRAGON_MIN_QT_VERSION 6.8)
 find_package(Qt6 ${DRAGON_MIN_QT_VERSION} REQUIRED COMPONENTS Core Network Gui Qml QmlIntegration)
-find_package(Qt6 ${DRAGON_MIN_QT_VERSION} COMPONENTS Widgets Quick QuickControls2)
 find_package(KF6KIO REQUIRED)
 find_package(KF6CoreAddons REQUIRED)
 find_package(KF6I18n REQUIRED)
@@ -117,165 +110,126 @@ if(ANDROID)
     message(STATUS "Android build: SDK=${ANDROID_SDK_ROOT} NDK=${ANDROID_NDK} ABI=${ANDROID_ABI}")
 endif()
 
-find_package(SDL3 QUIET)
-set_package_properties(SDL3 PROPERTIES
-    TYPE REQUIRED
-    DESCRIPTION "Simple DirectMedia Layer"
-    PURPOSE "SDL3 audio output sink"
-    URL "https://www.libsdl.org"
-)
-if(NOT TARGET SDL3::SDL3)
-    if(Fetch OR DEFINED FETCHCONTENT_SOURCE_DIR OR DEFINED FETCHCONTENT_SOURCE_DIR_SDL3)
-        message(STATUS "SDL3 not found via find_package, trying FetchContent...")
-        FetchContent_Declare(
-            SDL3
-            GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
-            GIT_TAG release-3.4.12
-        )
-        set(SDL_SHARED ON CACHE BOOL "" FORCE)
-        set(SDL_STATIC OFF CACHE BOOL "" FORCE)
-        set(SDL_TEST OFF CACHE BOOL "" FORCE)
-        # Only build the audio subsystem dragon-media-backend only uses SDL for audio output
-        set(SDL_VIDEO OFF CACHE BOOL "" FORCE)
-        set(SDL_JOYSTICK OFF CACHE BOOL "" FORCE)
-        set(SDL_HAPTIC OFF CACHE BOOL "" FORCE)
-        set(SDL_SENSOR OFF CACHE BOOL "" FORCE)
-        set(SDL_POWER OFF CACHE BOOL "" FORCE)
-        set(SDL_GPU OFF CACHE BOOL "" FORCE)
-        set(SDL_CAMERA OFF CACHE BOOL "" FORCE)
-        set(SDL_DIALOG OFF CACHE BOOL "" FORCE)
-        set(SDL_RENDER OFF CACHE BOOL "" FORCE)
-        set(SDL_UNIX_CONSOLE_BUILD ON CACHE BOOL "" FORCE)
+if(Fetch OR FETCHCONTENT_SOURCE_DIR_SDL3)
+    FetchContent_Declare(
+        SDL3
+        GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
+        GIT_TAG release-3.4.12
+        SYSTEM
+        FIND_PACKAGE_ARGS QUIET
+    )
+    block()
+        set(SDL_SHARED ON)
+        set(SDL_STATIC OFF)
+        set(SDL_TEST_LIBRARY OFF)
+        set(SDL_TESTS OFF)
+        # Only build the audio subsystem; dragon-media-backend only uses SDL for audio output
+        set(SDL_VIDEO OFF)
+        set(SDL_JOYSTICK OFF)
+        set(SDL_HAPTIC OFF)
+        set(SDL_SENSOR OFF)
+        set(SDL_POWER OFF)
+        set(SDL_GPU OFF)
+        set(SDL_CAMERA OFF)
+        set(SDL_DIALOG OFF)
+        set(SDL_RENDER OFF)
+        set(SDL_UNIX_CONSOLE_BUILD ON)
         FetchContent_MakeAvailable(SDL3)
-        # Disable PCH on MSVC it fails on virtiofs/network drives with C1083
-        if(TARGET SDL3-shared)
-            set_target_properties(SDL3-shared PROPERTIES DISABLE_PRECOMPILE_HEADERS ON)
-        endif()
-        if(NOT TARGET SDL3::SDL3 AND TARGET SDL3-shared)
-            add_library(SDL3::SDL3 ALIAS SDL3-shared)
-        endif()
-        dragon_feature_summary_mark_found(SDL3)
+    endblock()
+    # Disable PCH on MSVC; it fails on virtiofs/network drives with C1083
+    if(TARGET SDL3-shared)
+        set_target_properties(SDL3-shared PROPERTIES DISABLE_PRECOMPILE_HEADERS ON)
     endif()
 endif()
-find_package(PkgConfig REQUIRED)
+find_package(SDL3 CONFIG REQUIRED)
+set_package_properties(SDL3 PROPERTIES
+    TYPE REQUIRED
+    PURPOSE "SDL3 audio output sink"
+)
 
-pkg_check_modules(FFmpeg IMPORTED_TARGET REQUIRED
-    libavformat>=60
-    libavcodec>=60
-    libswresample>=4
-    libavutil>=58
+find_package(FFmpeg REQUIRED)
+set_package_properties(FFmpeg PROPERTIES
+    TYPE REQUIRED
+    PURPOSE "Audio demuxing, decoding, and resampling"
 )
 
 if(NOT ANDROID)
-    pkg_check_modules(PIPEWIRE IMPORTED_TARGET libpipewire-0.3)
-    if(PIPEWIRE_FOUND)
-        set_property(GLOBAL APPEND PROPERTY PACKAGES_FOUND PIPEWIRE)
-    endif()
+    find_package(PipeWire)
+    set_package_properties(PipeWire PROPERTIES
+        TYPE OPTIONAL
+        PURPOSE "PipeWire audio output sink"
+    )
 
-    pkg_check_modules(PULSEAUDIO IMPORTED_TARGET libpulse)
-    if(PULSEAUDIO_FOUND)
-        set_property(GLOBAL APPEND PROPERTY PACKAGES_FOUND PULSEAUDIO)
-    endif()
+    find_package(PulseAudio)
+    set_package_properties(PulseAudio PROPERTIES
+        TYPE OPTIONAL
+        PURPOSE "PulseAudio audio output sink"
+    )
 
-    pkg_check_modules(LIBCDIO IMPORTED_TARGET libcdio)
-    if(LIBCDIO_FOUND)
-        set_property(GLOBAL APPEND PROPERTY PACKAGES_FOUND LIBCDIO)
-    endif()
+    find_package(Libcdio)
+    set_package_properties(Libcdio PROPERTIES
+        TYPE OPTIONAL
+        PURPOSE "Playing audio CDs through audiocd:/ URLs"
+    )
 endif()
 
-set_package_properties(PIPEWIRE PROPERTIES
-    TYPE OPTIONAL
-    DESCRIPTION "PipeWire multimedia server"
-    PURPOSE "PipeWire audio output sink"
-    URL "https://pipewire.org"
-)
-set_package_properties(PULSEAUDIO PROPERTIES
-    TYPE OPTIONAL
-    DESCRIPTION "PulseAudio sound server system for POSIX OSes"
-    PURPOSE "PulseAudio audio output sink"
-    URL "https://www.freedesktop.org/wiki/Software/PulseAudio/"
-)
-set_package_properties(LIBCDIO PROPERTIES
-    TYPE OPTIONAL
-    DESCRIPTION "libcdio CD-DA access library"
-    PURPOSE "Playing audio CDs through audiocd:/ URLs"
-    URL "https://www.gnu.org/software/libcdio/"
-)
-
-pkg_check_modules(KISSFFT_PC IMPORTED_TARGET kissfft-float)
-if(KISSFFT_PC_FOUND)
-    message(STATUS "Found kissfft via pkg-config")
-    dragon_feature_summary_mark_found(kissfft)
-    if(NOT TARGET kissfft::kissfft)
-        add_library(kissfft::kissfft ALIAS PkgConfig::KISSFFT_PC)
-    endif()
-else()
-    find_package(kissfft CONFIG COMPONENTS float QUIET)
-    if(NOT TARGET kissfft::kissfft)
-        if(Fetch OR DEFINED FETCHCONTENT_SOURCE_DIR OR DEFINED FETCHCONTENT_SOURCE_DIR_KISSFFT)
-            message(STATUS "kissfft not found, downloading...")
-            FetchContent_Declare(
-                kissfft
-                GIT_REPOSITORY https://github.com/mborgerding/kissfft.git
-                GIT_TAG 131.2.0
-            )
-            set(KISSFFT_FLOAT ON CACHE BOOL "Use float for kissfft datatype" FORCE)
-            set(KISSFFT_TEST OFF CACHE BOOL "Disable kissfft tests" FORCE)
-            set(KISSFFT_TOOLS OFF CACHE BOOL "Disable kissfft tools" FORCE)
-            set(KISSFFT_STATIC OFF CACHE BOOL "Disable kissfft static build" FORCE)
-            set(KISSFFT_PKGCONFIG OFF CACHE BOOL "Disable kissfft pkgconfig" FORCE)
-            FetchContent_MakeAvailable(kissfft)
-            if(NOT TARGET kissfft::kissfft AND TARGET kissfft)
-                add_library(kissfft::kissfft ALIAS kissfft)
-            endif()
-            dragon_feature_summary_mark_found(kissfft)
-        endif()
-    endif()
+if(Fetch OR FETCHCONTENT_SOURCE_DIR_KISSFFT)
+    FetchContent_Declare(
+        kissfft
+        GIT_REPOSITORY https://github.com/mborgerding/kissfft.git
+        GIT_TAG 131.2.0
+        SYSTEM
+        EXCLUDE_FROM_ALL
+        FIND_PACKAGE_ARGS QUIET
+    )
+    block()
+        set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+        set(KISSFFT_DATATYPE "float")
+        set(KISSFFT_TEST OFF)
+        set(KISSFFT_TOOLS OFF)
+        set(KISSFFT_STATIC OFF)
+        set(KISSFFT_PKGCONFIG OFF)
+        FetchContent_MakeAvailable(kissfft)
+    endblock()
 endif()
-
+find_package(kissfft REQUIRED)
 set_package_properties(kissfft PROPERTIES
     TYPE REQUIRED
-    DESCRIPTION "Fast Fourier transform library"
     PURPOSE "Spectrum analysis for the visualization pipeline"
-    URL "https://github.com/mborgerding/kissfft"
 )
 
-find_package(QCoro6 QUIET COMPONENTS Core Network)
-if(NOT QCoro6_FOUND)
-    if(Fetch OR DEFINED FETCHCONTENT_SOURCE_DIR OR DEFINED FETCHCONTENT_SOURCE_DIR_QCORO)
-        message(STATUS "QCoro6 not found, downloading via FetchContent...")
-        FetchContent_Declare(
-            QCoro
-            GIT_REPOSITORY https://github.com/qcoro/qcoro.git
-            GIT_TAG v0.13.0
-            PATCH_COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/cmake/patch-qcoro.sh" "<SOURCE_DIR>"
-        )
-        block()
-            set(QCORO_BUILD_EXAMPLES OFF CACHE BOOL "Disable QCoro examples" FORCE)
-            set(QCORO_ENABLE_WARNINGS_AS_ERRORS OFF CACHE BOOL "Disable warnings as errors for QCoro" FORCE)
-            set(QCORO_WITH_QTDBUS OFF CACHE BOOL "Disable QCoro QtDBus support" FORCE)
-            set(QCORO_WITH_QTNETWORK ON CACHE BOOL "Enable QCoro QtNetwork support" FORCE)
-            set(QCORO_WITH_QTSQL OFF CACHE BOOL "Disable QCoro QtSql support" FORCE)
-            set(QCORO_WITH_QTWIDGETS OFF CACHE BOOL "Disable QCoro QtWidgets support" FORCE)
-            set(QCORO_WITH_QTQUICK OFF CACHE BOOL "Disable QCoro QtQuick support" FORCE)
-            set(QCORO_WITH_QTWEBSOCKETS OFF CACHE BOOL "Disable QCoro QtWebSockets support" FORCE)
-            set(QCORO_WITH_QML OFF CACHE BOOL "Disable QCoro QML support" FORCE)
-            set(BUILD_SHARED_LIBS ON CACHE BOOL "Build QCoro as shared" FORCE)
-            set(QCORO_BUILD_TESTING OFF CACHE BOOL "Disable QCoro tests" FORCE)
-            set(BUILD_TESTING OFF)
-            FetchContent_MakeAvailable(QCoro)
-        endblock()
+if(Fetch OR FETCHCONTENT_SOURCE_DIR_QCORO6)
+    FetchContent_Declare(
+        QCoro6
+        GIT_REPOSITORY https://github.com/qcoro/qcoro.git
+        GIT_TAG v0.13.0
+        PATCH_COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/cmake/patch-qcoro.sh" "<SOURCE_DIR>"
+        SYSTEM
+        EXCLUDE_FROM_ALL
+        FIND_PACKAGE_ARGS QUIET CONFIG COMPONENTS Core Network
+    )
+    block()
+        set(QCORO_BUILD_EXAMPLES OFF)
+        set(QCORO_BUILD_TESTING OFF)
+        set(QCORO_WITH_QTDBUS OFF)
+        set(QCORO_WITH_QTNETWORK ON)
+        set(QCORO_WITH_QTQUICK OFF)
+        set(QCORO_WITH_QTWEBSOCKETS OFF)
+        set(QCORO_WITH_QML OFF)
+        set(QCORO_WITH_QTTEST OFF)
+        set(BUILD_SHARED_LIBS ON)
+        set(BUILD_TESTING OFF)
+        FetchContent_MakeAvailable(QCoro6)
+    endblock()
 
-        foreach(_qcoro_target IN ITEMS QCoro6Core QCoro6Network)
-            if(TARGET ${_qcoro_target})
-                target_compile_options(${_qcoro_target} PRIVATE -fexceptions)
-                target_compile_options(${_qcoro_target} PRIVATE -Wno-error)
-            endif()
-        endforeach()
-        dragon_feature_summary_mark_found(QCoro6)
-    endif()
+    foreach(_qcoro_target IN ITEMS QCoro6Core QCoro6Network)
+        if(TARGET ${_qcoro_target})
+            kde_target_enable_exceptions(${_qcoro_target} PRIVATE)
+            set_target_properties(${_qcoro_target} PROPERTIES COMPILE_WARNING_AS_ERROR OFF)
+        endif()
+    endforeach()
 endif()
-
+find_package(QCoro6 CONFIG REQUIRED COMPONENTS Core Network)
 set_package_properties(QCoro6 PROPERTIES
     TYPE REQUIRED
     DESCRIPTION "Coroutines for Qt6"
@@ -361,7 +315,6 @@ ecm_qt_install_logging_categories(
 
 set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
-option(BUILD_EXAMPLES "Build examples" OFF)
 if(BUILD_EXAMPLES)
     add_compile_definitions(DRAGONMEDIABACKEND_BUILD_EXAMPLES)
 endif()
@@ -500,16 +453,8 @@ set(ALL_CLANG_FORMAT_SOURCE_FILES
 kde_clang_format(${ALL_CLANG_FORMAT_SOURCE_FILES})
 kde_configure_git_pre_commit_hook(CHECKS CLANG_FORMAT)
 
-if(BUILD_EXAMPLES AND Qt6Widgets_FOUND AND NOT ANDROID)
-    add_subdirectory(examples/qwidget)
-endif()
-
-if(BUILD_EXAMPLES AND Qt6Qml_FOUND AND Qt6Quick_FOUND AND Qt6QuickControls2_FOUND)
-    add_subdirectory(examples/qml)
-endif()
-
-if(BUILD_EXAMPLES AND LIBCDIO_FOUND)
-    add_subdirectory(examples/playcd)
+if(BUILD_EXAMPLES)
+    add_subdirectory(examples)
 endif()
 
 if(BUILD_TESTING)

@@ -1,6 +1,5 @@
 # SPDX-FileCopyrightText: 2026 Ian Monroe <imonroe@kde.org>
-#
-# SPDX-License-Identifier: LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL
+# SPDX-License-Identifier: BSD-2-Clause
 
 add_library(dragon_sink_objs OBJECT
     audiosink.cpp
@@ -68,7 +67,7 @@ set(DRAGON_SINK_PLUGIN_BUILD_DIR
     CACHE INTERNAL "Build-tree directory containing the DragonMediaBackend audio sink plugins" FORCE
 )
 
-if(PULSEAUDIO_FOUND)
+if(PulseAudio_FOUND)
     kcoreaddons_add_plugin(dragonpulseaudiosink
             SOURCES pulseaudiosink.cpp
             INSTALL_NAMESPACE "DragonMediaBackend/AudioSink"
@@ -79,11 +78,11 @@ if(PULSEAUDIO_FOUND)
             ${PROJECT_BINARY_DIR}
             ${PROJECT_SOURCE_DIR}/LockFreeSpscQueue
     )
-    target_link_libraries(dragonpulseaudiosink PRIVATE DragonMediaBackend PkgConfig::PULSEAUDIO KF6::CoreAddons Qt6::Gui KF6::I18n)
+    target_link_libraries(dragonpulseaudiosink PRIVATE DragonMediaBackend PulseAudio::PulseAudio KF6::CoreAddons Qt6::Gui KF6::I18n)
     target_compile_definitions(dragonpulseaudiosink PRIVATE TRANSLATION_DOMAIN="dragonmediabackend")
 endif()
 
-if(PIPEWIRE_FOUND)
+if(PipeWire_FOUND)
     kcoreaddons_add_plugin(dragonpipewireaudiosink
             SOURCES pipewireaudiosink.cpp
             INSTALL_NAMESPACE "DragonMediaBackend/AudioSink"
@@ -94,7 +93,7 @@ if(PIPEWIRE_FOUND)
             ${PROJECT_BINARY_DIR}
             ${PROJECT_SOURCE_DIR}/LockFreeSpscQueue
     )
-    target_link_libraries(dragonpipewireaudiosink PRIVATE DragonMediaBackend PkgConfig::PIPEWIRE KF6::CoreAddons Qt6::Gui KF6::I18n)
+    target_link_libraries(dragonpipewireaudiosink PRIVATE DragonMediaBackend PipeWire::PipeWire KF6::CoreAddons Qt6::Gui KF6::I18n)
     target_compile_definitions(dragonpipewireaudiosink PRIVATE TRANSLATION_DOMAIN="dragonmediabackend")
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
         # PipeWire's SPA headers use C99 compound literals, which Clang warns
