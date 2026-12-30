@@ -117,7 +117,7 @@ SPDX-License-Identifier: CC0-1.0
     <p xml:lang="sr-ijekavianlatin">Takođe računa brze Furijeove transformacije (FFT) za audio vizuelizacije, može da pušta muziku preko KDE sistema K‑U/I, pušta audio CD‑ove i daje osnovne podatke o njihovim stazama, i podržava ICY metapodatke za radio tokove.</p>
     <p xml:lang="tr">Aynı zamanda ses görselleştirmeleri için FFT’leri hesaplar, KDE’nin KIO sistemi üzerinden müzik çalabilir, ses CD’lerini çalar ve temel ses CD’si parça bilgilerini sağlar ve radyo akışları için ICY üst verilerini destekler.</p>
     <p xml:lang="uk">Він також обчислює швидке перетворення Фур’є (FFT) для візуалізації звуку, може відтворювати музику через систему KIO середовища KDE, програє звукові компакт-диски і надає базову інформацію про доріжки на них, а також підтримує метадані ICY для радіотрансляцій.</p>
-    <p xml:lang="uz">Şuningdek, u audio vizualizatsiyalar uçun FFT hisoblaydi, KDEʼning KIO tizimi orqali musiqa ijro etadi, audio CD larni öqiydi va asosiy CD trek maʼlumotlarini taqdim etadi hamda radio oqimlari uçun ICY metamaʼlumotlarini qöllab-quvvatlaydi.</p>
+    <p xml:lang="uz">Şuningdek, u audio vizualizatsiyalar uçun FFT hisoblaydi, KDEning KIO tizimi orqali musiqa ijro etadi, audio CD larni öqiydi va asosiy CD trek maʼlumotlarini taqdim etadi hamda radio oqimlari uçun ICY metamaʼlumotlarini qöllab-quvvatlaydi.</p>
     <p xml:lang="zh-CN">它还会为音频可视化计算 FFT，可通过 KDE 的 KIO 系统播放音乐，播放音频 CD 并提供基本的音频 CD 音轨信息，同时支持广播流的 ICY 元数据。</p>
     <p xml:lang="zh-TW">其他它所支援的功能包括：計算快速傅立葉轉換以供音訊視覺化使用、透過 KDE 的 KIO 系統播放音樂、播放音訊 CD 並提供基本的 CD 音軌資訊，以及支援廣播串流的 ICY 中繼資料。</p>
   </description>
