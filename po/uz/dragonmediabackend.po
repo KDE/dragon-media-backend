@@ -122,8 +122,7 @@ msgstr "CD ni öqişda xatolik. Disk çiqarib yuborilgan bölişi mumkin."
 #, kde-format
 msgid "This build of Dragon Media Backend was made without CD support."
 msgstr ""
-"Dragon Media Backendʼning uşbu yiğilmasi CD qöllab-quvvatlavisiz "
-"tayyorlangan."
+"Dragon Media Backendning uşbu yiğilmasi CD qöllab-quvvatlavisiz tayyorlangan."
 
 #: stream/http/httpprotocol.cpp:227 stream/http/httpsocket.cpp:247
 #: stream/http/httpsocket.cpp:340
