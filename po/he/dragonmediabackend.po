@@ -7,7 +7,7 @@ msgstr ""
 "Project-Id-Version: dragon-media-backend\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
 "POT-Creation-Date: 2026-12-22 22:08+0000\n"
-"PO-Revision-Date: 2026-11-24 11:55+0200\n"
+"PO-Revision-Date: 2026-12-31 09:44+0200\n"
 "Last-Translator: Yaron Shahrabani <sh.yaron@gmail.com>\n"
 "Language-Team: Hebrew <kde-l10n-he@kde.org>\n"
 "Language: he\n"
@@ -16,7 +16,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=4; plural=(n == 1) ? 0 : ((n == 2) ? 1 : ((n > 10 && "
 "n % 10 == 0) ? 2 : 3));\n"
-"X-Generator: Lokalize 26.08.3\n"
+"X-Generator: Lokalize 26.12.0\n"
 
 #: decoder/decodepipeline.cpp:471 decoder/decoder.cpp:199
 #: decoder/decoder.cpp:211 decoder/decoder.cpp:215 decoder/decoder.cpp:219
@@ -40,18 +40,17 @@ msgstr "לא נמצא תזרים שמע נתמך"
 #: decoder/decoder.cpp:364
 #, kde-format
 msgid "Unsupported or corrupted media file"
-msgstr ""
+msgstr "קובץ מדיה לא נתמך או פגום"
 
 #: decoder/decoder.cpp:367
 #, kde-format
 msgid "Media file not found"
-msgstr ""
+msgstr "קובץ המדיה לא נמצא"
 
 #: decoder/decoder.cpp:369 decoder/decoder.cpp:575
-#, fuzzy, kde-format
-#| msgid "Failed to open media source"
+#, kde-format
 msgid "Could not read media source"
-msgstr "פתיחת מקור מדיה נכשלה"
+msgstr "לא ניתן לקרוא את מקור המדיה"
 
 #: player/dragonplayer.cpp:124
 #, kde-format
@@ -69,17 +68,16 @@ msgid "Network error"
 msgstr "שגיאת רשת"
 
 #: sink/audiosink.cpp:48
-#, fuzzy, kde-format
-#| msgid "Failed to open the audio output device."
+#, kde-format
 msgctxt ""
 "@info %1 is the name of the audio backend, such as PipeWire or PulseAudio"
 msgid "Failed to connect to the %1 audio server."
-msgstr "פתיחת התקן פלט השמע נכשלה."
+msgstr "ההתחברות לשרת השמע %1 נכשלה."
 
 #: sink/audiosink.cpp:53
 #, kde-format
 msgid "The audio output device is unavailable after a previous error."
-msgstr ""
+msgstr "התקן פלט השמע לא זמין לאחר שגיאה קודמת."
 
 #: sink/nullaudiosink.cpp:16
 #, kde-format
@@ -159,10 +157,9 @@ msgid "Proxy requires authentication"
 msgstr "המתווך דורש אימות"
 
 #: stream/http/httpsocket.cpp:383 stream/http/httpsocket.cpp:388
-#, fuzzy, kde-format
-#| msgid "Server returned unexpected byte range"
+#, kde-format
 msgid "Server returned an invalid byte range"
-msgstr "השרת החזיר טווח בתים לא צפוי"
+msgstr "השרת החזיר טווח בתים שגוי"
 
 #: stream/http/httpsocket.cpp:399 stream/http/httpsocket.cpp:409
 #: stream/http/httpsocket.cpp:413 stream/http/httpsocket.cpp:416
